@@ -21,6 +21,7 @@ import {
 import { dateToday, instant, quietEnd } from './time.js'
 import { migrateOccurrences, scheduleAfter } from './occurrences.js'
 import { nextOccurrence } from './recurrence.js'
+import { resolveTaskLifecycle } from './lifecycle.js'
 import { newPushKeys, validateSubscription } from './push.js'
 
 const closed = new Set(['completed', 'cancelled'])
@@ -255,18 +256,21 @@ export function openTaskStore(
         updatedAt: at,
         version: (old?.version ?? 0) + 1,
       }
-      if (result.state !== 'deferred') {
-        result.deferred = null
-      }
-      // Expired postponement remains historical until the task is changed; new postponements must be in the future.
-      const validate =
-        result.state === 'deferred' &&
-        old?.state === 'deferred' &&
-        !Object.hasOwn(input, 'deferred')
-          ? { ...result, state: 'open' }
-          : result
-      Object.assign(result, validateTask(validate, old, Object.hasOwn(input, 'references')))
-      result.completedAt = result.state === 'completed' ? (old?.completedAt ?? at) : null
+      const lifecycle = resolveTaskLifecycle(result, {
+        previous: old,
+        updatesDeferred: Object.hasOwn(input, 'deferred'),
+        now: at,
+      })
+      result.deferred = lifecycle.deferred
+      const candidateForValidation =
+        lifecycle.stateForValidation === result.state
+          ? result
+          : { ...result, state: lifecycle.stateForValidation }
+      Object.assign(
+        result,
+        validateTask(candidateForValidation, old, Object.hasOwn(input, 'references')),
+      )
+      result.completedAt = lifecycle.completedAt
       db.prepare(
         `INSERT INTO task VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(id) DO UPDATE SET workspaceId=excluded.workspaceId,title=excluded.title,description=excluded.description,
