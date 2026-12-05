@@ -6,6 +6,7 @@ import { basename, resolve } from 'node:path'
 const paths = [
   '.dockerignore',
   '.editorconfig',
+  '.git-blame-ignore-revs',
   '.github',
   '.gitignore',
   '.prettierignore',
