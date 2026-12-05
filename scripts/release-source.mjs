@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
 
 const paths = [
-  '.dockerignore', '.github', '.gitignore', 'CONTRIBUTING.md', 'Dockerfile', 'LICENSE',
+  '.dockerignore', '.editorconfig', '.github', '.gitignore', '.prettierignore', '.prettierrc.json', 'CONTRIBUTING.md', 'Dockerfile', 'LICENSE',
   'README.md', 'README.zh-CN.md', 'SECURITY.md', 'Start-Workpane.command', 'compose.yaml', 'config', 'docs',
   'index.html', 'package-lock.json', 'package.json', 'public', 'scripts', 'src', 'test',
   'vite.config.js', 'web',

@@ -7,7 +7,9 @@
     "start": "node scripts/patch-openui.mjs && bash scripts/with-config scripts/local-install.mjs server",
     "build": "node scripts/patch-openui.mjs && vite build && node scripts/third-party-notices.mjs",
     "prepare:openui": "node scripts/patch-openui.mjs",
-    "test:e2e": "node --test test/hosting.test.js test/i18n.test.js test/experience-http.test.js test/experience-mcp.test.js"
+    "test:e2e": "node --test test/hosting.test.js test/i18n.test.js test/experience-http.test.js test/experience-mcp.test.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "type": "module",
   "dependencies": {
@@ -36,6 +38,7 @@
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "@vitejs/plugin-react": "^6.3.0",
+    "prettier": "3.10.2",
     "vite": "^8.4.0"
   },
   "private": true,

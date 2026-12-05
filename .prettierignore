@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+release/
+package-lock.json
+# Authored OpenUI samples and offline showcase are distribution artifacts.
+docs/showcase/examples/*.json
+docs/showcase/index.html
+# These repository documents intentionally contain GitHub-specific inline HTML.
+README.md
+README.zh-CN.md
+docs/showcase/README.md
+docs/showcase/README.zh-CN.md
