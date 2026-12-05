@@ -1,5 +1,6 @@
 import { t } from './i18n.js'
 import { mergeSaveResponse, sameStateValue } from './experience-save-response.js'
+import { canCompleteTask } from './experience-task.js'
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Renderer } from '@openuidev/react-lang'
 import { ThemeProvider } from '@openuidev/intelligent-ui-library'
@@ -773,12 +774,7 @@ export function ExperienceDocument({
       }
       if (
         action.type === 'task.complete' &&
-        (context.status !== 'ready' ||
-          context.historical ||
-          !task?.version ||
-          !['open', 'in_progress', 'waiting_user', 'waiting_external', 'deferred'].includes(
-            task.state,
-          ))
+        (context.status !== 'ready' || context.historical || !canCompleteTask(task))
       ) {
         throw Error(t('experience.please-read-the-current-operational-task-status'))
       }

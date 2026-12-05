@@ -1,4 +1,5 @@
 import { t } from './i18n.js'
+import { canCompleteTask } from './experience-task.js'
 import { timeLabel, useDeviceZone } from './tasks/time-ui.jsx'
 import {
   experienceVisualComponents,
@@ -266,9 +267,6 @@ const taskStates = {
   completed: t('experience-components.completed'),
   cancelled: t('experience-components.canceled'),
 }
-const actionableTask = (task) =>
-  task?.version > 0 &&
-  ['open', 'in_progress', 'waiting_user', 'waiting_external', 'deferred'].includes(task.state)
 function HostAction({ props, statementId }) {
   const host = useContext(ExperienceHost)
   const [pending, setPending] = useState(false)
@@ -285,7 +283,7 @@ function HostAction({ props, statementId }) {
     !action ||
     host.actionsBlocked ||
     (isTask &&
-      (host.taskContextStatus !== 'ready' || host.taskActionsReadOnly || !actionableTask(task)))
+      (host.taskContextStatus !== 'ready' || host.taskActionsReadOnly || !canCompleteTask(task)))
   return (
     <div>
       <Button
