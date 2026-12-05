@@ -1,6 +1,7 @@
 import { localizeError, t, locale } from './i18n.js'
 import { WorkspaceActivity } from './workspace-activity.jsx'
 import { usePaneWorkspace } from './pane-workspace.jsx'
+import { openPaneReference, returnFromPane } from './pane-navigation.js'
 import { IconAction, ShellBar } from './mobile-ui.jsx'
 import { ReviewDialog, useInlineReview } from './inline-review.jsx'
 import React, {
@@ -978,46 +979,19 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
     if (layoutId && location.search) {
       history.replaceState(history.state, '', '/w/' + layoutId)
     }
-    setLayout((previous) => {
-      const panes = [...previous.panes]
-      const spaces = [...previous.spaces]
-      const trails = [...previous.trails]
-      const incoming = nextWorkspace || spaces[index] || layoutId
-      const former = spaces[index] || layoutId
-      if (
-        incoming === former &&
-        reference?.id === panes[index]?.id &&
-        reference?.rev === panes[index]?.rev &&
-        reference?.follow === panes[index]?.follow
-      ) {
-        return previous
-      }
-      if (panes[index] || incoming !== former) {
-        trails[index] = [
-          ...trails[index].slice(-39),
-          { workspaceId: former, reference: panes[index] },
-        ]
-      }
-      spaces[index] = incoming
-      panes[index] = reference && { ...reference, visit: crypto.randomUUID() }
-      return { ...previous, panes, spaces, trails }
-    })
+    setLayout((previous) =>
+      openPaneReference(previous, {
+        index,
+        reference,
+        workspaceId: nextWorkspace,
+        fallbackWorkspaceId: layoutId,
+        createVisitId: () => crypto.randomUUID(),
+      }),
+    )
     setDrawer(false)
   }
   function goBack(index) {
-    setLayout((previous) => {
-      const panes = [...previous.panes]
-      const spaces = [...previous.spaces]
-      const trails = [...previous.trails]
-      const prior = trails[index].at(-1)
-      if (!prior) {
-        return previous
-      }
-      trails[index] = trails[index].slice(0, -1)
-      spaces[index] = prior.workspaceId
-      panes[index] = prior.reference
-      return { ...previous, panes, spaces, trails }
-    })
+    setLayout((previous) => returnFromPane(previous, index))
   }
   const recordVisit = useCallback(
     (id, contentId) => {
