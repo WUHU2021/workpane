@@ -1,4 +1,4 @@
-import React, { useId, useLayoutEffect, useRef } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 
 /** An editor anchored to its property while the enclosing detail stays mounted. */
 export function PropertyPopover({ label, open, onOpen, onClose, trigger, children, busy = false }) {
@@ -8,7 +8,9 @@ export function PropertyPopover({ label, open, onOpen, onClose, trigger, childre
   const close = useRef(onClose)
   close.current = onClose
   useLayoutEffect(() => {
-    if (!open) return
+    if (!open) {
+      return
+    }
     const element = popup.current
     const source = anchor.current
     const visible = window.visualViewport
@@ -18,7 +20,9 @@ export function PropertyPopover({ label, open, onOpen, onClose, trigger, childre
       element.dataset.floating = 'true'
     }
     function position() {
-      if (!floating) return
+      if (!floating) {
+        return
+      }
       const rect = source.getBoundingClientRect()
       const originX = visible?.offsetLeft ?? 0
       const originY = visible?.offsetTop ?? 0
@@ -41,11 +45,15 @@ export function PropertyPopover({ label, open, onOpen, onClose, trigger, childre
           : Math.max(originY + 8, rect.top - Math.min(element.scrollHeight, height) - 6)) + 'px'
     }
     function outside(event) {
-      if (!source.contains(event.target) && !element.contains(event.target)) close.current()
+      if (!source.contains(event.target) && !element.contains(event.target)) {
+        close.current()
+      }
     }
     position()
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(position) : null
-    if (floating) observer?.observe(element)
+    if (floating) {
+      observer?.observe(element)
+    }
     document.addEventListener('pointerdown', outside, true)
     window.addEventListener('scroll', position, true)
     window.addEventListener('resize', position)
@@ -59,8 +67,12 @@ export function PropertyPopover({ label, open, onOpen, onClose, trigger, childre
       window.removeEventListener('resize', position)
       visible?.removeEventListener('resize', position)
       visible?.removeEventListener('scroll', position)
-      if (floating && element.matches(':popover-open')) element.hidePopover()
-      if (returnFocus) source.querySelector('button')?.focus({ preventScroll: true })
+      if (floating && element.matches(':popover-open')) {
+        element.hidePopover()
+      }
+      if (returnFocus) {
+        source.querySelector('button')?.focus({ preventScroll: true })
+      }
     }
   }, [open])
   return (

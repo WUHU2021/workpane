@@ -23,8 +23,9 @@ test('a capture gates only the same draft, principal, workspace, build and fresh
     ['workspace', 'other-author', 'draft-1', 'test-hash'],
     ['other-workspace', 'author', 'draft-1', 'test-hash'],
     ['workspace', 'author', 'draft-1', 'different-hash'],
-  ])
+  ]) {
     assert.throws(() => current.require(...arguments_), { operationCode: 'PREVIEW_REQUIRED' })
+  }
   assert.throws(() => otherBuild.require('workspace', 'author', 'draft-1', 'test-hash'), {
     operationCode: 'PREVIEW_REQUIRED',
   })

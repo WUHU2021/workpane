@@ -107,8 +107,9 @@ function kindOf(name) {
   if (
     /^(readme|license|makefile|dockerfile|changelog)$/i.test(name) ||
     /[.]env[.]example$/i.test(name)
-  )
+  ) {
     return 'code'
+  }
   return byExtension.get(extensionOf(name))
 }
 
@@ -125,10 +126,14 @@ function permittedName(name) {
   )
 }
 function segmentsOf(path) {
-  if (!path) return []
+  if (!path) {
+    return []
+  }
   try {
     const segments = path.split('/').map(decodeURIComponent)
-    if (segments.length <= 64 && segments.every(permittedName)) return segments
+    if (segments.length <= 64 && segments.every(permittedName)) {
+      return segments
+    }
   } catch {
     /* Reject invalid URL encoding. */
   }
@@ -155,16 +160,26 @@ function fileMeta(name, stat) {
 function mdMarkup(source, mount, parts) {
   const parent = parts.slice(0, -1)
   function resolveLocal(value, raw) {
-    if (!value || value.startsWith('//')) return
-    if (/^(?:https?:|mailto:|#)/i.test(value)) return raw ? undefined : value
-    if (value.startsWith('/') || /^[a-z][\w+.-]*:/i.test(value)) return
+    if (!value || value.startsWith('//')) {
+      return
+    }
+    if (/^(?:https?:|mailto:|#)/i.test(value)) {
+      return raw ? undefined : value
+    }
+    if (value.startsWith('/') || /^[a-z][\w+.-]*:/i.test(value)) {
+      return
+    }
     try {
       const from = new URL(urlPath('/files', mount, parent) + '/', 'http://workpane.invalid')
       const link = new URL(value, from)
       const prefix = '/files/' + mount + '/'
-      if (!link.pathname.startsWith(prefix)) return
+      if (!link.pathname.startsWith(prefix)) {
+        return
+      }
       const target = segmentsOf(link.pathname.slice(prefix.length))
-      if (!target.length || (raw && !['image'].includes(kindOf(target.at(-1))))) return
+      if (!target.length || (raw && !['image'].includes(kindOf(target.at(-1))))) {
+        return
+      }
       return urlPath(raw ? '/files/_raw' : '/files', mount, target) + link.hash
     } catch {
       return undefined
@@ -254,7 +269,9 @@ function cleanHtml(source) {
 async function boundedText(handle, size) {
   const data = Buffer.allocUnsafe(Math.min(size, textLimit))
   const { bytesRead } = await handle.read(data, 0, data.length, 0)
-  if (data.subarray(0, bytesRead).includes(0)) throw new Problem(415, '这个文件不是可预览的文本。')
+  if (data.subarray(0, bytesRead).includes(0)) {
+    throw new Problem(415, '这个文件不是可预览的文本。')
+  }
   return data
     .subarray(0, bytesRead)
     .toString('utf8')
@@ -278,8 +295,12 @@ async function sendFile(req, res, handle, stat, name, type, download = false) {
     const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range)
     if (range?.[1]) {
       start = Number(range[1])
-      if (range[2]) end = Math.min(end, Number(range[2]))
-    } else if (range?.[2]) start = Math.max(0, stat.size - Number(range[2]))
+      if (range[2]) {
+        end = Math.min(end, Number(range[2]))
+      }
+    } else if (range?.[2]) {
+      start = Math.max(0, stat.size - Number(range[2]))
+    }
     if (!range || (!range[1] && !range[2]) || !Number.isSafeInteger(start) || start > end) {
       res.writeHead(416, { 'Content-Range': 'bytes */' + stat.size })
       return res.end()
@@ -291,18 +312,24 @@ async function sendFile(req, res, handle, stat, name, type, download = false) {
   } else {
     res.setHeader('Content-Length', stat.size)
   }
-  if (req.method === 'HEAD' || !stat.size) return res.end()
+  if (req.method === 'HEAD' || !stat.size) {
+    return res.end()
+  }
   await pipeline(handle.createReadStream({ start, end, autoClose: false }), res)
 }
 
 export async function createFileBrowser(config, signingKey) {
-  if (!config.fileRoots.length) return null
-  if (process.platform !== 'linux' || !constants.O_NOFOLLOW)
+  if (!config.fileRoots.length) {
+    return null
+  }
+  if (process.platform !== 'linux' || !constants.O_NOFOLLOW) {
     throw new Error('The mounted file browser requires Linux')
+  }
   const mounts = new Map()
   for (const { id, label, path } of config.fileRoots) {
-    if (!isAbsolute(path) || resolve(path) === '/' || resolve(path) === resolve(homedir()))
+    if (!isAbsolute(path) || resolve(path) === '/' || resolve(path) === resolve(homedir())) {
       throw new Error('Use an explicit data folder, not the filesystem or home directory')
+    }
     mounts.set(id, { id, label, handle: await open(path, directoryFlags) })
   }
 
@@ -311,13 +338,17 @@ export async function createFileBrowser(config, signingKey) {
       .update(namespace + '\0' + identity + '\0' + value)
       .digest('base64url')
   function matches(namespace, identity, value, sig) {
-    if (!sig || !/^[\w-]{43}$/.test(sig)) return false
+    if (!sig || !/^[\w-]{43}$/.test(sig)) {
+      return false
+    }
     return timingSafeEqual(Buffer.from(sig), Buffer.from(signature(namespace, identity, value)))
   }
 
   // Pin each directory descriptor and descend with O_NOFOLLOW to close rename/symlink races.
   async function withFile(mount, parts, action) {
-    if (!mounts.has(mount)) throw unavailable()
+    if (!mounts.has(mount)) {
+      throw unavailable()
+    }
     let parent = mounts.get(mount).handle
     let owned = false
     try {
@@ -327,19 +358,26 @@ export async function createFileBrowser(config, signingKey) {
           '/proc/self/fd/' + parent.fd + '/' + part,
           index === components.length - 1 ? noFollow : directoryFlags,
         )
-        if (owned) await parent.close()
+        if (owned) {
+          await parent.close()
+        }
         parent = child
         owned = true
       }
       const stat = await parent.stat()
-      if (!stat.isDirectory() && (!stat.isFile() || stat.nlink !== 1)) throw unavailable()
+      if (!stat.isDirectory() && (!stat.isFile() || stat.nlink !== 1)) {
+        throw unavailable()
+      }
       return await action(parent, stat)
     } catch (error) {
-      if (['ENOENT', 'ENOTDIR', 'ELOOP', 'EACCES', 'EPERM'].includes(error.code))
+      if (['ENOENT', 'ENOTDIR', 'ELOOP', 'EACCES', 'EPERM'].includes(error.code)) {
         throw unavailable()
+      }
       throw error
     } finally {
-      if (owned) await parent.close()
+      if (owned) {
+        await parent.close()
+      }
     }
   }
 
@@ -351,14 +389,17 @@ export async function createFileBrowser(config, signingKey) {
   }
   function previewScope(identity, cap, mount, path) {
     const [payload, sig, extra] = cap.split('.')
-    if (extra || !matches('preview', identity, payload, sig)) throw unavailable()
+    if (extra || !matches('preview', identity, payload, sig)) {
+      throw unavailable()
+    }
     const scope = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))
     if (
       scope.expires < Date.now() ||
       scope.mount !== mount ||
       !scope.parts.slice(0, -1).every((part, index) => part === path[index])
-    )
+    ) {
       throw unavailable()
+    }
     return (
       scope.parts.length === path.length && scope.parts.every((part, index) => part === path[index])
     )
@@ -366,8 +407,9 @@ export async function createFileBrowser(config, signingKey) {
 
   return {
     async route(req, res, { url, origin, identity, remote, shell, json }) {
-      if (req.method !== 'GET' && req.method !== 'HEAD')
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
         throw new Problem(405, '文件浏览器为只读。')
+      }
       if (req.headers.authorization || (remote && !config.fileBrowserOnWeb)) {
         throw new Problem(403, '请使用授权的 Workpane 浏览器会话。')
       }
@@ -380,18 +422,27 @@ export async function createFileBrowser(config, signingKey) {
         const primary = previewScope(identity, first ?? '', second, parts)
         const kind = kindOf(parts.at(-1) ?? '')
         const ext = extensionOf(parts.at(-1) ?? '')
-        if (primary && kind !== 'html') throw unavailable()
+        if (primary && kind !== 'html') {
+          throw unavailable()
+        }
         if (
           !primary &&
           !['css', 'woff', 'woff2'].includes(ext) &&
           !['image', 'audio', 'video'].includes(kind)
-        )
+        ) {
           throw unavailable()
+        }
         res.removeHeader('Cross-Origin-Resource-Policy')
         return withFile(second, parts, async (handle, stat) => {
-          if (!stat.isFile()) throw unavailable()
-          if (!primary) return sendFile(req, res, handle, stat, parts.at(-1), mimeTypes[ext])
-          if (stat.size > textLimit) throw new Problem(413, 'HTML 太大，请下载查看。')
+          if (!stat.isFile()) {
+            throw unavailable()
+          }
+          if (!primary) {
+            return sendFile(req, res, handle, stat, parts.at(-1), mimeTypes[ext])
+          }
+          if (stat.size > textLimit) {
+            throw new Problem(413, 'HTML 太大，请下载查看。')
+          }
           const base = origin.origin + '/files/_view/' + first + '/' + second + '/'
           res.removeHeader('X-Frame-Options')
           res.setHeader(
@@ -432,22 +483,33 @@ export async function createFileBrowser(config, signingKey) {
         throw new Problem(403, '重新打开文件页面以建立浏览器会话。')
       }
 
-      if (route === '_entry' && !first)
+      if (route === '_entry' && !first) {
         return json(res, { roots: [...mounts.values()].map(({ id, label }) => ({ id, label })) })
+      }
       const parts = segmentsOf([second, ...rest].filter((part) => part !== undefined).join('/'))
       return withFile(first, parts, async (handle, stat) => {
         if (stat.isDirectory()) {
-          if (route === '_raw') throw unavailable()
+          if (route === '_raw') {
+            throw unavailable()
+          }
           const meta = fileMeta(parts.at(-1) ?? mounts.get(first).label, stat)
-          if (url.searchParams.get('meta') === '1') return json(res, meta)
+          if (url.searchParams.get('meta') === '1') {
+            return json(res, meta)
+          }
           const dir = await opendir('/proc/self/fd/' + handle.fd)
           let scanned = 0
           const entries = []
           for await (const item of dir) {
-            if (++scanned > scanLimit) break
-            if (!permittedName(item.name)) continue
+            if (++scanned > scanLimit) {
+              break
+            }
+            if (!permittedName(item.name)) {
+              continue
+            }
             const kind = item.isDirectory() ? 'directory' : item.isFile() ? kindOf(item.name) : null
-            if (kind && kind !== 'font') entries.push({ name: item.name, kind })
+            if (kind && kind !== 'font') {
+              entries.push({ name: item.name, kind })
+            }
           }
           entries.sort(
             (a, b) =>
@@ -455,7 +517,9 @@ export async function createFileBrowser(config, signingKey) {
               a.name.localeCompare(b.name, undefined, { numeric: true }),
           )
           const offset = url.searchParams.get('offset') ?? '0'
-          if (!/^\d{1,5}$/.test(offset)) throw new Problem(400, '无效的目录页码。')
+          if (!/^\d{1,5}$/.test(offset)) {
+            throw new Problem(400, '无效的目录页码。')
+          }
           const start = Number(offset)
           return json(res, {
             ...meta,
@@ -466,7 +530,9 @@ export async function createFileBrowser(config, signingKey) {
         }
         const filename = parts.at(-1)
         const meta = fileMeta(filename, stat)
-        if (!meta.kind || meta.kind === 'font') throw unavailable()
+        if (!meta.kind || meta.kind === 'font') {
+          throw unavailable()
+        }
         const ext = extensionOf(filename)
         if (route === '_raw') {
           const download =
@@ -475,13 +541,17 @@ export async function createFileBrowser(config, signingKey) {
           const type = download ? 'application/octet-stream' : mimeTypes[ext]
           return sendFile(req, res, handle, stat, filename, type, download)
         }
-        if (url.searchParams.get('meta') === '1') return json(res, meta)
+        if (url.searchParams.get('meta') === '1') {
+          return json(res, meta)
+        }
         const result = { ...meta, raw: urlPath('/files/_raw', first, parts) }
         if (['markdown', 'html', 'code'].includes(meta.kind)) {
           result.text = await boundedText(handle, stat.size)
           result.limited = stat.size > textLimit
         }
-        if (meta.kind === 'markdown') result.markup = mdMarkup(result.text, first, parts)
+        if (meta.kind === 'markdown') {
+          result.markup = mdMarkup(result.text, first, parts)
+        }
         if (meta.kind === 'html' && !result.limited) {
           result.preview = urlPath('/files/_view/' + capsule(identity, first, parts), first, parts)
         }

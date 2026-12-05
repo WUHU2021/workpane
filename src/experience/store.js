@@ -22,7 +22,9 @@ export function experienceStore(db, { Problem, getContent, organize }) {
   }
   function readRevision(id) {
     const r = db.prepare('SELECT artifact,review FROM experience_revision WHERE id=?').get(id)
-    if (!r) fail(404, 'EXPERIENCE_NOT_FOUND', 'Experience revision not found.')
+    if (!r) {
+      fail(404, 'EXPERIENCE_NOT_FOUND', 'Experience revision not found.')
+    }
     return { artifact: JSON.parse(r.artifact), review: JSON.parse(r.review) }
   }
   function document(workspace, input) {
@@ -36,8 +38,9 @@ export function experienceStore(db, { Problem, getContent, organize }) {
       content.workspaceId !== workspace ||
       content.kind !== 'experience' ||
       content.status === 'trashed'
-    )
+    ) {
       fail(404, 'EXPERIENCE_NOT_FOUND', 'Experience revision not found.')
+    }
     return {
       content,
       ...readRevision(content.revisionId),
@@ -50,7 +53,7 @@ export function experienceStore(db, { Problem, getContent, organize }) {
     if (
       ['sources', 'assets', 'actions'].reduce((sum, key) => sum + (artifact[key]?.length ?? 0), 0) >
       512
-    )
+    ) {
       return [
         {
           code: 'REFERENCE_LIMIT',
@@ -58,6 +61,7 @@ export function experienceStore(db, { Problem, getContent, organize }) {
           message: 'An artifact may declare at most 512 total resources and actions.',
         },
       ]
+    }
     const bad = (path) =>
       errors.push({
         code: 'REFERENCE_NOT_FOUND',
@@ -74,8 +78,9 @@ export function experienceStore(db, { Problem, getContent, organize }) {
               id,
               db.prepare('SELECT owner FROM workspace WHERE id=?').get(workspace)?.owner,
             )
-          )
+          ) {
             bad(path)
+          }
         } catch {
           bad(path)
         }
@@ -93,25 +98,29 @@ export function experienceStore(db, { Problem, getContent, organize }) {
         c.status !== 'active' ||
         (type === 'asset' &&
           !db.prepare('SELECT 1 FROM file_asset WHERE revisionId=?').get(c.revisionId))
-      )
+      ) {
         bad(path)
+      }
     }
-    for (const [i, s] of (artifact.sources ?? []).entries())
+    for (const [i, s] of (artifact.sources ?? []).entries()) {
       check(s.type, s.taskId ?? s.contentId ?? s.assetId, s.revisionId, ['sources', i])
-    for (const [i, a] of (artifact.assets ?? []).entries())
+    }
+    for (const [i, a] of (artifact.assets ?? []).entries()) {
       check(
         'asset',
         typeof a === 'string' ? a : a.id,
         typeof a === 'string' ? undefined : a.revisionId,
         ['assets', i],
       )
-    for (const [i, a] of (artifact.actions ?? []).entries())
+    }
+    for (const [i, a] of (artifact.actions ?? []).entries()) {
       check(
         a.type.startsWith('task.') ? 'task' : a.type === 'asset.open' ? 'asset' : 'content',
         a.taskId ?? a.assetId ?? a.contentId,
         a.revisionId,
         ['actions', i],
       )
+    }
     return errors
   }
   const preparations = new WeakMap()
@@ -122,10 +131,11 @@ export function experienceStore(db, { Problem, getContent, organize }) {
     document,
     validateRuntime(artifact, values) {
       const result = validateRuntimeState({ stateSchema: artifact.stateSchema }, values)
-      if (!result.ok)
+      if (!result.ok) {
         fail(422, 'STATE_RUNTIME', 'State exceeds runtime constraints.', {
           relatedIssues: result.diagnostics,
         })
+      }
     },
   })
   function compactReport(artifact, report) {
@@ -143,28 +153,34 @@ export function experienceStore(db, { Problem, getContent, organize }) {
       !validation ||
       validation.artifactHash !== digest(artifact) ||
       validation.validatedBuild !== RUNTIME
-    )
+    ) {
       fail(
         409,
         'VALIDATION_REQUIRED',
         'Validate this draft in the isolated worker before continuing.',
       )
+    }
     const report = structuredClone(validation)
-    if (workspace) report.diagnostics.push(...references(workspace, artifact))
+    if (workspace) {
+      report.diagnostics.push(...references(workspace, artifact))
+    }
     return report
   }
   function valid(report) {
-    if (report.diagnostics.length)
+    if (report.diagnostics.length) {
       fail(422, 'TECHNICAL_VALIDATION', 'Experience has validation errors.', {
         relatedIssues: report.diagnostics,
       })
+    }
     return report
   }
   function load(workspace, principal, id) {
     const row = db
       .prepare('SELECT state FROM experience_draft WHERE id=? AND workspace=? AND principal=?')
       .get(id, workspace, principal)
-    if (!row) fail(404, 'DRAFT_NOT_FOUND', 'Draft not found for this principal.')
+    if (!row) {
+      fail(404, 'DRAFT_NOT_FOUND', 'Draft not found for this principal.')
+    }
     return JSON.parse(row.state)
   }
   function save(workspace, principal, draft) {
@@ -174,26 +190,33 @@ export function experienceStore(db, { Problem, getContent, organize }) {
     return draft
   }
   function base(workspace, pin) {
-    if (!pin) return
+    if (!pin) {
+      return
+    }
     const current = document(workspace, pin)
-    if (current.content.currentRevision !== pin.revisionId || current.content.status !== 'active')
+    if (current.content.currentRevision !== pin.revisionId || current.content.status !== 'active') {
       fail(409, 'REVISION_CONFLICT', 'Read the current active revision before editing.')
+    }
     return current
   }
   function run(workspace, principal, op, input, context) {
-    if (op.startsWith('experience-state-'))
+    if (op.startsWith('experience-state-')) {
       return state.run(
         workspace,
         context.stateOwner ?? principal,
         input,
         op === 'experience-state-patch',
       )
-    if (op === 'experience-read')
+    }
+    if (op === 'experience-read') {
       return input.draftId ? load(workspace, principal, input.draftId) : document(workspace, input)
+    }
     if (op === 'experience-draft') {
-      const current = base(workspace, input.baseRevision),
-        report = checked(input.artifact, workspace, context.validation)
-      if (current) state.continuity(workspace, current.content.id, input.artifact)
+      const current = base(workspace, input.baseRevision)
+      const report = checked(input.artifact, workspace, context.validation)
+      if (current) {
+        state.continuity(workspace, current.content.id, input.artifact)
+      }
       const d = {
         draftId: randomUUID(),
         draftVersion: 1,
@@ -211,12 +234,13 @@ export function experienceStore(db, { Problem, getContent, organize }) {
       return save(workspace, principal, d)
     }
     const d = load(workspace, principal, input.draftId)
-    if (d.status !== 'open' || d.draftVersion !== input.expectedVersion)
+    if (d.status !== 'open' || d.draftVersion !== input.expectedVersion) {
       fail(409, 'DRAFT_CONFLICT', 'Read the current open draft and version.', {
         expected: d.draftVersion,
         received: input.expectedVersion,
       })
-    if (['experience-review', 'experience-commit'].includes(op) && d.policyVersion !== POLICY)
+    }
+    if (['experience-review', 'experience-commit'].includes(op) && d.policyVersion !== POLICY) {
       fail(
         409,
         'POLICY_CHANGED',
@@ -228,12 +252,16 @@ export function experienceStore(db, { Problem, getContent, organize }) {
             'Call experience-patch with this draftId, its current expectedVersion and a new requestId. Source edits are optional; review the returned current scopes.',
         },
       )
-    if (op === 'experience-abort') d.status = 'aborted'
-    else if (op === 'experience-patch') {
+    }
+    if (op === 'experience-abort') {
+      d.status = 'aborted'
+    } else if (op === 'experience-patch') {
       d.artifact = context.candidate
       d.validation = context.validation
       const report = checked(d.artifact, workspace, d.validation)
-      if (d.base) state.continuity(workspace, d.base.contentId, d.artifact)
+      if (d.base) {
+        state.continuity(workspace, d.base.contentId, d.artifact)
+      }
       if (d.policyVersion !== POLICY) {
         d.challenges = []
         d.final = null
@@ -242,34 +270,39 @@ export function experienceStore(db, { Problem, getContent, organize }) {
       reconcilePolicy(d, report)
     } else if (op === 'experience-review') {
       valid(checked(d.artifact, workspace, d.validation))
-      if (input.sourceHash !== d.sourceHash)
+      if (input.sourceHash !== d.sourceHash) {
         fail(409, 'REVIEW_STALE', 'Review must match the current source hash.')
+      }
       if (input.scope === 'final') {
-        if (d.challenges.some((c) => !c.reflection))
+        if (d.challenges.some((c) => !c.reflection)) {
           fail(409, 'CLOSURE_REQUIRED', 'Resolve every scoped challenge before final review.')
-        if (!input.previewEvidence || input.previewEvidence.sourceHash !== d.sourceHash)
+        }
+        if (!input.previewEvidence || input.previewEvidence.sourceHash !== d.sourceHash) {
           fail(409, 'PREVIEW_REQUIRED', 'Final review requires matching rendered preview evidence.')
+        }
         d.final = {
           sourceHash: d.sourceHash,
           reflection: input.reflection,
           previewEvidence: input.previewEvidence,
         }
       } else {
-        const reviews = input.reviews ?? [{ scope: input.scope, reflection: input.reflection }],
-          seen = new Set()
+        const reviews = input.reviews ?? [{ scope: input.scope, reflection: input.reflection }]
+        const seen = new Set()
         for (const review of reviews) {
-          if (review.scope === 'final' || seen.has(review.scope))
+          if (review.scope === 'final' || seen.has(review.scope)) {
             fail(
               400,
               'REVIEW_BATCH',
               'Each batch scope must be unique and non-final; final review is a separate request.',
             )
+          }
           seen.add(review.scope)
           const c = d.challenges.find((c) => c.scope === review.scope)
-          if (!c)
+          if (!c) {
             fail(409, 'REVIEW_SCOPE', 'Review scope is no longer applicable.', {
               path: ['reviews', reviews.indexOf(review), 'scope'],
             })
+          }
           c.reflection = review.reflection
         }
         d.final = null
@@ -280,21 +313,23 @@ export function experienceStore(db, { Problem, getContent, organize }) {
         !d.final ||
         d.final.sourceHash !== d.sourceHash ||
         d.challenges.some((c) => !c.reflection)
-      )
+      ) {
         fail(
           409,
           'CLOSURE_REQUIRED',
           'Resolve scoped policies and final rendered review before committing.',
         )
+      }
       base(workspace, d.base)
-      const contentId = d.base?.contentId ?? randomUUID(),
-        revisionId = randomUUID(),
-        now = new Date().toISOString(),
-        title = d.artifact.metadata?.title
-      if (!title)
+      const contentId = d.base?.contentId ?? randomUUID()
+      const revisionId = randomUUID()
+      const now = new Date().toISOString()
+      const title = d.artifact.metadata?.title
+      if (!title) {
         fail(422, 'TITLE_REQUIRED', 'Experience metadata.title is required.', {
           path: ['metadata', 'title'],
         })
+      }
       const folderId = d.base ? getContent(contentId).folderId : null
       organize.requireFolder(workspace, folderId)
       organize.requireName(workspace, folderId, title, contentId)
@@ -307,10 +342,11 @@ export function experienceStore(db, { Problem, getContent, organize }) {
           now,
           contentId,
         )
-      } else
+      } else {
         db.prepare(
           "INSERT INTO content(id,workspaceId,title,kind,source,currentRevision,updatedAt,createdAt,folderId) VALUES (?,?,?,'experience','experience',?,?,?,NULL)",
         ).run(contentId, workspace, title, revisionId, now, now)
+      }
       db.prepare(
         "INSERT INTO revision(id,contentId,entry,createdAt,title,source) VALUES (?,?,'experience.json',?,?,'experience')",
       ).run(revisionId, contentId, now, title)
@@ -356,41 +392,56 @@ export function experienceStore(db, { Problem, getContent, organize }) {
   }
   function parseCommand(workspace, op, raw) {
     const ws = db.prepare('SELECT status FROM workspace WHERE id=?').get(workspace)
-    if (!ws) fail(404, 'WORKSPACE_NOT_FOUND', 'Workspace not found.')
-    if (experienceMutation(op) && ws.status !== 'active')
+    if (!ws) {
+      fail(404, 'WORKSPACE_NOT_FOUND', 'Workspace not found.')
+    }
+    if (experienceMutation(op) && ws.status !== 'active') {
       fail(409, 'WORKSPACE_READ_ONLY', 'Workspace is not active.')
-    if (!experienceSchemas[op]) fail(400, 'UNKNOWN_OPERATION', 'Unknown Experience operation.')
+    }
+    if (!experienceSchemas[op]) {
+      fail(400, 'UNKNOWN_OPERATION', 'Unknown Experience operation.')
+    }
     const stack = [[raw, 0]]
     let count = 0
     while (stack.length) {
       const [v, depth] = stack.pop()
-      if (++count > 80000 || depth > 30) fail(413, 'BUDGET', 'Command is too deep or large.')
-      if (v && typeof v === 'object')
-        for (const child of Object.values(v)) stack.push([child, depth + 1])
+      if (++count > 80000 || depth > 30) {
+        fail(413, 'BUDGET', 'Command is too deep or large.')
+      }
+      if (v && typeof v === 'object') {
+        for (const child of Object.values(v)) {
+          stack.push([child, depth + 1])
+        }
+      }
     }
-    if (Buffer.byteLength(JSON.stringify(raw) ?? '') > 1048576)
+    if (Buffer.byteLength(JSON.stringify(raw) ?? '') > 1048576) {
       fail(413, 'BUDGET', 'Command exceeds 1 MiB.')
+    }
     const parsed = experienceSchemas[op].safeParse(raw)
-    if (!parsed.success)
+    if (!parsed.success) {
       fail(400, 'INVALID_INPUT', 'Operation input is invalid.', {
         relatedIssues: parsed.error.issues,
       })
+    }
     const input = parsed.data
     return input
   }
   function route(workspace, principal, op, raw, context = {}) {
     const input = parseCommand(workspace, op, raw)
-    if (!experienceMutation(op)) return run(workspace, principal, op, input, context)
+    if (!experienceMutation(op)) {
+      return run(workspace, principal, op, input, context)
+    }
     return transaction(db, () => {
-      const fingerprint = digest([op, input, context.stateOwner ?? null]),
-        old = db
-          .prepare(
-            'SELECT fingerprint,response FROM experience_receipt WHERE workspace=? AND principal=? AND request=?',
-          )
-          .get(workspace, principal, input.requestId)
+      const fingerprint = digest([op, input, context.stateOwner ?? null])
+      const old = db
+        .prepare(
+          'SELECT fingerprint,response FROM experience_receipt WHERE workspace=? AND principal=? AND request=?',
+        )
+        .get(workspace, principal, input.requestId)
       if (old) {
-        if (old.fingerprint !== fingerprint)
+        if (old.fingerprint !== fingerprint) {
           fail(409, 'REQUEST_CONFLICT', 'Request ID already used for different inputs.')
+        }
         return JSON.parse(old.response)
       }
       let internal = context
@@ -401,12 +452,13 @@ export function experienceStore(db, { Problem, getContent, organize }) {
           prepared.workspace !== workspace ||
           prepared.principal !== principal ||
           prepared.fingerprint !== fingerprint
-        )
+        ) {
           fail(
             409,
             'PREPARATION_REQUIRED',
             'Prepare this exact author operation in the isolated worker first.',
           )
+        }
         preparations.delete(context.preparation)
         internal = { ...context, validation: prepared.validation, candidate: prepared.candidate }
       }
@@ -422,31 +474,37 @@ export function experienceStore(db, { Problem, getContent, organize }) {
     })
   }
   async function prepare(workspace, principal, op, raw, context = {}) {
-    if (!['experience-draft', 'experience-patch'].includes(op)) return undefined
-    const input = parseCommand(workspace, op, raw),
-      fingerprint = digest([op, input, context.stateOwner ?? null])
+    if (!['experience-draft', 'experience-patch'].includes(op)) {
+      return undefined
+    }
+    const input = parseCommand(workspace, op, raw)
+    const fingerprint = digest([op, input, context.stateOwner ?? null])
     const receipt = db
       .prepare(
         'SELECT fingerprint FROM experience_receipt WHERE workspace=? AND principal=? AND request=?',
       )
       .get(workspace, principal, input.requestId)
     if (receipt) {
-      if (receipt.fingerprint !== fingerprint)
+      if (receipt.fingerprint !== fingerprint) {
         fail(409, 'REQUEST_CONFLICT', 'Request ID already used for different inputs.')
+      }
       return Object.freeze({})
     }
-    let artifact = input.artifact,
-      patch
+    let artifact = input.artifact
+    let patch
     if (op === 'experience-patch') {
       const draft = load(workspace, principal, input.draftId)
-      if (draft.status !== 'open' || draft.draftVersion !== input.expectedVersion)
+      if (draft.status !== 'open' || draft.draftVersion !== input.expectedVersion) {
         fail(409, 'DRAFT_CONFLICT', 'Read the current open draft and version.', {
           expected: draft.draftVersion,
           received: input.expectedVersion,
         })
+      }
       artifact = draft.artifact
       patch = input
-    } else base(workspace, input.baseRevision)
+    } else {
+      base(workspace, input.baseRevision)
+    }
     let report
     try {
       report = await validateArtifactIsolated(artifact, { patch })
@@ -456,8 +514,8 @@ export function experienceStore(db, { Problem, getContent, organize }) {
         retryable: Boolean(error.retryable),
       })
     }
-    const token = Object.freeze({}),
-      candidate = report.artifact
+    const token = Object.freeze({})
+    const candidate = report.artifact
     preparations.set(token, {
       workspace,
       principal,
@@ -474,8 +532,9 @@ export function experienceStore(db, { Problem, getContent, organize }) {
   }
   function preview(workspace, principal, id, version) {
     const d = load(workspace, principal, id)
-    if (d.status !== 'open' || d.draftVersion !== version)
+    if (d.status !== 'open' || d.draftVersion !== version) {
       fail(404, 'DRAFT_NOT_FOUND', 'Draft preview expired.')
+    }
     const report = valid(checked(d.artifact, workspace, d.validation))
     return {
       artifact: d.artifact,

@@ -1,9 +1,9 @@
 // Platform capability fixtures, not mandatory author layouts. All facts are synthetic.
 import { FORMAT, RUNTIME, CATALOG } from '../../src/experience/catalog.js'
 const t = (type, extra = {}) => ({ type, nullable: false, ...extra })
-const n = t('number'),
-  s = t('string'),
-  b = t('boolean')
+const n = t('number')
+const s = t('string')
+const b = t('boolean')
 const obj = (properties) => t('object', { properties })
 const arr = (items, maxItems = 100) => t('array', { items, maxItems })
 const field = (id, type, initial, extra = {}) => ({
@@ -126,11 +126,11 @@ export const probability = make(
     calc(
       'probability',
       ({ prevalence, sensitivity, falsePositive }) => {
-        const bad = (1000 * prevalence) / 100,
-          good = 1000 - bad,
-          tp = (bad * sensitivity) / 100,
-          fp = (good * falsePositive) / 100,
-          total = tp + fp
+        const bad = (1000 * prevalence) / 100
+        const good = 1000 - bad
+        const tp = (bad * sensitivity) / 100
+        const fp = (good * falsePositive) / 100
+        const total = tp + fp
         const share = total === 0 ? null : (tp / total) * 100
         return {
           bad,
@@ -278,7 +278,7 @@ export const travel = make(
             ready: false,
           },
         ]
-        if (update)
+        if (update) {
           options.push({
             id: 'meadow',
             name: 'Meadow Coast',
@@ -288,9 +288,10 @@ export const travel = make(
             cancel: '3/10 18:00 前全退',
             ready: true,
           })
+        }
         const cards = options.map((o) => {
-          const known = o.base + (o.extra ?? 0),
-            total = o.extra === null ? null : known
+          const known = o.base + (o.extra ?? 0)
+          const total = o.extra === null ? null : known
           return {
             id: o.id,
             name: o.name,
@@ -395,22 +396,24 @@ export const procurement = make(
     calc(
       'procurement',
       ({ quantity, budget, deadline, mix, shipping, expedite }) => {
-        const q = Math.round(quantity),
-          rows = []
-        let pending = 0,
-          rejected = 0
-        for (let a = 0; a <= Math.min(q, 4); a++)
+        const q = Math.round(quantity)
+        const rows = []
+        let pending = 0
+        let rejected = 0
+        for (let a = 0; a <= Math.min(q, 4); a++) {
           for (let c = 0; c <= q - a; c++) {
             const l = q - a - c
-            if (l > 3 || (!mix && [a, c, l].filter((x) => x > 0).length > 1)) continue
+            if (l > 3 || (!mix && [a, c, l].filter((x) => x > 0).length > 1)) {
+              continue
+            }
             const known =
-                a * 780 +
-                c * 690 +
-                l * 920 +
-                (a ? 60 : 0) +
-                (c ? (shipping ?? 0) + (expedite ? 120 : 0) : 0),
-              total = c && shipping === null ? null : known,
-              arrival = Math.max(a ? 10 : 0, c ? (expedite ? 11 : 14) : 0, l ? 8 : 0)
+              a * 780 +
+              c * 690 +
+              l * 920 +
+              (a ? 60 : 0) +
+              (c ? (shipping ?? 0) + (expedite ? 120 : 0) : 0)
+            const total = c && shipping === null ? null : known
+            const arrival = Math.max(a ? 10 : 0, c ? (expedite ? 11 : 14) : 0, l ? 8 : 0)
             if (arrival > deadline || (budget !== null && known > budget)) {
               rejected++
               continue
@@ -431,6 +434,7 @@ export const procurement = make(
               bar: budget > 0 ? Math.min(100, Math.round((total / budget) * 1000) / 10) : 0,
             })
           }
+        }
         rows.sort((a, b) => a.total - b.total)
         return {
           feasible: rows.length,
@@ -510,9 +514,9 @@ export const launch = make(
           { id: 'F', name: '发布准备', owner: 'Lin', days: 1, deps: ['E'] },
           { id: 'G', name: '新手引导', owner: 'Noah', days: 2, deps: ['D'] },
         ]
-        const done = {},
-          available = {},
-          dates = [5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 26, 27, 28, 29, 30]
+        const done = {}
+        const available = {}
+        const dates = [5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 26, 27, 28, 29, 30]
         for (const task of tasks) {
           let start = Math.max(
             0,
@@ -527,8 +531,8 @@ export const launch = make(
           done[task.id] = { ...task, start, end }
           available[task.owner] = end + 1
         }
-        let current = 'F',
-          chain = []
+        let current = 'F'
+        const chain = []
         while (current) {
           chain.unshift(current)
           const deps = done[current].deps
@@ -536,27 +540,27 @@ export const launch = make(
             ? deps.reduce((best, id) => (done[id].end > done[best].end ? id : best), deps[0])
             : null
         }
-        const release = done.F.end,
-          rows = tasks
-            .filter((x) => x.id !== 'G' || includeGuide)
-            .map((task, i) => {
-              const x = done[task.id]
-              return {
-                id: x.id,
-                label: x.id + ' ' + x.name,
-                owner: x.owner,
-                start: dates[x.start],
-                end: dates[x.end],
-                x: 84 + x.start * 14,
-                y: 28 + i * 32,
-                labelY: 49 + i * 32,
-                width: x.days * 14,
-                dateX: x.days >= 3 ? 88 + x.start * 14 : 88 + (x.start + x.days) * 14,
-                dateLabel: x.days >= 3 ? dates[x.start] + '–' + dates[x.end] : String(dates[x.end]),
-                dateColor: x.days >= 3 ? '#ffffff' : 'currentColor',
-                color: chain.includes(x.id) ? '#c66e67' : '#648bc4',
-              }
-            })
+        const release = done.F.end
+        const rows = tasks
+          .filter((x) => x.id !== 'G' || includeGuide)
+          .map((task, i) => {
+            const x = done[task.id]
+            return {
+              id: x.id,
+              label: x.id + ' ' + x.name,
+              owner: x.owner,
+              start: dates[x.start],
+              end: dates[x.end],
+              x: 84 + x.start * 14,
+              y: 28 + i * 32,
+              labelY: 49 + i * 32,
+              width: x.days * 14,
+              dateX: x.days >= 3 ? 88 + x.start * 14 : 88 + (x.start + x.days) * 14,
+              dateLabel: x.days >= 3 ? dates[x.start] + '–' + dates[x.end] : String(dates[x.end]),
+              dateColor: x.days >= 3 ? '#ffffff' : 'currentColor',
+              color: chain.includes(x.id) ? '#c66e67' : '#648bc4',
+            }
+          })
         return {
           release: '4月' + dates[release] + '日',
           slack: 9 - release,
@@ -632,21 +636,29 @@ export const queue = make(
     calc(
       'queue',
       ({ clock, counters, speed, surge, person }) => {
-        const arrivals = [0, 0, 1, 2, 2, 3, 4, 4, 6, 7, 8, 8, 10, 11, 12],
-          services = [3, 2, 4, 3, 2, 4, 3, 2, 4, 3, 2, 3, 4, 2, 3]
+        const arrivals = [0, 0, 1, 2, 2, 3, 4, 4, 6, 7, 8, 8, 10, 11, 12]
+        const services = [3, 2, 4, 3, 2, 4, 3, 2, 4, 3, 2, 3, 4, 2, 3]
         const people = arrivals.map((arrival, i) => ({ id: i + 1, arrival, service: services[i] }))
-        if (surge) for (let i = 16; i <= 20; i++) people.push({ id: i, arrival: 6, service: 3 })
+        if (surge) {
+          for (let i = 16; i <= 20; i++) {
+            people.push({ id: i, arrival: 6, service: 3 })
+          }
+        }
         people.sort((a, b) => a.arrival - b.arrival || a.id - b.id)
         function run(count) {
-          const free = Array(count).fill(0),
-            rows = people.map((p) => {
-              let counter = 0
-              for (let i = 1; i < count; i++) if (free[i] < free[counter]) counter = i
-              const start = Math.max(p.arrival, free[counter]),
-                end = start + p.service / speed
-              free[counter] = end
-              return { ...p, start, end, counter: counter + 1, wait: start - p.arrival }
-            })
+          const free = Array(count).fill(0)
+          const rows = people.map((p) => {
+            let counter = 0
+            for (let i = 1; i < count; i++) {
+              if (free[i] < free[counter]) {
+                counter = i
+              }
+            }
+            const start = Math.max(p.arrival, free[counter])
+            const end = start + p.service / speed
+            free[counter] = end
+            return { ...p, start, end, counter: counter + 1, wait: start - p.arrival }
+          })
           return {
             rows,
             mean: rows.reduce((a, p) => a + p.wait, 0) / rows.length,
@@ -654,12 +666,12 @@ export const queue = make(
             end: Math.max(...free),
           }
         }
-        const a = run(1),
-          b = run(2),
-          current = run(Math.round(counters)),
-          waiting = current.rows.filter((p) => p.arrival <= clock && p.start > clock),
-          serving = current.rows.filter((p) => p.start <= clock && p.end > clock),
-          left = current.rows.filter((p) => p.end <= clock)
+        const a = run(1)
+        const b = run(2)
+        const current = run(Math.round(counters))
+        const waiting = current.rows.filter((p) => p.arrival <= clock && p.start > clock)
+        const serving = current.rows.filter((p) => p.start <= clock && p.end > clock)
+        const left = current.rows.filter((p) => p.end <= clock)
         const selected = current.rows.find((p) => p.id === Math.round(person)) ?? current.rows[0]
         return {
           mean: Number(current.mean.toFixed(2)),
@@ -783,8 +795,8 @@ export const room = make(
           w: f.rotated ? f.h : f.w,
           h: f.rotated ? f.w : f.h,
         }))
-        const door = { x: 3.1, y: 0, w: 0.9, h: 0.9 },
-          heat = { x: 1, y: 2.8, w: 2, h: 0.2 }
+        const door = { x: 3.1, y: 0, w: 0.9, h: 0.9 }
+        const heat = { x: 1, y: 2.8, w: 2, h: 0.2 }
         const overlaps = (a, b) =>
           a.x < b.x + b.w - 1e-8 &&
           a.x + a.w > b.x + 1e-8 &&
@@ -792,33 +804,46 @@ export const room = make(
           a.y + a.h > b.y + 1e-8
         const faults = []
         for (const f of furniture) {
-          if (f.x < 0 || f.y < 0 || f.x + f.w > 4 + 1e-8 || f.y + f.h > 3 + 1e-8)
+          if (f.x < 0 || f.y < 0 || f.x + f.w > 4 + 1e-8 || f.y + f.h > 3 + 1e-8) {
             faults.push(f.label + '越界')
-          if (overlaps(f, door)) faults.push(f.label + '占开门区')
-          if (overlaps(f, heat)) faults.push(f.label + '占散热区')
+          }
+          if (overlaps(f, door)) {
+            faults.push(f.label + '占开门区')
+          }
+          if (overlaps(f, heat)) {
+            faults.push(f.label + '占散热区')
+          }
         }
-        for (let i = 0; i < furniture.length; i++)
-          for (let j = i + 1; j < furniture.length; j++)
-            if (overlaps(furniture[i], furniture[j]))
+        for (let i = 0; i < furniture.length; i++) {
+          for (let j = i + 1; j < furniture.length; j++) {
+            if (overlaps(furniture[i], furniture[j])) {
               faults.push(furniture[i].label + '与' + furniture[j].label + '重叠')
+            }
+          }
+        }
         let mat = null
         for (const [mw, mh] of [
           [1.8, 0.65],
           [0.65, 1.8],
         ]) {
-          for (let x = 0; x <= 4 - mw + 1e-8 && !mat; x += 0.1)
+          for (let x = 0; x <= 4 - mw + 1e-8 && !mat; x += 0.1) {
             for (let y = 0; y <= 3 - mh + 1e-8 && !mat; y += 0.1) {
               const candidate = { x, y, w: mw, h: mh }
-              if (![...furniture, door, heat].some((f) => overlaps(candidate, f))) mat = candidate
+              if (![...furniture, door, heat].some((f) => overlaps(candidate, f))) {
+                mat = candidate
+              }
             }
-          if (mat) break
+          }
+          if (mat) {
+            break
+          }
         }
         // Configuration-space BFS for a translating, axis-aligned 0.6m square.
         // Every edge tests the entire swept square, not just the endpoint pixels.
-        const obstacles = [...furniture, heat],
-          desk = furniture.find((f) => f.id === 'desk'),
-          grid = 0.1,
-          radius = 0.3
+        const obstacles = [...furniture, heat]
+        const desk = furniture.find((f) => f.id === 'desk')
+        const grid = 0.1
+        const radius = 0.3
         const clear = (x, y, nx = x, ny = y) => {
           const box = {
             x: Math.min(x, nx) - radius,
@@ -834,19 +859,19 @@ export const room = make(
             !obstacles.some((o) => overlaps(box, o))
           )
         }
-        const start = [35, 3],
-          key = (x, y) => x + ',' + y,
-          parents = {},
-          frontier = []
+        const start = [35, 3]
+        const key = (x, y) => x + ',' + y
+        const parents = {}
+        const frontier = []
         if (clear(start[0] * grid, start[1] * grid)) {
           frontier.push(start)
           parents[key(...start)] = null
         }
         let found = null
         for (let head = 0; head < frontier.length; head++) {
-          const [gx, gy] = frontier[head],
-            x = gx * grid,
-            y = gy * grid
+          const [gx, gy] = frontier[head]
+          const x = gx * grid
+          const y = gy * grid
           if (
             desk &&
             x >= desk.x + radius - 1e-8 &&
@@ -863,9 +888,9 @@ export const room = make(
             [0, 1],
             [0, -1],
           ]) {
-            const nx = gx + dx,
-              ny = gy + dy,
-              k = key(nx, ny)
+            const nx = gx + dx
+            const ny = gy + dy
+            const k = key(nx, ny)
             if (
               nx < 3 ||
               nx > 37 ||
@@ -873,14 +898,17 @@ export const room = make(
               ny > 27 ||
               Object.hasOwn(parents, k) ||
               !clear(x, y, nx * grid, ny * grid)
-            )
+            ) {
               continue
+            }
             parents[k] = [gx, gy]
             frontier.push([nx, ny])
           }
         }
         const points = []
-        for (let p = found; p; p = parents[key(...p)]) points.unshift(p)
+        for (let p = found; p; p = parents[key(...p)]) {
+          points.unshift(p)
+        }
         const bends = points.filter(
           (p, i) =>
             i === 0 ||

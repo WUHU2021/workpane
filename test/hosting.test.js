@@ -40,7 +40,9 @@ test(
     }
     let child
     async function stop() {
-      if (child?.exitCode !== null || child.signalCode) return
+      if (child?.exitCode !== null || child.signalCode) {
+        return
+      }
       const exit = once(child, 'exit')
       child.kill()
       await exit
@@ -54,7 +56,9 @@ test(
       await Promise.race([
         new Promise((resolve) =>
           child.stdout.on('data', (chunk) => {
-            if (chunk.includes('Workpane ready')) resolve()
+            if (chunk.includes('Workpane ready')) {
+              resolve()
+            }
           }),
         ),
         once(child, 'exit').then(() => {
@@ -119,7 +123,9 @@ test(
           async (res) => {
             try {
               const chunks = []
-              for await (const chunk of res) chunks.push(chunk)
+              for await (const chunk of res) {
+                chunks.push(chunk)
+              }
               resolve(
                 new Response(Buffer.concat(chunks), {
                   status: res.statusCode,

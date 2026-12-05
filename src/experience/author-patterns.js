@@ -26,10 +26,10 @@ const field = (id, type, initial, extra = {}) => ({
   meaning: id,
   ...extra,
 })
-const num = { type: 'number', nullable: false },
-  maybeNum = { type: 'number', nullable: true },
-  txt = { type: 'string', nullable: false },
-  bool = { type: 'boolean', nullable: false }
+const num = { type: 'number', nullable: false }
+const maybeNum = { type: 'number', nullable: true }
+const txt = { type: 'string', nullable: false }
+const bool = { type: 'boolean', nullable: false }
 const output = (properties) => ({ type: 'object', nullable: false, properties })
 export function quoteComparisonArtifact(locale = 'zh-CN') {
   // The browser sample and MCP capture share the same program and calculation.

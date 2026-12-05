@@ -29,11 +29,11 @@ test('discoverable patterns remain runnable against the current async engine', a
   }
 })
 const calculate = async (id, patch = {}) => {
-  const artifact = patterns[id].artifact,
-    state = {
-      ...Object.fromEntries(artifact.stateSchema.fields.map((f) => [f.id, f.initial])),
-      ...patch,
-    }
+  const artifact = patterns[id].artifact
+  const state = {
+    ...Object.fromEntries(artifact.stateSchema.fields.map((f) => [f.id, f.initial])),
+    ...patch,
+  }
   return Object.values((await executeCalculations(artifact, state)).values)[0]
 }
 test('known complete quote stays feasible while cheaper evidence is missing', async () => {

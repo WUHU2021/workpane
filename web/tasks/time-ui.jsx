@@ -1,5 +1,5 @@
 import { t, locale } from '../i18n.js'
-import React, { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
 export const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 export function useDeviceZone() {
@@ -76,12 +76,15 @@ export function wallTime(delay = 15, timeZone = deviceZone(), tomorrow = false) 
 }
 export function timeProblem(value) {
   try {
-    if (!value.local) return { error: t('time-ui.please-select-the-date-and-time') }
+    if (!value.local) {
+      return { error: t('time-ui.please-select-the-date-and-time') }
+    }
     const wall = Temporal.PlainDateTime.from(value.local)
     const early = wall.toZonedDateTime(value.zone, { disambiguation: 'earlier' })
     const late = wall.toZonedDateTime(value.zone, { disambiguation: 'later' })
-    if (!early.toPlainDateTime().equals(wall) || !late.toPlainDateTime().equals(wall))
+    if (!early.toPlainDateTime().equals(wall) || !late.toPlainDateTime().equals(wall)) {
       return { error: t('time-ui.this-time-does-not-exist-because-of') }
+    }
     return {
       ambiguous: !early.equals(late),
       instant: (value.fold === 'later' ? late : early).epochMilliseconds,
@@ -162,8 +165,11 @@ export function FriendlyTime({ value, onChange, required = true }) {
 export const localStamp = (value) => (value ? timeLabel(value) : '')
 export function relativeTime(value, timeZone = deviceZone()) {
   const mins = Math.round((value - Date.now()) / 60000)
-  if (Math.abs(mins) < 1) return t('time-ui.just-now')
-  if (Math.abs(mins) < 60)
+  if (Math.abs(mins) < 1) {
+    return t('time-ui.just-now')
+  }
+  if (Math.abs(mins) < 60) {
     return mins > 0 ? t('time-ui.0-in-a-minute', mins) : t('time-ui.0-a-minute-ago', -mins)
+  }
   return timeLabel(value, timeZone, dateKey(value, timeZone) !== dateKey(Date.now(), timeZone))
 }

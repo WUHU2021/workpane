@@ -21,6 +21,7 @@ const paths = [
   'compose.yaml',
   'config',
   'docs',
+  'eslint.config.mjs',
   'index.html',
   'package-lock.json',
   'package.json',
@@ -32,8 +33,9 @@ const paths = [
   'web',
 ]
 const [file, reference = 'HEAD'] = process.argv.slice(2)
-if (!file || !file.endsWith('.zip'))
+if (!file || !file.endsWith('.zip')) {
   throw new Error('Usage: node scripts/release-source.mjs <output.zip> [ref]')
+}
 const target = resolve(file)
 const commit = execFileSync(
   'git',

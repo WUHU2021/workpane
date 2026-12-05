@@ -36,7 +36,9 @@ export function renderExperiencePreview(socketPath, payload, Problem) {
         response.on('end', () => {
           try {
             const result = JSON.parse(Buffer.concat(chunks))
-            if (response.statusCode === 200) return resolve(result)
+            if (response.statusCode === 200) {
+              return resolve(result)
+            }
             reject(
               fail(
                 [400, 429, 503].includes(response.statusCode) ? response.statusCode : 503,

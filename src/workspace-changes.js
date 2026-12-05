@@ -179,10 +179,11 @@ export function workspaceChanges(db, Problem) {
     },
   ]
   for (const entry of core) {
-    if (!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?").get(entry.table))
+    if (!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?").get(entry.table)) {
       continue
+    }
     trigger(db, { when: 'INSERT', operation: "'create'", ...entry })
-    if (!entry.insertOnly)
+    if (!entry.insertOnly) {
       trigger(db, {
         when: 'UPDATE',
         operation:
@@ -191,6 +192,7 @@ export function workspaceChanges(db, Problem) {
             : "'update'",
         ...entry,
       })
+    }
   }
   trigger(db, {
     table: 'folder',
@@ -208,18 +210,23 @@ export function workspaceChanges(db, Problem) {
     return value + '.' + sign(value)
   }
   function parseCursor(workspaceId, supplied) {
-    if (!supplied) return { after: 0, until: null }
+    if (!supplied) {
+      return { after: 0, until: null }
+    }
     try {
       const [value, signature, extra] = supplied.split('.')
-      if (extra || sign(value) !== signature) throw Error()
+      if (extra || sign(value) !== signature) {
+        throw Error()
+      }
       const [scope, after, until] = JSON.parse(Buffer.from(value, 'base64url').toString())
       if (
         scope !== workspaceId ||
         !Number.isSafeInteger(after) ||
         after < 0 ||
         (until !== null && (!Number.isSafeInteger(until) || until < after))
-      )
+      ) {
         throw Error()
+      }
       return { after, until }
     } catch {
       throw new Problem(400, 'Invalid or out-of-scope change cursor. Obtain a fresh snapshot.')
@@ -302,19 +309,23 @@ export function workspaceChanges(db, Problem) {
       return sign('snapshot:' + scope + ':' + watermark)
     },
     ingest(pull) {
-      if (!pull) return
+      if (!pull) {
+        return
+      }
       let position = Number(
         db.prepare("SELECT value FROM change_meta WHERE key='task-position'").get()?.value ?? 0,
       )
       for (;;) {
         const entries = pull(position)
-        if (!entries.length) return
+        if (!entries.length) {
+          return
+        }
         db.exec('BEGIN IMMEDIATE')
         try {
           const insert =
             db.prepare(`INSERT OR IGNORE INTO workspace_event(eventId,workspaceId,type,objectId,operation,revision,actor,verified,at,requestId)
             VALUES(?,?,?,?,?,?,?,?,?,?)`)
-          for (const e of entries)
+          for (const e of entries) {
             insert.run(
               e.eventId,
               e.workspaceId,
@@ -327,6 +338,7 @@ export function workspaceChanges(db, Problem) {
               e.at,
               e.requestId,
             )
+          }
           position = entries.at(-1).seq
           db.prepare(
             "INSERT INTO change_meta VALUES ('task-position',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
@@ -366,12 +378,14 @@ export function workspaceChanges(db, Problem) {
         const { workspaceId, workflow } = input
         const saved = readCheckpoint(principal, input)
         const version = (saved?.version ?? 0) + 1
-        if (input.expectedVersion !== version - 1)
+        if (input.expectedVersion !== version - 1) {
           throw new Problem(409, 'Checkpoint version conflict')
+        }
         const from = saved?.seq ?? 0
         const to = parseCursor(workspaceId, input.cursor).after
-        if ((input.baseline ? to < from : to <= from) || to > maximum())
+        if ((input.baseline ? to < from : to <= from) || to > maximum()) {
           throw new Problem(400, 'Checkpoint must advance to a valid cursor.')
+        }
         const required = db
           .prepare(
             'SELECT eventId FROM workspace_event WHERE workspaceId=? AND seq>? AND seq<=? ORDER BY seq LIMIT 101',
@@ -382,8 +396,9 @@ export function workspaceChanges(db, Problem) {
           (saved ||
             input.dispositions.length ||
             input.baseline.proof !== sign('snapshot:' + workspaceId + ':' + input.cursor))
-        )
+        ) {
           throw new Problem(409, 'A verified initial snapshot is required to establish a baseline.')
+        }
         if (
           !input.baseline &&
           (required.length !== input.dispositions.length ||
@@ -392,8 +407,9 @@ export function workspaceChanges(db, Problem) {
                 eventId !== input.dispositions[i].eventId ||
                 (input.dispositions[i].status !== 'processed' && !input.dispositions[i].reason),
             ))
-        )
+        ) {
           throw new Problem(409, 'Record a disposition for each intervening event in order.')
+        }
         const time = at()
         db.prepare(
           `INSERT INTO change_checkpoint VALUES(?,?,?,?,?,?) ON CONFLICT(principal,workspaceId,workflow)

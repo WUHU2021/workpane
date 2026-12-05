@@ -2,22 +2,22 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 const base =
-    process.env.EXPERIENCE_RECORD_URL || 'http://127.0.0.1:8771/test/e2e/experience-record.html',
-  out = '/tmp/workpane-record-controls'
+  process.env.EXPERIENCE_RECORD_URL || 'http://127.0.0.1:8771/test/e2e/experience-record.html'
+const out = '/tmp/workpane-record-controls'
 mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({ headless: true })
 try {
-  for (const width of [320, 390])
+  for (const width of [320, 390]) {
     for (const colorScheme of ['light', 'dark']) {
-      const page = await browser.newPage({ viewport: { width, height: 844 }, colorScheme }),
-        errors = []
+      const page = await browser.newPage({ viewport: { width, height: 844 }, colorScheme })
+      const errors = []
       page.on('pageerror', (error) => errors.push(error.message))
       await page.goto(base)
-      const amount = page.locator('[data-experience-id="amount"] input'),
-        title = page.locator('[data-experience-id="title"] input'),
-        day = page.locator('[data-experience-id="day"] input'),
-        select = page.locator('[data-experience-id="category"] select'),
-        checkbox = page.locator('[data-experience-id="active"] input')
+      const amount = page.locator('[data-experience-id="amount"] input')
+      const title = page.locator('[data-experience-id="title"] input')
+      const day = page.locator('[data-experience-id="day"] input')
+      const select = page.locator('[data-experience-id="category"] select')
+      const checkbox = page.locator('[data-experience-id="active"] input')
       await amount.waitFor()
       assert.equal(await page.getByText('已填写', { exact: true }).count(), 0)
       assert.equal(await amount.getAttribute('aria-describedby'), null)
@@ -69,6 +69,7 @@ try {
       assert.deepEqual(errors, [])
       await page.close()
     }
+  }
   console.log(
     'RecordField: 320/390 light/dark, scalar types, null/zero/raw invalid, guarded writes, stable rows passed',
   )

@@ -81,7 +81,9 @@ function preparePackage(input) {
       throw new Problem(400, 'Invalid base64 data')
     }
     size += bytes.length
-    if (size > MAX_PACKAGE) throw new Problem(413, 'Package exceeds 24 MiB')
+    if (size > MAX_PACKAGE) {
+      throw new Problem(413, 'Package exceeds 24 MiB')
+    }
     return { path, bytes, type, hash: createHash('sha256').update(bytes).digest('hex') }
   })
   const entry = assets.find((asset) => asset.path === input.entry)
@@ -91,8 +93,9 @@ function preparePackage(input) {
     image: 'image/',
     video: 'video/',
   }
-  if (!entry?.type.startsWith(allowed[input.kind]))
+  if (!entry?.type.startsWith(allowed[input.kind])) {
     throw new Problem(400, 'Entry does not match content kind')
+  }
   return assets
 }
 
@@ -135,10 +138,14 @@ export function openStore(directory, { legacyOwner } = {}) {
     ) STRICT;
   `)
   initOrganization(db)
-  if (legacyOwner) db.prepare('UPDATE workspace SET owner=? WHERE owner IS NULL').run(legacyOwner)
+  if (legacyOwner) {
+    db.prepare('UPDATE workspace SET owner=? WHERE owner IS NULL').run(legacyOwner)
+  }
   const workspace = (id) => {
     const row = db.prepare('SELECT * FROM workspace WHERE id=?').get(id)
-    if (!row) throw new Problem(404, 'Workspace not found')
+    if (!row) {
+      throw new Problem(404, 'Workspace not found')
+    }
     return workspaceDetails(row)
   }
   const getContent = (id, revisionId = null) => {
@@ -148,8 +155,12 @@ export function openStore(directory, { legacyOwner } = {}) {
       WHERE c.id=? AND r.id=coalesce(?, c.currentRevision)`,
       )
       .get(id, revisionId)
-    if (!row) throw new Problem(404, 'Content revision not found')
-    if (row.revisionId === row.currentRevision) return row
+    if (!row) {
+      throw new Problem(404, 'Content revision not found')
+    }
+    if (row.revisionId === row.currentRevision) {
+      return row
+    }
     const metadata = db.prepare('SELECT title, source FROM revision WHERE id=?').get(row.revisionId)
     return { ...row, ...metadata }
   }
@@ -215,7 +226,9 @@ export function openStore(directory, { legacyOwner } = {}) {
       const status = action === 'archive' ? 'archived' : 'active'
       return transaction(db, () => {
         const current = workspace(workspaceId)
-        if (current.status === status) return current
+        if (current.status === status) {
+          return current
+        }
         db.prepare('UPDATE workspace SET status=?, updatedAt=? WHERE id=?').run(
           status,
           new Date().toISOString(),
@@ -240,7 +253,9 @@ export function openStore(directory, { legacyOwner } = {}) {
     getContent,
     assetMeta(revisionId) {
       const row = db.prepare('SELECT * FROM file_asset WHERE revisionId=?').get(revisionId)
-      if (!row) return null
+      if (!row) {
+        return null
+      }
       const { requestKey, sourceReference, ...meta } = row
       return { ...meta, sourceReference: JSON.parse(sourceReference) }
     },
@@ -264,15 +279,17 @@ export function openStore(directory, { legacyOwner } = {}) {
           )
           .get(input.workspaceId, meta.requestKey)
         if (prior) {
-          if (prior.sha256 !== meta.sha256)
+          if (prior.sha256 !== meta.sha256) {
             throw new Problem(409, 'Upload request key already used for different bytes.')
+          }
           return getContent(prior.contentId)
         }
         const total = db
           .prepare('SELECT coalesce(sum(sizeBytes),0) total FROM file_asset')
           .get().total
-        if (total + meta.sizeBytes > quotaBytes)
+        if (total + meta.sizeBytes > quotaBytes) {
           throw new Problem(507, 'Workpane file storage quota exceeded.')
+        }
         const id = randomUUID()
         const revisionId = randomUUID()
         const now = new Date().toISOString()
@@ -333,7 +350,9 @@ export function openStore(directory, { legacyOwner } = {}) {
       const row = db
         .prepare('SELECT type, hash, bytes FROM asset WHERE revisionId=? AND path=?')
         .get(revisionId, path)
-      if (!row) throw new Problem(404, 'Asset not found')
+      if (!row) {
+        throw new Problem(404, 'Asset not found')
+      }
       return { ...row, bytes: Buffer.from(row.bytes) }
     },
     publish(raw) {
@@ -349,16 +368,21 @@ export function openStore(directory, { legacyOwner } = {}) {
         workspace(input.workspaceId)
         if (input.contentId) {
           const current = getContent(id)
-          if (current.workspaceId !== input.workspaceId)
+          if (current.workspaceId !== input.workspaceId) {
             throw new Problem(404, 'Content not found in workspace')
-          if (current.currentRevision !== input.expectedRevision)
+          }
+          if (current.currentRevision !== input.expectedRevision) {
             throw new Problem(
               409,
               'Revision changed. Read the current revision before publishing again.',
             )
-          if (current.kind !== input.kind)
+          }
+          if (current.kind !== input.kind) {
             throw new Problem(400, 'Content kind cannot change between revisions')
-          if (current.status !== 'active') throw new Problem(409, '先恢复内容，再发布修订。')
+          }
+          if (current.status !== 'active') {
+            throw new Problem(409, '先恢复内容，再发布修订。')
+          }
           const folder = input.folderId === undefined ? current.folderId : input.folderId
           if (folder !== current.folderId || input.title !== current.title) {
             organize.requireFolder(input.workspaceId, folder)
@@ -390,8 +414,9 @@ export function openStore(directory, { legacyOwner } = {}) {
           'INSERT INTO revision (id,contentId,entry,createdAt,title,source,renderMode) VALUES (?,?,?,?,?,?,?)',
         ).run(revisionId, id, input.entry, now, input.title, input.source, null)
         const addAsset = db.prepare('INSERT INTO asset VALUES (?, ?, ?, ?, ?)')
-        for (const asset of assets)
+        for (const asset of assets) {
           addAsset.run(revisionId, asset.path, asset.type, asset.hash, asset.bytes)
+        }
         organize.touch(input.workspaceId, now)
       })
       return getContent(id)

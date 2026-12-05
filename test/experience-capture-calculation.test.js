@@ -50,8 +50,8 @@ const input = (actions) => ({
   scrollY: 0,
   actions,
 })
-const clear = { type: 'fill', target: 'amount', value: '' },
-  zero = { type: 'fill', target: 'amount', value: '0' }
+const clear = { type: 'fill', target: 'amount', value: '' }
+const zero = { type: 'fill', target: 'amount', value: '0' }
 
 test('real capture accepts action-induced input blocking, retains diagnostics, and allows repair without accepting model/VM errors', async (t) => {
   const shots = []
@@ -60,11 +60,11 @@ test('real capture accepts action-induced input blocking, retains diagnostics, a
       const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND'] })
       const newContext = browser.newContext.bind(browser)
       browser.newContext = async (options) => {
-        const context = await newContext(options),
-          newPage = context.newPage.bind(context)
+        const context = await newContext(options)
+        const newPage = context.newPage.bind(context)
         context.newPage = async () => {
-          const page = await newPage(),
-            screenshot = page.screenshot.bind(page)
+          const page = await newPage()
+          const screenshot = page.screenshot.bind(page)
           page.screenshot = async (options) => {
             shots.push({
               text: await page.locator('.experience-preview').innerText(),
@@ -93,7 +93,9 @@ test('real capture accepts action-induced input blocking, retains diagnostics, a
         input: input(actions),
       })
       .catch((error) => {
-        if (error.status !== 422) console.error(error)
+        if (error.status !== 422) {
+          console.error(error)
+        }
         throw error
       })
   const blocked = await render(artifact(), [clear])

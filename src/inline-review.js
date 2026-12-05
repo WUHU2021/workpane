@@ -134,7 +134,9 @@ export function addInlineReview(db, getContent, workspace, Problem) {
     const row = db
       .prepare('SELECT * FROM inline_review WHERE workspaceId=? AND id=?')
       .get(workspaceId, id)
-    if (!row) throw new Problem(404, 'Review not found.')
+    if (!row) {
+      throw new Problem(404, 'Review not found.')
+    }
     exact(workspaceId, row.contentId, row.revisionId)
     return row
   }
@@ -145,7 +147,9 @@ export function addInlineReview(db, getContent, workspace, Problem) {
         .prepare('SELECT * FROM inline_review_request WHERE actor=? AND id=?')
         .get(actor.id, input.requestId)
       if (previous) {
-        if (previous.data !== data) throw new Problem(409, 'Review request ID already used.')
+        if (previous.data !== data) {
+          throw new Problem(409, 'Review request ID already used.')
+        }
         return JSON.parse(previous.result)
       }
       const result = fn(new Date().toISOString())
@@ -179,8 +183,9 @@ export function addInlineReview(db, getContent, workspace, Problem) {
           compileProgram(artifact.program, { stateSchema: artifact.stateSchema }).index.find(
             (s) => s.id === input.anchor.anchorId,
           )
-        if (input.anchor.kind === 'text' || (input.anchor.kind === 'object' && !object))
+        if (input.anchor.kind === 'text' || (input.anchor.kind === 'object' && !object)) {
           throw new Problem(400, 'Choose a stable object or page in this Experience revision.')
+        }
       }
       return save(actor, input, 'create', (at) => {
         const id = randomUUID()
@@ -207,7 +212,9 @@ export function addInlineReview(db, getContent, workspace, Problem) {
     listReviews(raw, actor) {
       const { workspaceId, contentId, revisionId, status, before, limit } = reviewList.parse(raw)
       workspace(workspaceId)
-      if (contentId) exact(workspaceId, contentId, revisionId)
+      if (contentId) {
+        exact(workspaceId, contentId, revisionId)
+      }
       const rows = db
         .prepare(
           `SELECT a.* FROM inline_review a JOIN content c ON c.id=a.contentId
@@ -276,11 +283,15 @@ export function addInlineReview(db, getContent, workspace, Problem) {
       const { workspaceId, id, action, note, processedRevisionId, expectedVersion } = input
       return save(actor, input, 'update', (at) => {
         const row = load(workspaceId, id)
-        if (row.version !== expectedVersion)
+        if (row.version !== expectedVersion) {
           throw new Problem(409, 'Review changed. Reload the latest version.')
-        if (action === 'edit' && row.author !== actor.id)
+        }
+        if (action === 'edit' && row.author !== actor.id) {
           throw new Problem(403, 'Only the original author can edit this note.')
-        if (processedRevisionId) exact(workspaceId, row.contentId, processedRevisionId)
+        }
+        if (processedRevisionId) {
+          exact(workspaceId, row.contentId, processedRevisionId)
+        }
         const status = action === 'resolve' ? 'resolved' : action === 'reopen' ? 'open' : row.status
         db.prepare(
           'UPDATE inline_review SET note=?,status=?,version=version+1,updatedAt=? WHERE id=?',

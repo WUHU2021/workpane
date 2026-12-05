@@ -1,6 +1,6 @@
 import { localizeError, t, locale } from '../i18n.js'
 import { FriendlyTime, ZoneField } from './time-ui.jsx'
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 export const states = {
   open: t('experience-components.to-do'),
@@ -42,7 +42,9 @@ export async function request(path, payload, signal) {
       signal,
     })
   } catch (error) {
-    if (error.name !== 'TypeError') throw error
+    if (error.name !== 'TypeError') {
+      throw error
+    }
     const draft = ['tasks/create', 'tasks/update', 'tasks/comment', 'reminders/save'].includes(path)
     throw new Error(
       draft
@@ -58,7 +60,9 @@ export async function request(path, payload, signal) {
     error.status = response.status
     throw error
   }
-  if (payload !== undefined) resourceCache.clear()
+  if (payload !== undefined) {
+    resourceCache.clear()
+  }
   return result
 }
 const loadBrowserResource = (path, signal) => request(path, undefined, signal)
@@ -71,7 +75,9 @@ export function useResource(path, poll = 0, retainKey, read = loadBrowserResourc
   const generation = useRef(0)
   const controller = useRef(null)
   const load = useCallback(async () => {
-    if (!path) return null
+    if (!path) {
+      return null
+    }
     const call = ++generation.current
     controller.current?.abort()
     const abort = new AbortController()
@@ -81,7 +87,9 @@ export function useResource(path, poll = 0, retainKey, read = loadBrowserResourc
       if (call === generation.current) {
         if (retainKey !== undefined) {
           resourceCache.set(path, data)
-          if (resourceCache.size > 24) resourceCache.delete(resourceCache.keys().next().value)
+          if (resourceCache.size > 24) {
+            resourceCache.delete(resourceCache.keys().next().value)
+          }
         }
         setState({ path, data, retainKey, error: '' })
       }
@@ -89,7 +97,9 @@ export function useResource(path, poll = 0, retainKey, read = loadBrowserResourc
     } catch (error) {
       if (call === generation.current && error.name !== 'AbortError') {
         const denied = [401, 403].includes(error.status)
-        if (denied) resourceCache.delete(path)
+        if (denied) {
+          resourceCache.delete(path)
+        }
         setState((old) => ({
           ...(old.path === path && !denied ? old : { data: null }),
           path,
@@ -101,7 +111,9 @@ export function useResource(path, poll = 0, retainKey, read = loadBrowserResourc
       }
       return null
     } finally {
-      if (controller.current === abort) controller.current = null
+      if (controller.current === abort) {
+        controller.current = null
+      }
     }
   }, [path, retainKey, read])
   useEffect(() => {
@@ -118,7 +130,9 @@ export function useResource(path, poll = 0, retainKey, read = loadBrowserResourc
     const timer =
       poll &&
       setInterval(() => {
-        if (!document.hidden && !controller.current) load()
+        if (!document.hidden && !controller.current) {
+          load()
+        }
       }, poll)
     return () => {
       generation.current++
@@ -135,11 +149,14 @@ export function useSubmit() {
   const lock = useRef(false)
   const [state, setState] = useState({ busy: false, error: '', conflict: false })
   async function send(path, payload, after, idempotent = true) {
-    if (lock.current) return
+    if (lock.current) {
+      return
+    }
     lock.current = true
     const signature = JSON.stringify([path, payload])
-    if (signature !== saved.current?.signature)
+    if (signature !== saved.current?.signature) {
       saved.current = { signature, requestId: crypto.randomUUID() }
+    }
     setState({ busy: true, error: '', conflict: false })
     try {
       const result = await request(
@@ -218,7 +235,9 @@ export function Pager({ offset, setOffset, hasMore }) {
   )
 }
 export async function registerWorker() {
-  if (!window.isSecureContext || !('serviceWorker' in navigator)) return null
+  if (!window.isSecureContext || !('serviceWorker' in navigator)) {
+    return null
+  }
   const registration = await navigator.serviceWorker.register('/push-sw.js', {
     updateViaCache: 'none',
   })

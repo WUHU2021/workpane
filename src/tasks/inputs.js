@@ -86,7 +86,9 @@ const reminderFields = z
   })
   .strict()
 function requireVersionPair(input, context) {
-  if (Boolean(input.id) === Boolean(input.expectedVersion)) return
+  if (Boolean(input.id) === Boolean(input.expectedVersion)) {
+    return
+  }
   const field = input.id ? 'expectedVersion' : 'id'
   context.addIssue({
     code: 'custom',

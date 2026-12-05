@@ -1,5 +1,5 @@
 import { t, locale } from './i18n.js'
-import React, { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
 import {
   Info,
   CalendarDays,
@@ -15,9 +15,10 @@ import './experience-visual-components.css'
 import { validateStateValue } from '../src/experience/state-schema.js'
 
 export function Progress({ props, statementId }) {
-  const { value, max, label } = props,
-    id = useId(),
-    known = Number.isFinite(value) && value >= 0 && Number.isFinite(max) && max > 0 && value <= max
+  const { value, max, label } = props
+  const id = useId()
+  const known =
+    Number.isFinite(value) && value >= 0 && Number.isFinite(max) && max > 0 && value <= max
   return (
     <div className="experience-progress" data-experience-id={statementId}>
       <div className="experience-progress-heading">
@@ -101,13 +102,13 @@ export function DateStamp({ props, statementId }) {
   )
 }
 export function Playback({ props, statementId, host = {} }) {
-  const field = useStateField(statementId, props.value),
-    id = useId(),
-    [playing, setPlaying] = useState(false),
-    latest = useRef(null)
-  const { min, max, step, label } = props,
-    value = field.value,
-    intervalMs = props.intervalMs ?? 500
+  const field = useStateField(statementId, props.value)
+  const id = useId()
+  const [playing, setPlaying] = useState(false)
+  const latest = useRef(null)
+  const { min, max, step, label } = props
+  const value = field.value
+  const intervalMs = props.intervalMs ?? 500
   const valid =
     [min, max, step, value, intervalMs].every(Number.isFinite) &&
     max > min &&
@@ -120,36 +121,54 @@ export function Playback({ props, statementId, host = {} }) {
     intervalMs <= 60000 &&
     min + step > min
   function change(next) {
-    if (!valid || !Number.isFinite(next)) return false
+    if (!valid || !Number.isFinite(next)) {
+      return false
+    }
     const bounded = Math.max(min, Math.min(max, next))
-    if (host.checkChange?.(props.value?.target, bounded) === false) return false
+    if (host.checkChange?.(props.value?.target, bounded) === false) {
+      return false
+    }
     field.setValue(bounded)
     return true
   }
   function advance(direction) {
     const raw = value + direction * step
-    const rounded = Number.parseFloat(raw.toPrecision(15)),
-      next = rounded === value ? raw : rounded
-    if (next === value) return false
+    const rounded = Number.parseFloat(raw.toPrecision(15))
+    const next = rounded === value ? raw : rounded
+    if (next === value) {
+      return false
+    }
     return change(direction > 0 ? Math.min(max, next) : Math.max(min, next))
   }
   latest.current = { value, max, valid, advance }
   useEffect(() => {
     const pause = () => {
-      if (document.hidden) setPlaying(false)
+      if (document.hidden) {
+        setPlaying(false)
+      }
     }
     document.addEventListener('visibilitychange', pause)
     return () => document.removeEventListener('visibilitychange', pause)
   }, [])
   useEffect(() => {
-    if (!valid || value >= max) setPlaying(false)
+    if (!valid || value >= max) {
+      setPlaying(false)
+    }
   }, [valid, value, max])
   useEffect(() => {
-    if (!playing) return
+    if (!playing) {
+      return
+    }
     const timer = setInterval(() => {
       const current = latest.current
-      if (document.hidden || !current.valid || current.value >= current.max || !current.advance(1))
+      if (
+        document.hidden ||
+        !current.valid ||
+        current.value >= current.max ||
+        !current.advance(1)
+      ) {
         setPlaying(false)
+      }
     }, intervalMs)
     return () => clearInterval(timer)
   }, [playing, intervalMs])
@@ -221,15 +240,19 @@ export function Playback({ props, statementId, host = {} }) {
   )
 }
 function RecordScalarEditor({ spec, value, onChange, label, unit, identity, host, NumericInput }) {
-  const id = useId(),
-    checkbox = useRef(null),
-    [draft, setDraft] = useState(null),
-    [invalid, setInvalid] = useState(false)
+  const id = useId()
+  const checkbox = useRef(null)
+  const [draft, setDraft] = useState(null)
+  const [invalid, setInvalid] = useState(false)
   useEffect(() => {
-    if (checkbox.current) checkbox.current.indeterminate = value === null
+    if (checkbox.current) {
+      checkbox.current.indeterminate = value === null
+    }
   }, [value])
   useEffect(() => {
-    if (spec.type === 'number') return
+    if (spec.type === 'number') {
+      return
+    }
     host.setInvalid?.(identity, invalid)
     return () => host.setInvalid?.(identity, false)
   }, [identity, invalid, host.setInvalid, spec.type])
@@ -239,7 +262,9 @@ function RecordScalarEditor({ spec, value, onChange, label, unit, identity, host
     return accepted
   }
   const clear = () => {
-    if (commit(null)) setDraft(null)
+    if (commit(null)) {
+      setDraft(null)
+    }
   }
   const hint = invalid
     ? t('experience-visual-components.enter-does-not-match-field-constraints-has')
@@ -250,7 +275,7 @@ function RecordScalarEditor({ spec, value, onChange, label, unit, identity, host
     '__unknown__',
     ...Array.from({ length: (spec.values?.length || 0) + 1 }, (_, i) => `__unknown_${i}__`),
   ].find((v) => !spec.values?.includes(v))
-  if (spec.type === 'number')
+  if (spec.type === 'number') {
     return (
       <NumericInput
         value={value}
@@ -260,6 +285,7 @@ function RecordScalarEditor({ spec, value, onChange, label, unit, identity, host
         identity={identity}
       />
     )
+  }
   return (
     <div className="experience-field experience-record-field" data-experience-id={identity}>
       <label htmlFor={id}>
@@ -309,7 +335,9 @@ function RecordScalarEditor({ spec, value, onChange, label, unit, identity, host
             commit(spec.type === 'date' && raw === '' ? null : raw)
           }}
           onBlur={() => {
-            if (!invalid) setDraft(null)
+            if (!invalid) {
+              setDraft(null)
+            }
           }}
         />
       )}
@@ -333,11 +361,11 @@ function RecordScalarEditor({ spec, value, onChange, label, unit, identity, host
   )
 }
 export function RecordField({ props, statementId, host = {}, NumericInput }) {
-  const binding = useStateField(statementId, props.value),
-    target = props.value?.target?.replace(/^\$/, ''),
-    root = host.stateSchema?.fields?.find((item) => item.id === target)
-  const rows = Array.isArray(binding.value) ? binding.value : [],
-    matches = rows.filter((row) => row?.id === props.recordId)
+  const binding = useStateField(statementId, props.value)
+  const target = props.value?.target?.replace(/^\$/, '')
+  const root = host.stateSchema?.fields?.find((item) => item.id === target)
+  const rows = Array.isArray(binding.value) ? binding.value : []
+  const matches = rows.filter((row) => row?.id === props.recordId)
   const spec =
     root?.type === 'array' &&
     root.items?.type === 'object' &&
@@ -352,15 +380,19 @@ export function RecordField({ props, statementId, host = {}, NumericInput }) {
     NumericInput
   const record = matches[0]
   function change(next) {
-    if (!enabled || validateStateValue(spec, next).length) return false
+    if (!enabled || validateStateValue(spec, next).length) {
+      return false
+    }
     const updated = rows.map((row) =>
       row.id === props.recordId ? { ...row, [props.field]: next } : row,
     )
-    if (host.checkChange?.(props.value?.target, updated) === false) return false
+    if (host.checkChange?.(props.value?.target, updated) === false) {
+      return false
+    }
     binding.setValue(updated)
     return true
   }
-  if (!enabled)
+  if (!enabled) {
     return (
       <div className="experience-field experience-record-field" data-experience-id={statementId}>
         <span>{props.label}</span>
@@ -372,6 +404,7 @@ export function RecordField({ props, statementId, host = {}, NumericInput }) {
         </small>
       </div>
     )
+  }
   return (
     <RecordScalarEditor
       key={`${target}:${props.recordId}:${props.field}`}
@@ -450,14 +483,16 @@ export function FactRow({ props, statementId }) {
 const ObjectIdentity = createContext(null)
 // Visibility only: never conditionally unmount editor children or reset their field state.
 function ReadFirstEditor({ title, context, identity, children, renderNode, summary }) {
-  const [open, setOpen] = useState(false),
-    [invalid, setInvalid] = useState(false),
-    trigger = useRef(null),
-    body = useRef(null),
-    id = useId()
+  const [open, setOpen] = useState(false)
+  const [invalid, setInvalid] = useState(false)
+  const trigger = useRef(null)
+  const body = useRef(null)
+  const id = useId()
   useEffect(() => {
     const el = body.current
-    if (!el) return
+    if (!el) {
+      return
+    }
     const check = () => setInvalid(Boolean(el.querySelector('[aria-invalid="true"]')))
     check()
     const observer = new MutationObserver(check)
@@ -470,7 +505,9 @@ function ReadFirstEditor({ title, context, identity, children, renderNode, summa
     return () => observer.disconnect()
   }, [])
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      return
+    }
     const invalidControl = body.current.querySelector('[aria-invalid="true"]')
     if (invalidControl && !invalidControl.getClientRects().length) {
       const hiddenGroup = [
@@ -553,8 +590,8 @@ function ReadFirstEditor({ title, context, identity, children, renderNode, summa
   )
 }
 export function InlineEdit({ props, statementId, renderNode }) {
-  const inheritedContext = useContext(ObjectIdentity),
-    context = props.context ?? inheritedContext
+  const inheritedContext = useContext(ObjectIdentity)
+  const context = props.context ?? inheritedContext
   return (
     <section className="experience-inline-edit" data-experience-id={statementId}>
       <ReadFirstEditor

@@ -1,4 +1,4 @@
-import { validateStateSchema, validateStateValue } from './state-schema.js'
+import { validateStateValue } from './state-schema.js'
 export { validateStateSchema, validateStateValue } from './state-schema.js'
 import { createHash } from 'node:crypto'
 const clone = (v) => structuredClone(v)
@@ -43,17 +43,20 @@ export function experienceState(db, { fail, document, validateRuntime }) {
   }
   function freeze(workspace, content, revision) {
     const rows = db
-        .prepare('SELECT owner,value,version FROM experience_personal WHERE content=?')
-        .all(content),
-      shared = row(workspace, content, 'workspace')
-    if (shared) rows.push({ owner: 'workspace', ...shared })
-    for (const r of rows)
+      .prepare('SELECT owner,value,version FROM experience_personal WHERE content=?')
+      .all(content)
+    const shared = row(workspace, content, 'workspace')
+    if (shared) {
+      rows.push({ owner: 'workspace', ...shared })
+    }
+    for (const r of rows) {
       db.prepare('INSERT OR REPLACE INTO experience_state_snapshot VALUES (?,?,?,?)').run(
         revision,
         r.owner,
         r.value,
         r.version,
       )
+    }
   }
   function validateComposed(workspace, content, artifact, override) {
     const shared =
@@ -66,8 +69,11 @@ export function experienceState(db, { fail, document, validateRuntime }) {
       .map((r) => ({ owner: r.owner, values: decode(r).values }))
     if (override?.scope === 'personal') {
       const existing = personal.find((r) => r.owner === override.owner)
-      if (existing) existing.values = override.values
-      else personal.push({ owner: override.owner, values: override.values })
+      if (existing) {
+        existing.values = override.values
+      } else {
+        personal.push({ owner: override.owner, values: override.values })
+      }
     }
     const compose = (privateValues) =>
       Object.fromEntries(
@@ -79,50 +85,57 @@ export function experienceState(db, { fail, document, validateRuntime }) {
       )
     // The default-personal case also covers readers who have never saved state.
     validateRuntime?.(artifact, compose({}))
-    for (const saved of personal) validateRuntime?.(artifact, compose(saved.values))
+    for (const saved of personal) {
+      validateRuntime?.(artifact, compose(saved.values))
+    }
   }
   function continuity(workspace, content, artifact) {
     const schema = artifact.stateSchema
     const rows = db
-        .prepare('SELECT value FROM experience_personal WHERE content=?')
-        .all(content)
-        .map((r) => ({ ...r, scope: 'personal' })),
-      shared = row(workspace, content, 'workspace')
-    if (shared) rows.push({ ...shared, scope: 'workspace' })
+      .prepare('SELECT value FROM experience_personal WHERE content=?')
+      .all(content)
+      .map((r) => ({ ...r, scope: 'personal' }))
+    const shared = row(workspace, content, 'workspace')
+    if (shared) {
+      rows.push({ ...shared, scope: 'workspace' })
+    }
     const fields = new Map(schema.fields.map((f) => [f.id, f]))
     for (const r of rows) {
       const saved = decode(r)
       for (const [id, sig] of Object.entries(saved.signatures)) {
         const f = fields.get(id)
-        if (!f || f.scope !== r.scope || fieldSignature(f) !== sig)
+        if (!f || f.scope !== r.scope || fieldSignature(f) !== sig) {
           fail(
             409,
             'STATE_SCHEMA_CHANGE',
             'A saved field cannot be removed or change meaning/type. Preserve its ID and declaration, or explicitly migrate its values.',
             { path: ['stateSchema', id] },
           )
+        }
       }
       for (const [id, value] of Object.entries(saved.values)) {
         const field = fields.get(id)
-        if (!field || field.scope !== r.scope)
+        if (!field || field.scope !== r.scope) {
           fail(409, 'STATE_SCHEMA_CHANGE', 'A saved field cannot be removed or change scope.', {
             path: ['stateSchema', id],
           })
+        }
         const issues = validateStateValue(field, value, ['stateSchema', id])
-        if (issues.length)
+        if (issues.length) {
           fail(
             409,
             'STATE_SCHEMA_CHANGE',
             'Candidate bounds or types do not accept an existing saved value.',
             { path: ['stateSchema', id], relatedIssues: issues },
           )
+        }
       }
     }
     validateComposed(workspace, content, artifact)
   }
   function run(workspace, owner, input, write = false) {
-    const { content, artifact } = document(workspace, input),
-      historical = content.revisionId !== content.currentRevision || content.status !== 'active'
+    const { content, artifact } = document(workspace, input)
+    const historical = content.revisionId !== content.currentRevision || content.status !== 'active'
     const key = input.scope === 'workspace' ? 'workspace' : 'personal:' + owner
     const old = historical
       ? db
@@ -131,9 +144,9 @@ export function experienceState(db, { fail, document, validateRuntime }) {
           )
           .get(content.revisionId, key)
       : row(workspace, content.id, key)
-    const data = decode(old),
-      version = old?.version ?? 0,
-      fields = artifact.stateSchema.fields.filter((f) => f.scope === input.scope)
+    const data = decode(old)
+    const version = old?.version ?? 0
+    const fields = artifact.stateSchema.fields.filter((f) => f.scope === input.scope)
     const values = Object.fromEntries(
       fields.map((f) => [
         f.id,
@@ -148,14 +161,18 @@ export function experienceState(db, { fail, document, validateRuntime }) {
       historical,
       revisionId: content.revisionId,
     })
-    if (!write) return result()
-    if (historical)
+    if (!write) {
+      return result()
+    }
+    if (historical) {
       fail(409, 'HISTORICAL_STATE', 'Only the current active revision can save state.')
-    if (input.expectedVersion > version)
+    }
+    if (input.expectedVersion > version) {
       fail(409, 'STATE_CONFLICT', 'State version is ahead of the server.', {
         expected: version,
         received: input.expectedVersion,
       })
+    }
     const conflicts = input.changes
       .filter((c) =>
         Object.entries(data.versions).some(
@@ -163,7 +180,7 @@ export function experienceState(db, { fail, document, validateRuntime }) {
         ),
       )
       .map((c) => c.path)
-    if (conflicts.length)
+    if (conflicts.length) {
       fail(
         409,
         'STATE_CONFLICT',
@@ -175,38 +192,51 @@ export function experienceState(db, { fail, document, validateRuntime }) {
           retryable: false,
         },
       )
+    }
     for (const change of input.changes) {
       const f = fields.find((f) => f.id === change.path[0])
-      if (!f) fail(422, 'STATE_FIELD', 'Undeclared field or wrong scope.', { path: change.path })
-      let target = values,
-        spec = { type: 'object', properties: Object.fromEntries(fields.map((f) => [f.id, f])) }
+      if (!f) {
+        fail(422, 'STATE_FIELD', 'Undeclared field or wrong scope.', { path: change.path })
+      }
+      let target = values
+      let spec = { type: 'object', properties: Object.fromEntries(fields.map((f) => [f.id, f])) }
       for (let i = 0; i < change.path.length; i++) {
         const part = change.path[i]
         let key
         if (typeof part === 'object') {
-          if (spec.type !== 'array' || !Array.isArray(target))
+          if (spec.type !== 'array' || !Array.isArray(target)) {
             fail(422, 'STATE_PATH', 'Record selector requires an array.', { path: change.path })
+          }
           key = target.findIndex((r) => r.id === part.recordId)
-          if (key < 0)
+          if (key < 0) {
             fail(409, 'RECORD_NOT_FOUND', 'Record no longer exists.', { path: change.path })
+          }
           spec = spec.items
         } else {
-          if (!safe(part) || spec.type !== 'object' || !Object.hasOwn(spec.properties ?? {}, part))
+          if (
+            !safe(part) ||
+            spec.type !== 'object' ||
+            !Object.hasOwn(spec.properties ?? {}, part)
+          ) {
             fail(422, 'STATE_PATH', 'Unknown field path.', { path: change.path })
+          }
           key = part
           spec = spec.properties[part]
         }
         if (i === change.path.length - 1) {
-          if (part === 'id' && change.path.length > 1)
+          if (part === 'id' && change.path.length > 1) {
             fail(422, 'RECORD_IDENTITY', 'Record identity cannot change.', { path: change.path })
+          }
           const issues = validateStateValue(spec, change.value, change.path)
-          if (issues.length)
+          if (issues.length) {
             fail(422, 'STATE_TYPE', issues[0].message, { path: change.path, relatedIssues: issues })
+          }
           target[key] = clone(change.value)
         } else {
           target = target[key]
-          if (target === null || target === undefined)
+          if (target === null || target === undefined) {
             fail(422, 'STATE_PATH', 'Cannot edit a child of null.', { path: change.path })
+          }
         }
       }
       data.values[f.id] = values[f.id]
@@ -215,16 +245,18 @@ export function experienceState(db, { fail, document, validateRuntime }) {
     }
     validateComposed(workspace, content.id, artifact, { scope: input.scope, owner: key, values })
     const encoded = JSON.stringify(data)
-    if (Buffer.byteLength(encoded) > 262144)
+    if (Buffer.byteLength(encoded) > 262144) {
       fail(413, 'STATE_BUDGET', 'Saved state exceeds 256 KiB.')
-    if (key === 'workspace')
+    }
+    if (key === 'workspace') {
       db.prepare(
         `INSERT INTO shared_state VALUES (?,?, 'experience.saved',?,?,?) ON CONFLICT(workspaceId,scopeId,key) DO UPDATE SET value=excluded.value,version=excluded.version,updatedAt=excluded.updatedAt`,
       ).run(workspace, content.id, encoded, version + 1, new Date().toISOString())
-    else
+    } else {
       db.prepare(
         'INSERT INTO experience_personal VALUES (?,?,?,?) ON CONFLICT(owner,content) DO UPDATE SET value=excluded.value,version=excluded.version',
       ).run(key, content.id, encoded, version + 1)
+    }
     return result()
   }
   return { run, freeze, continuity }

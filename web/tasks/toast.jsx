@@ -1,5 +1,5 @@
 import { t } from '../i18n.js'
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, X } from 'lucide-react'
 
@@ -20,13 +20,13 @@ export function Toast({ toast, onDismiss, children, busy = false }) {
     : null
 }
 function ToastMessage({ text, onDismiss, children, busy }) {
-  const [hover, setHover] = useState(false),
-    [focus, setFocus] = useState(false),
-    [pressed, setPressed] = useState(false),
-    [hidden, setHidden] = useState(document.hidden)
-  const remaining = useRef(3000),
-    bar = useRef(null),
-    dismiss = useRef(onDismiss)
+  const [hover, setHover] = useState(false)
+  const [focus, setFocus] = useState(false)
+  const [pressed, setPressed] = useState(false)
+  const [hidden, setHidden] = useState(document.hidden)
+  const remaining = useRef(3000)
+  const bar = useRef(null)
+  const dismiss = useRef(onDismiss)
   dismiss.current = onDismiss
   useEffect(() => {
     const change = () => setHidden(document.hidden)
@@ -34,15 +34,22 @@ function ToastMessage({ text, onDismiss, children, busy }) {
     return () => document.removeEventListener('visibilitychange', change)
   }, [])
   useEffect(() => {
-    if (hover || focus || pressed || hidden || busy) return
-    let frame,
-      last = performance.now()
+    if (hover || focus || pressed || hidden || busy) {
+      return
+    }
+    let frame
+    let last = performance.now()
     const tick = (now) => {
       remaining.current = Math.max(0, remaining.current - (now - last))
       last = now
-      if (bar.current) bar.current.style.transform = `scaleX(${remaining.current / 3000})`
-      if (remaining.current <= 0) dismiss.current()
-      else frame = requestAnimationFrame(tick)
+      if (bar.current) {
+        bar.current.style.transform = `scaleX(${remaining.current / 3000})`
+      }
+      if (remaining.current <= 0) {
+        dismiss.current()
+      } else {
+        frame = requestAnimationFrame(tick)
+      }
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
@@ -52,7 +59,9 @@ function ToastMessage({ text, onDismiss, children, busy }) {
       className="core-toast"
       aria-label={t('toast.operational-feedback')}
       onPointerEnter={(e) => {
-        if (e.pointerType === 'mouse') setHover(true)
+        if (e.pointerType === 'mouse') {
+          setHover(true)
+        }
       }}
       onPointerLeave={() => {
         setHover(false)
@@ -63,7 +72,9 @@ function ToastMessage({ text, onDismiss, children, busy }) {
       onPointerCancel={() => setPressed(false)}
       onFocusCapture={() => setFocus(true)}
       onBlurCapture={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setFocus(false)
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+          setFocus(false)
+        }
       }}
     >
       <Check size={18} aria-hidden="true" />

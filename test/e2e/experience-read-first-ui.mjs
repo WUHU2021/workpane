@@ -2,34 +2,36 @@ import { chromium, webkit } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 const base =
-    process.env.EXPERIENCE_READ_FIRST_URL ||
-    'http://127.0.0.1:8785/test/e2e/experience-read-first.html',
-  out = process.env.EXPERIENCE_READ_FIRST_ARTIFACTS || '/tmp/workpane-read-first'
-const browserName = process.env.EXPERIENCE_BROWSER || 'chromium',
-  browserType = { chromium, webkit }[browserName]
-if (!browserType) throw Error('EXPERIENCE_BROWSER must be chromium or webkit')
+  process.env.EXPERIENCE_READ_FIRST_URL ||
+  'http://127.0.0.1:8785/test/e2e/experience-read-first.html'
+const out = process.env.EXPERIENCE_READ_FIRST_ARTIFACTS || '/tmp/workpane-read-first'
+const browserName = process.env.EXPERIENCE_BROWSER || 'chromium'
+const browserType = { chromium, webkit }[browserName]
+if (!browserType) {
+  throw Error('EXPERIENCE_BROWSER must be chromium or webkit')
+}
 mkdirSync(out, { recursive: true })
 const browser = await browserType.launch({
-    ...(browserName === 'webkit' && process.env.EXPERIENCE_WEBKIT_EXECUTABLE
-      ? { executablePath: process.env.EXPERIENCE_WEBKIT_EXECUTABLE }
-      : {}),
-  }),
-  report = []
+  ...(browserName === 'webkit' && process.env.EXPERIENCE_WEBKIT_EXECUTABLE
+    ? { executablePath: process.env.EXPERIENCE_WEBKIT_EXECUTABLE }
+    : {}),
+})
+const report = []
 try {
-  for (const width of [320, 390, 1280])
+  for (const width of [320, 390, 1280]) {
     for (const colorScheme of ['light', 'dark']) {
       const page = await browser.newPage({
-          viewport: { width, height: 844 },
-          colorScheme,
-          reducedMotion: 'reduce',
-        }),
-        errors = []
+        viewport: { width, height: 844 },
+        colorScheme,
+        reducedMotion: 'reduce',
+      })
+      const errors = []
       page.on('pageerror', (e) => errors.push(e.message))
       await page.goto(base)
-      const trigger = page.locator('[data-experience-id="panel:edit"]'),
-        amount = page.locator('[data-experience-id="amount"] input'),
-        nested = page.locator('[data-experience-id="nested:edit"]'),
-        nestedInput = page.locator('[data-experience-id="nestedField"] input')
+      const trigger = page.locator('[data-experience-id="panel:edit"]')
+      const amount = page.locator('[data-experience-id="amount"] input')
+      const nested = page.locator('[data-experience-id="nested:edit"]')
+      const nestedInput = page.locator('[data-experience-id="nestedField"] input')
       await trigger.waitFor()
       assert.equal(await page.locator('.experience-diagnostic').count(), 0)
       assert.equal(await trigger.getAttribute('aria-expanded'), 'false')
@@ -70,15 +72,15 @@ try {
       )
       assert(await amount.evaluate((el) => el === document.activeElement))
       const geometry = await page.evaluate(() => {
-        const field = document.querySelector('[data-experience-id="amount"]'),
-          next = document.querySelector('[data-experience-id="adjacent"]'),
-          control = field.querySelector('input'),
-          label = field.querySelector('label')
+        const field = document.querySelector('[data-experience-id="amount"]')
+        const next = document.querySelector('[data-experience-id="adjacent"]')
+        const control = field.querySelector('input')
+        const label = field.querySelector('label')
         const summary = document.querySelector(
-            '[data-experience-id="longSummary"] .experience-inline-summary',
-          ),
-          title = summary.querySelector('span'),
-          value = summary.querySelector('strong')
+          '[data-experience-id="longSummary"] .experience-inline-summary',
+        )
+        const title = summary.querySelector('span')
+        const value = summary.querySelector('strong')
         const button = summary.querySelector('button').getBoundingClientRect()
         const summaryNoOverlap = [title, value].every((el) => {
           const range = document.createRange()
@@ -87,12 +89,12 @@ try {
             (r) => r.bottom <= button.top || r.top >= button.bottom || r.right <= button.left + 1,
           )
         })
-        const fact = document.querySelectorAll('.experience-fact-row dl')[1],
-          factLabel = fact.querySelector('dt'),
-          factValue = fact.querySelector('dd')
-        const header = document.querySelector('.experience-object-heading'),
-          identity = header.querySelector('div'),
-          status = header.querySelector('.experience-object-status')
+        const fact = document.querySelectorAll('.experience-fact-row dl')[1]
+        const factLabel = fact.querySelector('dt')
+        const factValue = fact.querySelector('dd')
+        const header = document.querySelector('.experience-object-heading')
+        const identity = header.querySelector('div')
+        const status = header.querySelector('.experience-object-status')
         return {
           summaryNoOverlap,
           factBelow:
@@ -175,6 +177,7 @@ try {
       report.push({ browser: browserName, width, colorScheme, geometry, passed: true })
       await page.close()
     }
+  }
   writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 2))
   console.log(
     'Read-first controls: summaries, keyboard/focus, nested Escape, hidden raw invalid, state/null and explicit-save checks passed',

@@ -33,7 +33,9 @@ const stateSchema = {
   ],
 }
 const elements = (value) => {
-  if (!value || typeof value !== 'object') return []
+  if (!value || typeof value !== 'object') {
+    return []
+  }
   return [...(value.type === 'element' ? [value] : []), ...Object.values(value).flatMap(elements)]
 }
 

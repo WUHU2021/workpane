@@ -10,11 +10,15 @@ function initialLanguage() {
   // The renderer sets <html lang> from the caller's preview locale.
   if (typeof document !== 'undefined' && location.pathname.startsWith('/experience-preview/')) {
     const language = navigator.language
-    if (Object.hasOwn(catalogs, language)) return language
+    if (Object.hasOwn(catalogs, language)) {
+      return language
+    }
   }
   try {
     const saved = globalThis.localStorage?.getItem(preferenceKey)
-    if (Object.hasOwn(catalogs, saved)) return saved
+    if (Object.hasOwn(catalogs, saved)) {
+      return saved
+    }
   } catch {
     /* Browsers may block access to storage. */
   }
@@ -22,7 +26,9 @@ function initialLanguage() {
 }
 
 export const locale = initialLanguage()
-if (typeof document !== 'undefined') document.documentElement.lang = locale
+if (typeof document !== 'undefined') {
+  document.documentElement.lang = locale
+}
 
 export function t(key, ...values) {
   const pattern = catalogs[locale][key] ?? catalogs[defaultLanguage][key] ?? key
@@ -42,7 +48,9 @@ export function localizeError(message) {
 }
 
 export function chooseLanguage(language) {
-  if (language === locale || !Object.hasOwn(catalogs, language)) return
+  if (language === locale || !Object.hasOwn(catalogs, language)) {
+    return
+  }
   try {
     localStorage.setItem(preferenceKey, language)
   } catch {

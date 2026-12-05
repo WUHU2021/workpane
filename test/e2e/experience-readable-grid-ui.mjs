@@ -3,8 +3,8 @@
 import { chromium, webkit } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
-const browserName = process.env.EXPERIENCE_BROWSER || 'chromium',
-  out = process.env.EXPERIENCE_GRID_ARTIFACTS || `/tmp/workpane-readable-grid-${browserName}`
+const browserName = process.env.EXPERIENCE_BROWSER || 'chromium'
+const out = process.env.EXPERIENCE_GRID_ARTIFACTS || `/tmp/workpane-readable-grid-${browserName}`
 const base =
   process.env.EXPERIENCE_GRID_URL || 'http://127.0.0.1:8806/test/e2e/experience-readable-grid.html'
 mkdirSync(out, { recursive: true })
@@ -14,26 +14,29 @@ const browser = await { chromium, webkit }[browserName].launch(
     : {},
 )
 const report = []
-const widths = process.env.EXPERIENCE_GRID_NARROW_ONLY ? [320, 390] : [320, 390, 1280],
-  mins = process.env.EXPERIENCE_GRID_NARROW_ONLY ? [175] : [0, 150, 175, 340]
+const widths = process.env.EXPERIENCE_GRID_NARROW_ONLY ? [320, 390] : [320, 390, 1280]
+const mins = process.env.EXPERIENCE_GRID_NARROW_ONLY ? [175] : [0, 150, 175, 340]
 try {
-  for (const width of widths)
-    for (const colorScheme of ['light', 'dark'])
+  for (const width of widths) {
+    for (const colorScheme of ['light', 'dark']) {
       for (const min of mins) {
-        const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme }),
-          errors = []
+        const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme })
+        const errors = []
         page.on('pageerror', (e) => errors.push(e.message))
         await page.goto(`${base}?min=${min}`)
-        const first = page.locator('section[data-experience-id="first"]'),
-          trigger = page.locator('[data-experience-id="first:edit"]'),
-          amount = page.locator('[data-experience-id="amount"] input')
+        const first = page.locator('section[data-experience-id="first"]')
+        const trigger = page.locator('[data-experience-id="first:edit"]')
+        const amount = page.locator('[data-experience-id="amount"] input')
         await trigger.waitFor()
         assert.equal(await page.locator('.experience-diagnostic').count(), 0)
-        const before = await first.boundingBox(),
-          grid = page.locator('.experience-grid[data-experience-id="objects"]'),
-          gridBox = await grid.boundingBox()
-        if (width < 600) assert(Math.abs(before.width - gridBox.width) < 1)
-        else assert(before.width >= 320)
+        const before = await first.boundingBox()
+        const grid = page.locator('.experience-grid[data-experience-id="objects"]')
+        const gridBox = await grid.boundingBox()
+        if (width < 600) {
+          assert(Math.abs(before.width - gridBox.width) < 1)
+        } else {
+          assert(before.width >= 320)
+        }
         const compact = await page
           .locator('.experience-grid[data-experience-id="compact"]')
           .evaluate((el) => [...el.children].map((c) => c.getBoundingClientRect().top))
@@ -93,7 +96,9 @@ try {
         const longUnit = page.locator('[data-experience-id="other"] .experience-unit')
         assert.equal(await longUnit.textContent(), '每分钟到达人数（人/分钟）')
         assert(await longUnit.evaluate((el) => el.scrollWidth <= el.clientWidth))
-        if (width === 320) assert((await longUnit.boundingBox()).height > 25)
+        if (width === 320) {
+          assert((await longUnit.boundingBox()).height > 25)
+        }
         await page.screenshot({
           path: `${out}/${width}-${colorScheme}-${min}-long-unit.png`,
           fullPage: true,
@@ -143,10 +148,10 @@ try {
           false,
         )
         const contextA = page.getByRole('button', {
-            name: '编辑：对象甲 · 完整较长身份 · 费用',
-            exact: true,
-          }),
-          contextB = page.getByRole('button', { name: '编辑：对象乙 · 费用', exact: true })
+          name: '编辑：对象甲 · 完整较长身份 · 费用',
+          exact: true,
+        })
+        const contextB = page.getByRole('button', { name: '编辑：对象乙 · 费用', exact: true })
         assert.equal(await contextA.count(), 1)
         assert.equal(await contextB.count(), 1)
         assert.equal(
@@ -165,18 +170,18 @@ try {
         assert(!(await contextSummary.innerText()).includes('对象甲'))
         await contextA.click()
         const contextGroup = page.getByRole('group', {
-            name: '编辑：对象甲 · 完整较长身份 · 费用',
-            exact: true,
-          }),
-          contextInput = contextGroup.locator('input')
+          name: '编辑：对象甲 · 完整较长身份 · 费用',
+          exact: true,
+        })
+        const contextInput = contextGroup.locator('input')
         assert(await contextGroup.locator('.experience-editor-context').isVisible())
         assert(await contextInput.evaluate((el) => el === document.activeElement))
         const contextGrid = await page
-            .locator('.experience-grid[data-experience-id="contextGrid"]')
-            .boundingBox(),
-          contextBox = await page
-            .locator('section[data-experience-id="contextFirst"]')
-            .boundingBox()
+          .locator('.experience-grid[data-experience-id="contextGrid"]')
+          .boundingBox()
+        const contextBox = await page
+          .locator('section[data-experience-id="contextFirst"]')
+          .boundingBox()
         assert(Math.abs(contextBox.width - contextGrid.width) < 1)
         const otherBefore = await page.evaluate(() => window.currentState.other)
         await contextInput.fill('42')
@@ -223,6 +228,8 @@ try {
         })
         await page.close()
       }
+    }
+  }
   writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 2))
   console.log(`${browserName}: ${report.length} readable-grid scenarios passed`)
 } finally {

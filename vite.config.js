@@ -17,8 +17,9 @@ export default defineConfig({
         const source = dirname(require.resolve('pdfjs-dist/package.json'))
         const target = join(output.dir, 'static', 'pdfjs')
         mkdirSync(target, { recursive: true })
-        for (const folder of pdfResourceFolders)
+        for (const folder of pdfResourceFolders) {
           cpSync(join(source, folder), join(target, folder), { recursive: true })
+        }
       },
     },
   ],

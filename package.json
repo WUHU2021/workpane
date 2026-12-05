@@ -9,7 +9,9 @@
     "prepare:openui": "node scripts/patch-openui.mjs",
     "test:e2e": "node --test test/hosting.test.js test/i18n.test.js test/experience-http.test.js test/experience-mcp.test.js",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "lint": "node scripts/check-lint.mjs",
+    "lint:fix": "eslint . --fix && npm run format"
   },
   "type": "module",
   "dependencies": {
@@ -36,8 +38,12 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@playwright/test": "^1.65.2",
     "@vitejs/plugin-react": "^6.3.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "16.5.0",
     "prettier": "3.10.2",
     "vite": "^8.4.0"
   },

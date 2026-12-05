@@ -41,7 +41,7 @@ test('TaskRef captures authorized task, blocks preview completion, then complete
       (e) => e.type === 'would-dispatch' && e.actionId === 'complete',
     ),
   )
-  for (const c of d.challenges.filter((c) => !c.reflection))
+  for (const c of d.challenges.filter((c) => !c.reflection)) {
     d = await f.mutate('experience-review', {
       draftId: d.draftId,
       expectedVersion: d.draftVersion,
@@ -50,6 +50,7 @@ test('TaskRef captures authorized task, blocks preview completion, then complete
       reflection:
         'Synthetic TaskRef test checks real source identity and an explicit completion isolated from page edits.',
     })
+  }
   d = await f.mutate('experience-review', {
     draftId: d.draftId,
     expectedVersion: d.draftVersion,
@@ -64,10 +65,10 @@ test('TaskRef captures authorized task, blocks preview completion, then complete
     },
   })
   const p = await f.mutate('experience-commit', {
-      draftId: d.draftId,
-      expectedVersion: d.draftVersion,
-    }),
-    ref = { workspaceId: f.workspace.id, contentId: p.contentId, revisionId: p.revisionId }
+    draftId: d.draftId,
+    expectedVersion: d.draftVersion,
+  })
+  const ref = { workspaceId: f.workspace.id, contentId: p.contentId, revisionId: p.revisionId }
   const context = await f.ok('/api/experience/context', ref)
   assert.equal(context.tasks[f.task.id].state, 'open')
   const command = {

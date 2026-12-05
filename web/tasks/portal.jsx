@@ -1,6 +1,6 @@
 import { t } from '../i18n.js'
 import { MobilePanel, ShellBar } from '../mobile-ui.jsx'
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ErrorLine, query, request } from './common.jsx'
 import { useDeviceZone } from './time-ui.jsx'
 import Notifications from './notifications.jsx'
@@ -22,8 +22,9 @@ export default function TaskPortal() {
     window.dispatchEvent(new PopStateEvent('popstate'))
   }
   function openLinked(event, id) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
       return
+    }
     event.preventDefault()
     continuation.current = {
       id,
@@ -43,7 +44,9 @@ export default function TaskPortal() {
       window.scrollTo(0, saved.scroll)
       document.querySelector('.ux-task-detail .ux-detail-actions a')?.focus({ preventScroll: true })
     }
-    if (!notifications) continuation.current = null
+    if (!notifications) {
+      continuation.current = null
+    }
   }, [notifications, params])
   const notice = params.get('notice')
   const timeZone = useDeviceZone()
@@ -58,12 +61,16 @@ export default function TaskPortal() {
           controller.signal,
         )
         all.push(...items)
-        if (!hasMore || offset >= 100_000) break
+        if (!hasMore || offset >= 100_000) {
+          break
+        }
       }
       setWorkspaces(all)
     }
     load().catch((error) => {
-      if (!controller.signal.aborted) setWorkspaceError(error.message)
+      if (!controller.signal.aborted) {
+        setWorkspaceError(error.message)
+      }
     })
     const update = () => setParams(new URLSearchParams(location.search))
     window.addEventListener('popstate', update)
@@ -73,7 +80,9 @@ export default function TaskPortal() {
     }
   }, [])
   useEffect(() => {
-    if (!notice) return
+    if (!notice) {
+      return
+    }
     const mark = () =>
       request('notifications/receipt', { id: notice, event: 'opened' }).catch(() => {})
     mark()
@@ -82,8 +91,9 @@ export default function TaskPortal() {
         event.source === navigator.serviceWorker.controller &&
         event.data?.type === 'workpane.notification.open' &&
         event.data?.path === location.pathname + location.search
-      )
+      ) {
         mark()
+      }
     }
     navigator.serviceWorker?.addEventListener('message', receive)
     window.addEventListener('online', mark)
@@ -95,8 +105,11 @@ export default function TaskPortal() {
   function update(changes) {
     const next = new URLSearchParams(location.search)
     for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value)
-      else next.delete(key)
+      if (value) {
+        next.set(key, value)
+      } else {
+        next.delete(key)
+      }
     }
     history.pushState(null, '', location.pathname + (next.size ? '?' + next : ''))
     setParams(next)
@@ -206,7 +219,9 @@ function useTaskCounts() {
         .catch(() => {})
     load()
     const timer = setInterval(() => {
-      if (!document.hidden) load()
+      if (!document.hidden) {
+        load()
+      }
     }, 10000)
     return () => clearInterval(timer)
   }, [])

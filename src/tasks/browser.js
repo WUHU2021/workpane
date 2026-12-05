@@ -9,19 +9,25 @@ export function taskScheduler(store, transport, { interval = 250, now = Date.now
     store.materialize(Boolean(transport))
     health.lastTickAt = now()
     health.errorAt = null
-    if (!transport) return
+    if (!transport) {
+      return
+    }
     // Each slot claims and fences one attempt synchronously before handing off to transport.
     await Promise.all(
       Array.from({ length: 4 }, async () => {
         const item = store.claim()
-        if (!item) return
+        if (!item) {
+          return
+        }
         const target = item.taskId
           ? '/tasks?task=' + item.taskId + '&notice=' + item.noticeId
           : '/notifications?notice=' + item.noticeId
         let result
         try {
           const payload = { title: item.title, level: item.level, url: target, id: item.noticeId }
-          if (item.body) payload.body = item.body
+          if (item.body) {
+            payload.body = item.body
+          }
           result = await transport({
             subscription: item.subscription,
             payload,
@@ -101,7 +107,9 @@ export function taskBrowserRoutes(
     '/api/browser/notifications/receipt': (actor, input) => store.receipt(actor, input),
     '/api/browser/task-settings': (actor, input) => store.setPreferences(actor, input),
     '/api/browser/push/register': (actor, input) => {
-      if (!contact || !vapid) throw new Problem(503, '此实例未配置 Web Push。')
+      if (!contact || !vapid) {
+        throw new Problem(503, '此实例未配置 Web Push。')
+      }
       return store.register(actor, input)
     },
     '/api/browser/push/revoke': (actor, input) => store.revoke(actor, input),
@@ -115,10 +123,13 @@ export function taskBrowserRoutes(
         req.headers['sec-fetch-site'] !== 'same-origin' ||
         req.headers['x-workpane-ui'] !== 'tasks' ||
         (!read && req.headers.origin !== origin.origin)
-      )
+      ) {
         throw new Problem(403, 'Same-origin Workpane browser required')
+      }
       const action = (read ? reads : writes)[url.pathname]
-      if (!action) throw new Problem(404, 'Browser Task route not found')
+      if (!action) {
+        throw new Problem(404, 'Browser Task route not found')
+      }
       const actor = { id: identity, verified: remote, webNavigation: true }
       return action(actor, read ? Object.fromEntries(url.searchParams) : await body(req, 32_768))
     },

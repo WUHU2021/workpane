@@ -5,7 +5,7 @@ import {
   Playback,
   RecordField,
 } from './experience-visual-components.jsx'
-import React, { createContext, useContext, useEffect, useId, useState } from 'react'
+import { createContext, useContext, useEffect, useId, useState } from 'react'
 import { useStateField } from '@openuidev/react-lang'
 import {
   Button,
@@ -19,9 +19,9 @@ import {
 export const ExperienceHost = createContext({ resolveAsset: () => null, setInvalid: () => {} })
 
 function NumericInput({ value, onChange, label, unit, identity }) {
-  const id = useId(),
-    [draft, setDraft] = useState(null),
-    [invalid, setInvalid] = useState(false)
+  const id = useId()
+  const [draft, setDraft] = useState(null)
+  const [invalid, setInvalid] = useState(false)
   const host = useContext(ExperienceHost)
   useEffect(() => {
     host.setInvalid?.(identity, invalid)
@@ -60,7 +60,9 @@ function NumericInput({ value, onChange, label, unit, identity }) {
           value={draft ?? String(value ?? '')}
           onChange={change}
           onBlur={() => {
-            if (!invalid) setDraft(null)
+            if (!invalid) {
+              setDraft(null)
+            }
           }}
           aria-invalid={invalid || undefined}
           aria-describedby={hint ? `${id}-help` : undefined}
@@ -78,12 +80,14 @@ function NumericInput({ value, onChange, label, unit, identity }) {
   )
 }
 function useGuardedField(statementId, binding) {
-  const field = useStateField(statementId, binding),
-    host = useContext(ExperienceHost)
+  const field = useStateField(statementId, binding)
+  const host = useContext(ExperienceHost)
   return {
     ...field,
     setValue: (value) => {
-      if (host.checkChange?.(binding?.target, value) === false) return false
+      if (host.checkChange?.(binding?.target, value) === false) {
+        return false
+      }
       field.setValue(value)
       return true
     },
@@ -154,14 +158,16 @@ function WorkspaceTabs({ props, statementId, renderNode }) {
 }
 function KeyedRows({ props, statementId }) {
   statementId = statementId || props.value?.target?.replace(/^\$/, '')
-  const field = useGuardedField(statementId, props.value),
-    rows = field.value || []
+  const field = useGuardedField(statementId, props.value)
+  const rows = field.value || []
   function update(id, amount) {
     return field.setValue(rows.map((row) => (row.id === id ? { ...row, amount } : row)))
   }
   function move(id) {
     const index = rows.findIndex((row) => row.id === id)
-    if (index < 1) return
+    if (index < 1) {
+      return
+    }
     const next = [...rows]
     ;[next[index - 1], next[index]] = [next[index], next[index - 1]]
     field.setValue(next)
@@ -203,8 +209,8 @@ function KeyedRows({ props, statementId }) {
   )
 }
 function AssetImage({ props, statementId }) {
-  const { resolveAsset } = useContext(ExperienceHost),
-    asset = resolveAsset?.(props.assetId)
+  const { resolveAsset } = useContext(ExperienceHost)
+  const asset = resolveAsset?.(props.assetId)
   // Only the host resolves authorized resources; the program cannot supply a URL.
   return (
     <figure className="experience-asset" data-experience-id={statementId}>
@@ -264,14 +270,16 @@ const actionableTask = (task) =>
   task?.version > 0 &&
   ['open', 'in_progress', 'waiting_user', 'waiting_external', 'deferred'].includes(task.state)
 function HostAction({ props, statementId }) {
-  const host = useContext(ExperienceHost),
-    [pending, setPending] = useState(false),
-    [error, setError] = useState('')
-  const action = host.actions?.find((action) => action.id === props.actionId),
-    task = host.tasks?.[action?.taskId],
-    isTask = action?.type === 'task.complete'
+  const host = useContext(ExperienceHost)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const action = host.actions?.find((action) => action.id === props.actionId)
+  const task = host.tasks?.[action?.taskId]
+  const isTask = action?.type === 'task.complete'
   useEffect(() => {
-    if (host.taskContextStatus === 'loading') setError('')
+    if (host.taskContextStatus === 'loading') {
+      setError('')
+    }
   }, [host.taskContextStatus])
   const blocked =
     !action ||
@@ -312,8 +320,8 @@ function HostAction({ props, statementId }) {
   )
 }
 function TaskRef({ props, statementId }) {
-  const host = useContext(ExperienceHost),
-    zone = useDeviceZone()
+  const host = useContext(ExperienceHost)
+  const zone = useDeviceZone()
   const source = host.sources?.find(
     (source) => source.id === props.sourceId && source.type === 'task',
   )
@@ -324,8 +332,8 @@ function TaskRef({ props, statementId }) {
     !!props.actionId &&
     (!action || action.type !== 'task.complete' || action.taskId !== source?.taskId)
   const task = source && host.tasks?.[source.taskId]
-  const loading = host.taskContextStatus === 'loading',
-    failed = host.taskContextStatus === 'error'
+  const loading = host.taskContextStatus === 'loading'
+  const failed = host.taskContextStatus === 'error'
   const message = !source
     ? t('experience-components.source-not-available')
     : mismatch

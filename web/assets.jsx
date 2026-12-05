@@ -1,5 +1,5 @@
 import { localizeError, t } from './i18n.js'
-import React, {
+import {
   lazy,
   Suspense,
   useEffect,
@@ -25,7 +25,9 @@ export function AssetPdf({ url }) {
 }
 
 function InlineAsset({ asset }) {
-  if (!asset?.url) return <span role="status">{t('assets.file-not-available')}</span>
+  if (!asset?.url) {
+    return <span role="status">{t('assets.file-not-available')}</span>
+  }
   const { kind, filename, link, url } = asset
   return (
     <>
@@ -57,10 +59,13 @@ export function MarkdownDocument({ markup, embeds, navigate }) {
       event.ctrlKey ||
       event.shiftKey ||
       event.altKey
-    )
+    ) {
       return
+    }
     const link = event.target.closest('a[href]')
-    if (!link || link.target || link.hasAttribute('download')) return
+    if (!link || link.target || link.hasAttribute('download')) {
+      return
+    }
     const url = new URL(link.href)
     const workspace = /^\/w\/([0-9a-f-]{36})\/?$/.exec(url.pathname)
     if (
@@ -68,8 +73,9 @@ export function MarkdownDocument({ markup, embeds, navigate }) {
       !workspace ||
       url.hash ||
       !/^(?:\?content=[0-9a-f-]{36}(?:&revision=[0-9a-f-]{36})?)?$/.test(url.search)
-    )
+    ) {
       return
+    }
     event.preventDefault()
     navigate(url.searchParams.get('content'), url.searchParams.get('revision'), workspace[1])
   }
@@ -105,10 +111,14 @@ export function AssetUploader({ controls, onSaved }) {
   useEffect(() => () => ongoing.current?.abort(), [])
 
   function start(job) {
-    if (ongoing.current) return
+    if (ongoing.current) {
+      return
+    }
     selected.current = job
     const { file, workspaceId, folderId, requestId } = job
-    if (!dialog.current.open) dialog.current.showModal()
+    if (!dialog.current.open) {
+      dialog.current.showModal()
+    }
     if (!file.size || file.size > uploadLimit) {
       setState({
         file,
@@ -132,24 +142,26 @@ export function AssetUploader({ controls, onSaved }) {
     request.responseType = 'json'
     request.timeout = 300_000
     request.upload.onprogress = (event) => {
-      if (event.lengthComputable)
+      if (event.lengthComputable) {
         setState({
           file,
           phase: 'uploading',
           progress: Math.floor((event.loaded * 100) / event.total),
         })
+      }
     }
     request.onload = () => {
       if (request.status === 201) {
         finish({ phase: 'saved', asset: request.response })
         onSaved(request.response)
-      } else
+      } else {
         finish({
           phase: 'error',
           error:
             localizeError(request.response?.error) ||
             t('assets.upload-failed-1') + request.status + '）',
         })
+      }
     }
     request.onerror = () => finish({ phase: 'error', error: t('assets.interrupted-network') })
     request.ontimeout = () => finish({ phase: 'error', error: t('assets.upload-timeout') })
@@ -160,12 +172,16 @@ export function AssetUploader({ controls, onSaved }) {
 
   useImperativeHandle(controls, () => ({
     pick(workspaceId, folderId = null) {
-      if (ongoing.current) return
+      if (ongoing.current) {
+        return
+      }
       selected.current = { workspaceId, folderId }
       picker.current.click()
     },
     drop(workspaceId, folderId, file) {
-      if (file) start({ workspaceId, folderId, file, requestId: crypto.randomUUID() })
+      if (file) {
+        start({ workspaceId, folderId, file, requestId: crypto.randomUUID() })
+      }
     },
   }))
 
@@ -180,8 +196,9 @@ export function AssetUploader({ controls, onSaved }) {
         onChange={(event) => {
           const file = event.target.files[0]
           event.target.value = ''
-          if (file && selected.current)
+          if (file && selected.current) {
             start({ ...selected.current, file, requestId: crypto.randomUUID() })
+          }
         }}
       />
       <dialog

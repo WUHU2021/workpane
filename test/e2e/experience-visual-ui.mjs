@@ -2,20 +2,20 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 const base =
-    process.env.EXPERIENCE_VISUAL_URL || 'http://127.0.0.1:8771/test/e2e/experience-visual.html',
-  out = '/tmp/workpane-visual-controls'
+  process.env.EXPERIENCE_VISUAL_URL || 'http://127.0.0.1:8771/test/e2e/experience-visual.html'
+const out = '/tmp/workpane-visual-controls'
 mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({ headless: true })
 try {
-  for (const width of [320, 390])
+  for (const width of [320, 390]) {
     for (const colorScheme of ['light', 'dark']) {
       const page = await browser.newPage({
-          viewport: { width, height: 844 },
-          colorScheme,
-          reducedMotion: 'reduce',
-          timezoneId: 'America/Los_Angeles',
-        }),
-        errors = []
+        viewport: { width, height: 844 },
+        colorScheme,
+        reducedMotion: 'reduce',
+        timezoneId: 'America/Los_Angeles',
+      })
+      const errors = []
       page.on('pageerror', (error) => errors.push(error.message))
       await page.goto(base)
       await page.getByRole('slider').waitFor()
@@ -68,6 +68,7 @@ try {
       assert.deepEqual(errors, [])
       await page.close()
     }
+  }
   console.log(
     'Visual controls: 320/390 light/dark, keyboard, guards, playback, hidden/unmount all passed',
   )

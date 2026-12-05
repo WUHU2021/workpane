@@ -6,8 +6,8 @@ import {
   calculationFingerprint,
   CALC_RUNTIME,
 } from '../src/experience/calculation-core.js'
-const num = { type: 'number', nullable: false },
-  bool = { type: 'boolean', nullable: false }
+const num = { type: 'number', nullable: false }
+const bool = { type: 'boolean', nullable: false }
 const spec = (source, output = num, inputs = []) => ({ id: 'result', source, output, inputs })
 test('FCFS stable tie ordering and deterministic isolated state', async () => {
   const s = spec(
@@ -88,10 +88,11 @@ test('strict outputs reject lossy JSON and arbitrary objects', async () => {
     '()=>Object.create({x:1})',
     '()=>{const x={};Object.defineProperty(x,"a",{value:1});return x}',
     '()=>[Symbol()]',
-  ])
+  ]) {
     await assert.rejects(executeCalculation(spec(source), {}), (e) =>
       e.code.startsWith('CALCULATION_'),
     )
+  }
   await assert.rejects(executeCalculation(spec('()=>"wrong"'), {}), { code: 'CALCULATION_OUTPUT' })
   await assert.rejects(
     executeCalculation(
@@ -136,11 +137,12 @@ test('declared required inputs are checked before coercing author code can run',
     stateSchema: { version: 1, fields: [{ id: 'amount', type: 'number', nullable: false }] },
     calculations: [spec('({amount})=>amount-12', num, ['amount'])],
   }
-  for (const amount of [null, undefined, '', false, '12', NaN, Infinity])
+  for (const amount of [null, undefined, '', false, '12', NaN, Infinity]) {
     await assert.rejects(executeCalculations(a, { amount }), {
       code: 'CALCULATION_INPUT',
       inputId: 'amount',
     })
+  }
   assert.equal((await executeCalculations(a, { amount: 0 })).values.derived_result, -12)
   await assert.rejects(executeCalculations(a, {}), { code: 'CALCULATION_INPUT' })
   const nullable = structuredClone(a)

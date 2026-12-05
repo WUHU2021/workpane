@@ -2,19 +2,18 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 const base =
-    process.env.EXPERIENCE_TASK_REF_URL ||
-    'http://127.0.0.1:38971/test/e2e/experience-task-ref.html',
-  out = process.env.EXPERIENCE_TASK_REF_ARTIFACTS || '/tmp/workpane-taskref-r7'
+  process.env.EXPERIENCE_TASK_REF_URL || 'http://127.0.0.1:38971/test/e2e/experience-task-ref.html'
+const out = process.env.EXPERIENCE_TASK_REF_ARTIFACTS || '/tmp/workpane-taskref-r7'
 mkdirSync(out, { recursive: true })
-const browser = await chromium.launch(),
-  report = []
+const browser = await chromium.launch()
+const report = []
 const wait = (page) => page.locator('.experience-task-ref').waitFor()
 const refresh = (page) => page.getByRole('button', { name: '刷新任务状态' }).click()
 try {
-  for (const width of [320, 390, 1280])
+  for (const width of [320, 390, 1280]) {
     for (const colorScheme of ['light', 'dark']) {
-      const page = await browser.newPage({ viewport: { width, height: 844 }, colorScheme }),
-        errors = []
+      const page = await browser.newPage({ viewport: { width, height: 844 }, colorScheme })
+      const errors = []
       page.on('pageerror', (e) => errors.push(e.message))
       await page.addInitScript(() => {
         globalThis[Symbol.for('openui.devtools.autoMount')] = true
@@ -63,6 +62,7 @@ try {
       report.push({ width, colorScheme, completion: true, statePreserved: true })
       await page.close()
     }
+  }
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
   await page.addInitScript(() => {
     globalThis[Symbol.for('openui.devtools.autoMount')] = true
@@ -157,7 +157,9 @@ try {
         1,
       )
       assert(await p.getByText('待处理', { exact: true }).isVisible())
-    } else assert.equal(await p.getByRole('button', { name: '标记完成', exact: true }).count(), 0)
+    } else {
+      assert.equal(await p.getByRole('button', { name: '标记完成', exact: true }).count(), 0)
+    }
     await p.screenshot({
       path: `${out}/${suffix.includes('root') ? 'root' : suffix.includes('preview') ? 'preview' : 'readonly'}.png`,
       fullPage: true,
@@ -170,8 +172,8 @@ try {
   })
   await editor.goto(base + '?preview&editor')
   await wait(editor)
-  const trigger = editor.locator('[data-experience-id="editor:edit"]'),
-    field = editor.locator('[data-experience-id="amount"] input')
+  const trigger = editor.locator('[data-experience-id="editor:edit"]')
+  const field = editor.locator('[data-experience-id="amount"] input')
   await trigger.click()
   await field.fill('0')
   await field.fill('bad')
@@ -181,8 +183,9 @@ try {
   // Deliberately saturate the event gate; Escape must remain a local recovery.
   await editor.evaluate(() => {
     const el = document.querySelector('[data-experience-id="amount"] input')
-    for (let i = 0; i < 40; i++)
+    for (let i = 0; i < 40; i++) {
       el.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }))
+    }
   })
   await field.press('Escape')
   assert.equal(await trigger.getAttribute('aria-expanded'), 'false')

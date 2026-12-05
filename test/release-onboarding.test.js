@@ -37,7 +37,9 @@ test(
     await Promise.race([
       new Promise((resolve) =>
         child.stdout.on('data', (chunk) => {
-          if (chunk.includes('Workpane ready')) resolve()
+          if (chunk.includes('Workpane ready')) {
+            resolve()
+          }
         }),
       ),
       exit.then(() => {

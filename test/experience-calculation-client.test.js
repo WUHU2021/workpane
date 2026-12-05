@@ -8,8 +8,8 @@ import {
 } from '../web/experience-calculations.js'
 const request = (n) => ({ key: String(n), calculations: [], state: { n } })
 function fixture() {
-  const timers = new Map(),
-    workers = []
+  const timers = new Map()
+  const workers = []
   let tick = 0
   class FakeWorker {
     constructor() {
@@ -47,8 +47,8 @@ function fixture() {
   }
 }
 test('startup gate, one active and only latest pending at playback frequency', () => {
-  const f = fixture(),
-    out = []
+  const f = fixture()
+  const out = []
   f.c.request(request(0), (x) => out.push(x))
   const w = f.workers[0]
   assert.equal(w.sent.length, 0)
@@ -56,7 +56,9 @@ test('startup gate, one active and only latest pending at playback frequency', (
   w.emit({ type: 'ready' })
   assert.equal(w.sent.length, 1)
   assert.equal([...f.timers.values()][0].ms, 500)
-  for (let n = 1; n <= 100; n++) f.c.request(request(n), (x) => out.push(x))
+  for (let n = 1; n <= 100; n++) {
+    f.c.request(request(n), (x) => out.push(x))
+  }
   assert.equal(w.sent.length, 1)
   w.emit({ type: 'result', id: 1, values: { n: 0 } })
   assert.equal(out.length, 0)
@@ -68,8 +70,8 @@ test('startup gate, one active and only latest pending at playback frequency', (
   f.c.close()
 })
 test('duplicate ready cannot cancel outer timeout and worker retries after error', () => {
-  const f = fixture(),
-    out = []
+  const f = fixture()
+  const out = []
   f.c.request(request(1), (x) => out.push(x))
   const w = f.workers[0]
   w.emit({ type: 'ready' })
@@ -86,12 +88,12 @@ test('duplicate ready cannot cancel outer timeout and worker retries after error
   f.c.close()
 })
 test('late terminated-worker events cannot contaminate replacement generation', () => {
-  const f = fixture(),
-    out = []
+  const f = fixture()
+  const out = []
   f.c.request(request(1), (x) => out.push(x))
-  const w = f.workers[0],
-    late = w.onmessage,
-    lateError = w.onerror
+  const w = f.workers[0]
+  const late = w.onmessage
+  const lateError = w.onerror
   w.emit({ type: 'ready' })
   f.c.request(request(2), (x) => out.push(x))
   f.fire()
@@ -107,14 +109,14 @@ test('late terminated-worker events cannot contaminate replacement generation', 
   f.c.close()
 })
 test('startup failure and unmount terminate timers and suppress callbacks', () => {
-  const f = fixture(),
-    out = []
+  const f = fixture()
+  const out = []
   f.c.request(request(1), (x) => out.push(x))
   f.fire()
   assert.equal(out[0].error.code, 'CALCULATION_START_TIMEOUT')
   f.c.request(request(2), (x) => out.push(x))
-  const w = f.workers[1],
-    late = w.onmessage
+  const w = f.workers[1]
+  const late = w.onmessage
   f.c.close()
   assert.equal(f.timers.size, 0)
   assert.equal(w.terminated, true)
@@ -129,19 +131,19 @@ test('construction failure is normalized', () => {
       throw Error('no')
     }
   }
-  const c = createCalculationClient({ WorkerClass: Broken }),
-    out = []
+  const c = createCalculationClient({ WorkerClass: Broken })
+  const out = []
   c.request(request(1), (x) => out.push(x))
   assert.equal(out[0].error.code, 'CALCULATION_RUNTIME')
   c.close()
 })
 test('state projection keeps input-independent cache keys and hides previous model', () => {
   const a = {
-      calculations: [
-        { id: 'x', source: '({n})=>n', inputs: ['n'], output: { type: 'number', nullable: false } },
-      ],
-    },
-    r = calculationRequest(a, { n: 1, unused: 1 })
+    calculations: [
+      { id: 'x', source: '({n})=>n', inputs: ['n'], output: { type: 'number', nullable: false } },
+    ],
+  }
+  const r = calculationRequest(a, { n: 1, unused: 1 })
   assert.equal(r.key, calculationRequest(a, { n: 1, unused: 2 }).key)
   const good = { key: r.key, modelKey: calculationModelKey(r), values: { derived_x: 1 } }
   assert.equal(calculationView(r, good, null).status, 'ready')
@@ -161,8 +163,8 @@ test('state projection keeps input-independent cache keys and hides previous mod
   assert.equal(calculationView(changed, good, good).values, null)
 })
 test('postMessage and startup failure envelopes normalize without leaking worker data', () => {
-  const f = fixture(),
-    out = []
+  const f = fixture()
+  const out = []
   f.c.request(request(1), (x) => out.push(x))
   const w = f.workers[0]
   w.postMessage = () => {
@@ -198,8 +200,8 @@ test('schema and local invalid drafts gate requests, without poisoning nullable 
       },
     ],
   }
-  const valid = calculationRequest(a, { n: 0, other: '' }),
-    good = { key: valid.key, modelKey: calculationModelKey(valid), values: { derived_x: -12 } }
+  const valid = calculationRequest(a, { n: 0, other: '' })
+  const good = { key: valid.key, modelKey: calculationModelKey(valid), values: { derived_x: -12 } }
   assert.equal(valid.error, null)
   assert.equal(calculationRequest(a, { n: 0 }, ['other']).error, null)
   assert.equal(calculationRequest(a, { n: 0 }, ['other']).key, calculationRequest(a, { n: 0 }).key)
@@ -207,11 +209,11 @@ test('schema and local invalid drafts gate requests, without poisoning nullable 
   assert.equal(draft.error.code, 'CALCULATION_INPUT')
   assert.equal(calculationView(draft, good, good).status, 'blocked')
   assert.equal(calculationView(draft, good, good).error.inputId, 'n')
-  const f = fixture(),
-    out = []
+  const f = fixture()
+  const out = []
   f.c.request(valid, (x) => out.push(x))
-  const old = f.workers[0],
-    late = old.onmessage
+  const old = f.workers[0]
+  const late = old.onmessage
   old.emit({ type: 'ready' })
   f.c.request(draft, (x) => out.push(x))
   assert.equal(old.terminated, true)

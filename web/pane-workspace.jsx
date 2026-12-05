@@ -3,12 +3,16 @@ import { useEffect, useState } from 'react'
 export function usePaneWorkspace(id, refresh, api) {
   const [state, setState] = useState({})
   useEffect(() => {
-    if (!id) return
+    if (!id) {
+      return
+    }
     const controller = new AbortController()
     let snapshot
     let busy = false
     async function load() {
-      if (busy || document.hidden) return
+      if (busy || document.hidden) {
+        return
+      }
       busy = true
       try {
         const data = await api(
@@ -16,7 +20,9 @@ export function usePaneWorkspace(id, refresh, api) {
           null,
           controller.signal,
         )
-        if (controller.signal.aborted) return
+        if (controller.signal.aborted) {
+          return
+        }
         if (snapshot === data.updatedAt) {
           setState((old) => (old.error ? { ...old, error: undefined } : old))
           return
@@ -35,12 +41,15 @@ export function usePaneWorkspace(id, refresh, api) {
           content.push(...page.content)
           offset = page.nextOffset
         }
-        if (controller.signal.aborted) return
+        if (controller.signal.aborted) {
+          return
+        }
         snapshot = data.updatedAt
         setState({ id, data: { ...data, content } })
       } catch (error) {
-        if (error.name !== 'AbortError' && !controller.signal.aborted)
+        if (error.name !== 'AbortError' && !controller.signal.aborted) {
           setState((old) => ({ id, data: old.id === id ? old.data : null, error: error.message }))
+        }
       } finally {
         busy = false
       }

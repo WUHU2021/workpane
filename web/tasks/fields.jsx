@@ -1,5 +1,5 @@
 import { t } from '../i18n.js'
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { Clock3 } from 'lucide-react'
 import {
   FriendlyTime,
@@ -52,7 +52,9 @@ export function DueFields({ value, onChange, onPreset }) {
     setExplicitZone(false)
     setShowDate(option === 'custom')
     setShowTime(false)
-    if (option === 'custom') return
+    if (option === 'custom') {
+      return
+    }
     const selected =
       option === 'none' ? null : { type: 'date', date: option === 'today' ? today : tomorrow, zone }
     onChange(selected)
@@ -116,9 +118,11 @@ export function DueFields({ value, onChange, onPreset }) {
             value={currentZone}
             onChange={(timeZone) => {
               setExplicitZone(true)
-              if (showTime && when)
+              if (showTime && when) {
                 onChange({ type: 'time', when: { ...when, zone: timeZone, fold: undefined } })
-              else if (value?.date) onChange({ ...value, zone: timeZone })
+              } else if (value?.date) {
+                onChange({ ...value, zone: timeZone })
+              }
             }}
           />
         </details>

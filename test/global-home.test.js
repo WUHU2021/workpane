@@ -12,7 +12,6 @@ import { openStore } from '../src/store.js'
 import { openTaskStore } from '../src/tasks/store.js'
 
 const engine = process.env.WORKPANE_HOME_BROWSER === 'webkit' ? webkit : chromium
-const headers = { 'X-Workpane-UI': 'tasks', 'Content-Type': 'application/json' }
 const local = (at) => ({ local: new Date(at).toISOString().slice(0, 19), zone: 'UTC' })
 
 test(
@@ -222,7 +221,9 @@ test(
     await Promise.race([
       new Promise((resolve) =>
         server.stdout.on('data', (chunk) => {
-          if (chunk.includes('Workpane ready')) resolve()
+          if (chunk.includes('Workpane ready')) {
+            resolve()
+          }
         }),
       ),
       once(server, 'exit').then(() => {
@@ -232,7 +233,9 @@ test(
     const browser = await engine.launch()
     const dark = engine === webkit
     const output = process.env.WORKPANE_HOME_ARTIFACTS
-    if (output) await mkdir(output, { recursive: true })
+    if (output) {
+      await mkdir(output, { recursive: true })
+    }
     const context = await browser.newContext({
       viewport: { width: 393, height: dark ? 480 : 760 },
       hasTouch: true,
@@ -241,10 +244,14 @@ test(
       timezoneId: 'America/Los_Angeles',
       ...(output && { recordVideo: { dir: output, size: { width: 393, height: 760 } } }),
     })
-    if (output) await context.tracing.start({ screenshots: true, snapshots: true, sources: false })
+    if (output) {
+      await context.tracing.start({ screenshots: true, snapshots: true, sources: false })
+    }
     t.after(async () => {
       try {
-        if (output) await context.tracing.stop({ path: join(output, 'home-trace.zip') })
+        if (output) {
+          await context.tracing.stop({ path: join(output, 'home-trace.zip') })
+        }
       } finally {
         await context.close()
         await browser.close()
@@ -257,8 +264,9 @@ test(
         Object.defineProperty(navigator, 'userAgent', {
           get: () => 'Mozilla/5.0 (iPhone) Version/18.0 Mobile/15E148 Safari/604.1',
         })
-        if (location.search.includes('installed'))
+        if (location.search.includes('installed')) {
           Object.defineProperty(navigator, 'standalone', { get: () => true })
+        }
       }
     })
     await page.goto(origin + '/?install-fixture')
@@ -280,7 +288,9 @@ test(
     const browse = async (path) =>
       page.evaluate(async (path) => {
         const response = await fetch(path, { headers: { 'X-Workpane-UI': 'tasks' } })
-        if (!response.ok) throw Error(response.status)
+        if (!response.ok) {
+          throw Error(response.status)
+        }
         return response.json()
       }, path)
     assert.deepEqual(await browse('/api/workspaces?q=' + encodeURIComponent('隐藏测试')), [])
@@ -321,7 +331,9 @@ test(
       assert.ok(navBox.width >= 44 && navBox.height >= 44)
     }
     await page.setViewportSize({ width: 393, height: dark ? 480 : 760 })
-    if (output) await page.screenshot({ path: join(output, 'global-home.png'), fullPage: true })
+    if (output) {
+      await page.screenshot({ path: join(output, 'global-home.png'), fullPage: true })
+    }
     await page.evaluate(() => {
       window.homeContinuity = 'same-document'
     })
@@ -437,7 +449,9 @@ test(
     await page.goto(origin + '/?install-fixture')
     await page.getByText('添加到主屏幕', { exact: true }).click()
     await page.getByText(/在 Safari 的分享菜单/).waitFor()
-    if (output) await page.screenshot({ path: join(output, 'install-help.png'), fullPage: true })
+    if (output) {
+      await page.screenshot({ path: join(output, 'install-help.png'), fullPage: true })
+    }
     const ready = await page.evaluate(async () =>
       Boolean((await navigator.serviceWorker.ready).active),
     )
@@ -462,11 +476,15 @@ test(
     await home.getByRole('button', { name: '安装 Workpane' }).waitFor({ state: 'hidden' })
 
     await page.addInitScript(() => {
-      if (!location.search.includes('error-fixture')) return
+      if (!location.search.includes('error-fixture')) {
+        return
+      }
       const fetchActual = window.fetch.bind(window)
       window.fetch = (request, options) => {
         const url = new URL(String(request), location.href)
-        if (url.pathname !== '/api/browser/tasks') return fetchActual(request, options)
+        if (url.pathname !== '/api/browser/tasks') {
+          return fetchActual(request, options)
+        }
         return Promise.resolve(
           new Response(
             JSON.stringify(
@@ -600,8 +618,11 @@ test(
         )
         assert.ok(refresh.x >= geometry[4].x + geometry[4].width && refresh.y === geometry[4].y)
         geometry.push(refresh)
-        if (baseline) assert.deepEqual(geometry, baseline)
-        else baseline = geometry
+        if (baseline) {
+          assert.deepEqual(geometry, baseline)
+        } else {
+          baseline = geometry
+        }
         if (path.startsWith('/w/')) {
           const actions = page.getByRole('button', { name: '工作台菜单' })
           await actions.waitFor()

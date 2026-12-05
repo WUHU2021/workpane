@@ -1,5 +1,5 @@
 import { t } from './i18n.js'
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Download } from 'lucide-react'
 
 const standaloneMode = () =>
@@ -36,8 +36,10 @@ export function useInstall() {
 
 export function InstallHelp({ install }) {
   const [failed, setFailed] = useState(false)
-  if (install.installed || !window.isSecureContext) return null
-  if (install.offer || failed)
+  if (install.installed || !window.isSecureContext) {
+    return null
+  }
+  if (install.offer || failed) {
     return (
       <div className="home-install">
         {install.offer && (
@@ -60,7 +62,10 @@ export function InstallHelp({ install }) {
         {failed && <p role="status">{t('pwa.could-not-open-the-installation-hint-for')}</p>}
       </div>
     )
-  if (!install.iosSafari) return null
+  }
+  if (!install.iosSafari) {
+    return null
+  }
   return (
     <details className="home-install">
       <summary>{t('pwa.add-to-main-screen')}</summary>

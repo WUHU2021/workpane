@@ -8,17 +8,17 @@ export function calculationInputError(artifact, state, invalidInputs = []) {
   for (const calculation of artifact.calculations || []) {
     for (const id of calculation.inputs) {
       let issues = []
-      if (invalid.has(id))
+      if (invalid.has(id)) {
         issues = [{ path: ['state', id], message: 'Input has an invalid local draft.' }]
-      else if (!Object.hasOwn(state, id))
+      } else if (!Object.hasOwn(state, id)) {
         issues = [{ path: ['state', id], message: 'Missing calculation input.' }]
-      else if (fields) {
+      } else if (fields) {
         const field = fields.find((field) => field.id === id)
         issues = field
           ? validateStateValue(field, state[id], ['state', id])
           : [{ path: ['state', id], message: 'Undeclared calculation input.' }]
       }
-      if (issues.length)
+      if (issues.length) {
         return {
           code: 'CALCULATION_INPUT',
           calculationId: calculation.id,
@@ -27,6 +27,7 @@ export function calculationInputError(artifact, state, invalidInputs = []) {
           message: '有输入尚未填写或无效，请先修正标出的字段',
           reason: issues[0].message,
         }
+      }
     }
   }
   return null

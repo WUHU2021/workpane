@@ -57,11 +57,14 @@ export function workspaceAgentApi(store, tasks, assets, configured) {
     new Set(grants.map((g) => g.principal)).size !== grants.length ||
     new Set(grants.filter((g) => g.digest).map((g) => g.digest)).size !==
       grants.filter((g) => g.digest).length
-  )
+  ) {
     throw Error('Duplicate workspace agent grant')
+  }
   const budget = new Map()
   function grant(authorization) {
-    if (!authorization?.startsWith('Bearer ') || authorization.length > 512) return null
+    if (!authorization?.startsWith('Bearer ') || authorization.length > 512) {
+      return null
+    }
     const digest = createHash('sha256').update(authorization.slice(7)).digest()
     return grants.find((g) => g.digest && timingSafeEqual(Buffer.from(g.digest, 'hex'), digest))
   }
@@ -72,22 +75,34 @@ export function workspaceAgentApi(store, tasks, assets, configured) {
       budget.set(principal, { at: now, count: 1 })
       return
     }
-    if (++current.count > 180) throw new Problem(429, 'Workspace agent request budget exceeded')
+    if (++current.count > 180) {
+      throw new Problem(429, 'Workspace agent request budget exceeded')
+    }
   }
   function workspaceAccess(workspaceId, access) {
-    if (access?.owner) return store.requireWorkspaceOwner(workspaceId, access.owner)
-    if (!access || (!access.browser && !access.workspaceIds.includes(workspaceId)))
+    if (access?.owner) {
+      return store.requireWorkspaceOwner(workspaceId, access.owner)
+    }
+    if (!access || (!access.browser && !access.workspaceIds.includes(workspaceId))) {
       throw new Problem(403, 'Workspace collaboration grant required')
+    }
   }
   function discovery(workspaceId, access) {
     workspaceAccess(workspaceId, access)
     const workspace = store.getWorkspace(workspaceId, 0)
     return (operation, mode) => {
-      if (access.operations && !access.operations.includes(operation)) return false
-      if (mode === 'write' && (!access.write || workspace.status !== 'active')) return false
-      if (!scopedOperations.has(operation)) return false
-      if (/^(task|reminder|notification)-/.test(operation) && (!tasks || !access.taskOwner))
+      if (access.operations && !access.operations.includes(operation)) {
         return false
+      }
+      if (mode === 'write' && (!access.write || workspace.status !== 'active')) {
+        return false
+      }
+      if (!scopedOperations.has(operation)) {
+        return false
+      }
+      if (/^(task|reminder|notification)-/.test(operation) && (!tasks || !access.taskOwner)) {
+        return false
+      }
       return true
     }
   }
@@ -97,12 +112,16 @@ export function workspaceAgentApi(store, tasks, assets, configured) {
       .strict()
       .parse(raw)
     workspaceAccess(workspaceId, access)
-    if (!scopedOperations.has(operation) && !(access.browser && operation === 'activity'))
+    if (!scopedOperations.has(operation) && !(access.browser && operation === 'activity')) {
       throw new Problem(404, 'Unknown workspace operation')
-    if (access.operations && !access.operations.includes(operation))
+    }
+    if (access.operations && !access.operations.includes(operation)) {
       throw new Problem(403, 'Operation is outside this grant')
+    }
     const principal = access.principal + ':' + (access.generation ?? 1)
-    if (!access.browser) throttle(principal)
+    if (!access.browser) {
+      throttle(principal)
+    }
     const workspace = store.getWorkspace(workspaceId, operation === 'snapshot' ? 100 : 0)
     const actor = access.taskOwner && {
       id: access.taskOwner,
@@ -111,15 +130,19 @@ export function workspaceAgentApi(store, tasks, assets, configured) {
       workspace: workspaceId,
     }
     const feed = store.feed
-    if (access.browser && !['changes', 'snapshot', 'activity'].includes(operation))
+    if (access.browser && !['changes', 'snapshot', 'activity'].includes(operation)) {
       throw new Problem(403, 'Browser operation is not exposed')
+    }
     const publisher = () => workspacePublishing(store, workspaceId)
     const write = () => {
-      if (!access.write || workspace.status === 'archived')
+      if (!access.write || workspace.status === 'archived') {
         throw new Problem(403, 'Workspace write grant required')
+      }
     }
     function taskAccess() {
-      if (!tasks || !actor) throw new Problem(403, 'Workspace Task grant required')
+      if (!tasks || !actor) {
+        throw new Problem(403, 'Workspace Task grant required')
+      }
     }
     switch (operation) {
       case 'activity':
@@ -138,8 +161,9 @@ export function workspaceAgentApi(store, tasks, assets, configured) {
           })
           .strict()
           .parse(input)
-        if (offset && previous !== watermark)
+        if (offset && previous !== watermark) {
           throw new Problem(409, 'Workspace changed during baseline. Restart the snapshot.')
+        }
         const list =
           tasks && actor
             ? tasks.listTasks(actor, { workspace: workspaceId, view: 'all', offset })
@@ -224,13 +248,15 @@ export function workspaceAgentApi(store, tasks, assets, configured) {
       case 'task-comment': {
         taskAccess()
         write()
-        if (input.workspaceId !== undefined && input.workspaceId !== workspaceId)
+        if (input.workspaceId !== undefined && input.workspaceId !== workspaceId) {
           throw new Problem(403, 'Cannot move a scoped task')
+        }
         if (
           Array.isArray(input.references) &&
           input.references.some((ref) => ref?.workspaceId && ref.workspaceId !== workspaceId)
-        )
+        ) {
           throw new Problem(403, 'Reference is outside this workspace')
+        }
         const action = operation.slice(5)
         return tasks.writeTask(
           actor,
@@ -247,10 +273,14 @@ export function workspaceAgentApi(store, tasks, assets, configured) {
           workspace: workspaceId,
         })
         function projection(notice) {
-          if (!notice) return null
+          if (!notice) {
+            return null
+          }
           const { attempts, deliveryLog, openedAt, acknowledgedAt, ...record } = notice
           const delivery = {}
-          for (const { state } of attempts) delivery[state] = (delivery[state] ?? 0) + 1
+          for (const { state } of attempts) {
+            delivery[state] = (delivery[state] ?? 0) + 1
+          }
           return { ...record, delivery }
         }
         // Agents see delivery summaries, independent of the user's read state.

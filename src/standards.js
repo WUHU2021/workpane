@@ -25,10 +25,14 @@ function catalog(text) {
   const topics = new Map()
   for (const [index, entry] of markers.entries()) {
     const section = text.slice(entry.index + entry[0].length, markers[index + 1]?.index).trim()
-    if (topics.has(entry[1]) || !section) throw new Error('Invalid Standards topic')
+    if (topics.has(entry[1]) || !section) {
+      throw new Error('Invalid Standards topic')
+    }
     topics.set(entry[1], { title: entry[2].trim(), text: section })
   }
-  if (!topics.has('overview')) throw new Error('Missing Standards bootstrap')
+  if (!topics.has('overview')) {
+    throw new Error('Missing Standards bootstrap')
+  }
   return { topics, revision: digest(text) }
 }
 export const readBootstrap = () =>
@@ -40,10 +44,14 @@ export function standardsService(directory, path = sourcePath) {
   function archived(id) {
     try {
       const data = catalog(readFileSync(snapshot(id), 'utf8'))
-      if (data.revision !== id) throw new Error('Standards snapshot integrity mismatch')
+      if (data.revision !== id) {
+        throw new Error('Standards snapshot integrity mismatch')
+      }
       return data
     } catch (error) {
-      if (error.code === 'ENOENT') return null
+      if (error.code === 'ENOENT') {
+        return null
+      }
       throw error
     }
   }
@@ -57,23 +65,30 @@ export function standardsService(directory, path = sourcePath) {
       renameSync(staged, snapshot(latest.revision))
     }
     const selected = revision && revision !== latest.revision ? archived(revision) : latest
-    if (!selected) throw new Problem(404, 'Standards revision not found.')
+    if (!selected) {
+      throw new Problem(404, 'Standards revision not found.')
+    }
     const metadata = {
       version,
       standardsVersion: selected.revision,
       revision: selected.revision,
       latestRevision: latest.revision,
     }
-    if (topic && !selected.topics.has(topic)) throw new Problem(404, 'Standards topic not found.')
-    if (knownVersion === selected.revision && !topic)
+    if (topic && !selected.topics.has(topic)) {
+      throw new Problem(404, 'Standards topic not found.')
+    }
+    if (knownVersion === selected.revision && !topic) {
       return { ...metadata, unchanged: true, changedTopics: [] }
+    }
     if (topic) {
       const { title, text } = selected.topics.get(topic)
-      if (offset < text.length && /[\udc00-\udfff]/u.test(text[offset]))
+      if (offset < text.length && /[\udc00-\udfff]/u.test(text[offset])) {
         throw new Problem(400, 'Use the returned nextOffset.')
+      }
       let end = Math.min(text.length, offset + limit)
-      if (end < text.length && /[\udc00-\udfff]/u.test(text[end]))
+      if (end < text.length && /[\udc00-\udfff]/u.test(text[end])) {
         end += end - 1 === offset ? 1 : -1
+      }
       return {
         ...metadata,
         topic,

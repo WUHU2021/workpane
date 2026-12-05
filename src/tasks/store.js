@@ -113,8 +113,12 @@ export function openTaskStore(
     )
   const task = (owner, id, scope) => {
     const row = db.prepare('SELECT * FROM task WHERE owner=? AND id=?').get(owner, id)
-    if (!row || (scope && scope !== row.workspaceId)) throw new Problem(404, '任务不存在。')
-    if (row.workspaceId) workspace(row.workspaceId)
+    if (!row || (scope && scope !== row.workspaceId)) {
+      throw new Problem(404, '任务不存在。')
+    }
+    if (row.workspaceId) {
+      workspace(row.workspaceId)
+    }
     return row
   }
   const details = (row) => {
@@ -123,14 +127,20 @@ export function openTaskStore(
   }
   const reminder = (owner, id, scope) => {
     const row = db.prepare('SELECT * FROM reminder WHERE owner=? AND id=?').get(owner, id)
-    if (!row) throw new Problem(404, '提醒不存在。')
-    if (row.taskId) task(owner, row.taskId, scope)
-    else if (scope && row.workspaceId !== scope) throw new Problem(404, '提醒不存在。')
+    if (!row) {
+      throw new Problem(404, '提醒不存在。')
+    }
+    if (row.taskId) {
+      task(owner, row.taskId, scope)
+    } else if (scope && row.workspaceId !== scope) {
+      throw new Problem(404, '提醒不存在。')
+    }
     return row
   }
   const versionCheck = (row, expected) => {
-    if (row.version !== expected)
+    if (row.version !== expected) {
       throw new Problem(409, '这条记录已经更新。请载入最新版本后重试；你的草稿仍保留。')
+    }
   }
   function command(actor, name, input, change) {
     const digest = createHash('sha256')
@@ -141,7 +151,9 @@ export function openTaskStore(
         .prepare('SELECT digest,result FROM task_command WHERE owner=? AND requestId=?')
         .get(actor.auditId ?? actor.id, input.requestId)
       if (replay) {
-        if (replay.digest !== digest) throw new Problem(409, '操作编号已被使用。')
+        if (replay.digest !== digest) {
+          throw new Problem(409, '操作编号已被使用。')
+        }
         return parse(replay.result)
       }
       const result = change()
@@ -174,11 +186,16 @@ export function openTaskStore(
     ) {
       throw new Problem(409, '此工作空间已归档。')
     }
-    if (validateRefs) for (const ref of input.references) validateReference(ref)
+    if (validateRefs) {
+      for (const ref of input.references) {
+        validateReference(ref)
+      }
+    }
     const dueAt = input.due?.type === 'time' ? instant(input.due.when, 'due.when') : null
     const deferUntil = input.deferred ? instant(input.deferred, 'deferred') : null
-    if (input.state === 'deferred' && (!deferUntil || deferUntil <= now()))
+    if (input.state === 'deferred' && (!deferUntil || deferUntil <= now())) {
       throw new Problem(400, '请选择未来的延期时间。')
+    }
     return { dueAt, deferUntil }
   }
   function addHistory(actor, input, saved, diff) {
@@ -213,7 +230,9 @@ export function openTaskStore(
     ).parse(raw)
     return command(actor, 'task-' + action, input, () => {
       const old = input.id ? task(actor.id, input.id, actor.workspace) : null
-      if (old) versionCheck(old, input.expectedVersion)
+      if (old) {
+        versionCheck(old, input.expectedVersion)
+      }
       const at = now()
       const { id, requestId, expectedVersion, note, ...changes } = input
       const result = {
@@ -236,7 +255,9 @@ export function openTaskStore(
         updatedAt: at,
         version: (old?.version ?? 0) + 1,
       }
-      if (result.state !== 'deferred') result.deferred = null
+      if (result.state !== 'deferred') {
+        result.deferred = null
+      }
       // Expired postponement remains historical until the task is changed; new postponements must be in the future.
       const validate =
         result.state === 'deferred' &&
@@ -290,8 +311,9 @@ export function openTaskStore(
         'deferred',
         'references',
       ]) {
-        if (!previous || encode(previous[field]) !== encode(result[field]))
+        if (!previous || encode(previous[field]) !== encode(result[field])) {
           diff[field] = { from: previous?.[field] ?? null, to: result[field] }
+        }
       }
       addHistory(actor, input, result, diff)
       return result
@@ -322,9 +344,12 @@ export function openTaskStore(
   }
   function controlReminder(actor, input, before, at) {
     const schedule = parse(before.schedule)
-    if (!schedule.recurrence) throw new Problem(409, '此操作仅适用于重复提醒。')
-    if (before.taskId && closed.has(task(actor.id, before.taskId, actor.workspace).state))
+    if (!schedule.recurrence) {
+      throw new Problem(409, '此操作仅适用于重复提醒。')
+    }
+    if (before.taskId && closed.has(task(actor.id, before.taskId, actor.workspace).state)) {
       throw new Problem(409, '关联任务已关闭。')
+    }
     const slot = activeSlot(before.id)
     if (input.action === 'pause' && before.state === 'active' && slot) {
       stopOccurrences('reminder', before.id)
@@ -337,8 +362,9 @@ export function openTaskStore(
       }
     }
     if (input.action === 'resume' && before.state === 'paused') {
-      if (nextOccurrence(schedule, at) === null)
+      if (nextOccurrence(schedule, at) === null) {
         throw new Problem(409, '这个计划已经没有未来的提醒。')
+      }
       const updated = updatePlanState(before, 'active', at)
       const next = scheduleAfter(db, updated, schedule, at)
       return {
@@ -365,20 +391,28 @@ export function openTaskStore(
     const input = cancel ? reminderCancel.parse(raw) : parseReminderCommand(raw)
     return command(actor, cancel ? 'reminder-cancel' : 'reminder-save', input, () => {
       const before = input.id ? reminder(actor.id, input.id, actor.workspace) : null
-      if (before) versionCheck(before, input.expectedVersion)
+      if (before) {
+        versionCheck(before, input.expectedVersion)
+      }
       const at = now()
       if (cancel) {
         stopOccurrences('reminder', before.id)
         const updated = updatePlanState(before, 'cancelled', at)
         return { id: updated.id, version: updated.version, state: updated.state }
       }
-      if (input.action) return controlReminder(actor, input, before, at)
+      if (input.action) {
+        return controlReminder(actor, input, before, at)
+      }
       const linked = input.taskId ? task(actor.id, input.taskId, actor.workspace) : null
-      if (linked && closed.has(linked.state)) throw new Problem(409, '请先重新打开任务。')
-      if (before && input.taskId !== before.taskId)
+      if (linked && closed.has(linked.state)) {
+        throw new Problem(409, '请先重新打开任务。')
+      }
+      if (before && input.taskId !== before.taskId) {
         throw new Problem(400, '已有提醒的关联任务不可变更。')
-      if (linked && input.workspaceId !== undefined && input.workspaceId !== linked.workspaceId)
+      }
+      if (linked && input.workspaceId !== undefined && input.workspaceId !== linked.workspaceId) {
         throw new Problem(400, '关联提醒继承任务归属。')
+      }
       const standaloneScope = linked
         ? null
         : input.workspaceId === undefined
@@ -386,8 +420,9 @@ export function openTaskStore(
             ? before.workspaceId
             : (actor.workspace ?? null)
           : input.workspaceId
-      if (actor.workspace && !linked && standaloneScope !== actor.workspace)
+      if (actor.workspace && !linked && standaloneScope !== actor.workspace) {
         throw new Problem(403, '提醒必须留在授权的工作空间。')
+      }
       if (
         standaloneScope &&
         workspace(standaloneScope).status === 'archived' &&
@@ -398,19 +433,24 @@ export function openTaskStore(
       const schedule = { ...input.schedule }
       if (before) {
         const original = parse(before.schedule)
-        if (schedule.recurrence === undefined && original.recurrence)
+        if (schedule.recurrence === undefined && original.recurrence) {
           schedule.recurrence = original.recurrence
-        if (schedule.body === undefined && original.body !== undefined)
+        }
+        if (schedule.body === undefined && original.body !== undefined) {
           schedule.body = original.body
+        }
       }
       // Date bounds are checked before creating a generation or invalidating its predecessor.
       const scheduledAt = nextOccurrence(schedule, at)
-      if (scheduledAt === null || scheduledAt >= at + 5 * 366 * limitDay)
+      if (scheduledAt === null || scheduledAt >= at + 5 * 366 * limitDay) {
         throw new Problem(400, '下次提醒时间必须在未来五年内。')
+      }
       const id = before?.id ?? randomUUID()
       const version = (before?.version ?? 0) + 1
       const generation = (before?.generation ?? 0) + 1
-      if (before) stopOccurrences('reminder', id)
+      if (before) {
+        stopOccurrences('reminder', id)
+      }
       db.prepare(
         `INSERT INTO reminder (id,owner,taskId,version,state,schedule,createdAt,updatedAt,workspaceId,generation)
         VALUES (?,?,?,?,'active',?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET version=excluded.version,
@@ -432,11 +472,17 @@ export function openTaskStore(
   }
   db.function('task_due_bucket', (due, dueAt, at, zone) => {
     const value = due && parse(due)
-    if (!value) return 'none'
+    if (!value) {
+      return 'none'
+    }
     const date = value.type === 'date' ? value.date : dateToday(dueAt, zone)
     const today = dateToday(at, zone)
-    if (date < today || (value.type === 'time' && dueAt < at)) return 'overdue'
-    if (date === today) return 'today'
+    if (date < today || (value.type === 'time' && dueAt < at)) {
+      return 'overdue'
+    }
+    if (date === today) {
+      return 'today'
+    }
     return date <= Temporal.PlainDate.from(today).add({ days: 7 }).toString() ? 'week' : 'future'
   })
   function listTasks(actor, raw) {
@@ -444,12 +490,15 @@ export function openTaskStore(
     const at = now()
     const where = ['owner=?']
     const args = [actor.id]
-    if (query.workspace === 'personal') where.push('workspaceId IS NULL')
-    else if (query.workspace) {
+    if (query.workspace === 'personal') {
+      where.push('workspaceId IS NULL')
+    } else if (query.workspace) {
       workspace(query.workspace)
       where.push('workspaceId=?')
       args.push(query.workspace)
-    } else if (actor.webNavigation) where.push('workspace_in_navigation(workspaceId)')
+    } else if (actor.webNavigation) {
+      where.push('workspace_in_navigation(workspaceId)')
+    }
     if (query.view === 'focus') {
       where.push(
         "(state='waiting_user' OR (state IN ('open','in_progress') AND (dueAt IS NULL AND json_extract(due,'$.type') IS NULL OR priority='high' OR task_due_bucket(due,dueAt,?,?) IN ('today','overdue'))) OR (state='deferred' AND deferUntil<=?))",
@@ -471,7 +520,9 @@ export function openTaskStore(
           : 'task_due_bucket(due,dueAt,?,?)=?',
       )
       args.push(at, query.zone)
-      if (query.time !== 'week') args.push(query.time)
+      if (query.time !== 'week') {
+        args.push(query.time)
+      }
     }
     const rows = db
       .prepare(
@@ -507,9 +558,13 @@ export function openTaskStore(
   }
   function listCenter(actor, raw) {
     const query = centerList.parse(raw)
-    if (query.task) task(actor.id, query.task, actor.workspace)
+    if (query.task) {
+      task(actor.id, query.task, actor.workspace)
+    }
     const scope = query.workspace
-    if (scope && scope !== 'personal') workspace(scope)
+    if (scope && scope !== 'personal') {
+      workspace(scope)
+    }
     const workspaceColumn = 'CASE WHEN r.taskId IS NULL THEN r.workspaceId ELSE t.workspaceId END'
     const scopeFilter =
       (scope === 'personal'
@@ -661,10 +716,12 @@ export function openTaskStore(
     const endpointKey = createHash('sha256').update(subscription.endpoint).digest('hex')
     return transaction(db, () => {
       const previous = db.prepare('SELECT * FROM device WHERE endpoint=?').get(endpointKey)
-      if (previous && previous.owner !== actor.id)
+      if (previous && previous.owner !== actor.id) {
         throw new Problem(409, '请先在原账号撤销这个设备。')
-      if (previous?.active && previous.subscription === encode(subscription))
+      }
+      if (previous?.active && previous.subscription === encode(subscription)) {
         return { id: previous.id }
+      }
       if (
         !previous?.active &&
         db.prepare('SELECT count(*) AS count FROM device WHERE owner=? AND active=1').get(actor.id)
@@ -698,10 +755,14 @@ export function openTaskStore(
   function keys() {
     const query = db.prepare("SELECT value FROM task_config WHERE key='vapid'")
     const cached = query.get()
-    if (cached) return parse(cached.value)
+    if (cached) {
+      return parse(cached.value)
+    }
     return transaction(db, () => {
       const previous = query.get()
-      if (previous) return parse(previous.value)
+      if (previous) {
+        return parse(previous.value)
+      }
       const pair = newPushKeys()
       db.prepare("INSERT INTO task_config VALUES ('vapid',?)").run(encode(pair))
       return pair
@@ -732,7 +793,9 @@ export function openTaskStore(
         if (schedule.recurrence) {
           scheduleAfter(db, { id: item.reminderId, generation: item.generation }, schedule, at)
         }
-        if (expired) continue
+        if (expired) {
+          continue
+        }
         const { level, title, body, pushInformation, overrideQuiet } = schedule
         const id = randomUUID()
         db.prepare('INSERT INTO notice VALUES (?,?,?,?,?,?,?,?,?,NULL,NULL)').run(
@@ -746,7 +809,9 @@ export function openTaskStore(
           at,
           item.expiresAt,
         )
-        if (body) db.prepare('INSERT INTO notice_body (noticeId,body) VALUES (?,?)').run(id, body)
+        if (body) {
+          db.prepare('INSERT INTO notice_body (noticeId,body) VALUES (?,?)').run(id, body)
+        }
         if (pushEnabled && (level !== 'information' || pushInformation)) {
           db.prepare(
             `INSERT INTO attempt (noticeId,deviceId,state,availableAt)
@@ -865,17 +930,20 @@ export function openTaskStore(
           row.deviceId,
           row.fence,
         )
-      if (!changed.changes) return
+      if (!changed.changes) {
+        return
+      }
       log(row, state === 'pending' ? 'retry' : state, status, at)
       if (result.deactivate) {
         // A concurrently refreshed subscription with different keys must stay active.
         const updated = db
           .prepare("UPDATE device SET active=0,subscription='{}' WHERE id=? AND subscription=?")
           .run(row.deviceId, encode(row.subscription))
-        if (updated.changes)
+        if (updated.changes) {
           db.prepare(
             "UPDATE attempt SET state='cancelled' WHERE deviceId=? AND state='pending'",
           ).run(row.deviceId)
+        }
       }
     })
   }

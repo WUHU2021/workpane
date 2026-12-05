@@ -115,8 +115,8 @@ test('recurring generations survive restart, fan out once and advance without ol
   } finally {
     peer.close()
   }
-  const a = store.claim(),
-    b = store.claim()
+  const a = store.claim()
+  const b = store.claim()
   assert.notEqual(a.deviceId, b.deviceId)
   assert.equal(a.noticeId, b.noticeId)
   assert.equal(store.claim(), null)

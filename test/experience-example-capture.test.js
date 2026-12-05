@@ -36,11 +36,12 @@ test('library examples render through the authorized isolated renderer without w
       result.captures[0].targets.length,
       'preview target discovery must not spend its bound on duplicate wrappers',
     )
-    if (example === 'object-comparison')
+    if (example === 'object-comparison') {
       assert(
         !result.captures[0].targets.includes('onlinePrice'),
         'closed editor fields are not currently actionable targets',
       )
+    }
     assert.ok(Buffer.from(result.captures[0].data, 'base64').length > 1000, example)
     assert.match(result.build, /^[a-f0-9]{64}$/)
   }
@@ -153,8 +154,8 @@ test('only server-owned library examples may resolve synthetic task fixtures, an
 })
 
 test('viewing a library example cannot close the final review of a byte-identical author draft', async (t) => {
-  const f = await experienceServer(t, { capture: true }),
-    example = 'evidence-index'
+  const f = await experienceServer(t, { capture: true })
+  const example = 'evidence-index'
   let d = await f.mutate('experience-draft', { artifact: patterns[example].artifact })
   const library = await f.ok('/api/experience/capture', {
     workspaceId: f.workspace.id,

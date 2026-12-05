@@ -1,5 +1,5 @@
 import { t } from './i18n.js'
-import React, { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DictationField } from './dictation.jsx'
 
 export function referenceFor(data) {
@@ -15,7 +15,9 @@ export function useDisplaySession(api, workspaceId, views, apply) {
   current.current = { workspaceId, views, apply }
 
   async function exchange() {
-    if (!current.current.workspaceId || document.hidden) return
+    if (!current.current.workspaceId || document.hidden) {
+      return
+    }
     if (!session.current) {
       session.current = await api('/api/session', {})
       setClientId(session.current.clientId)
@@ -68,9 +70,13 @@ export function useDisplaySession(api, workspaceId, views, apply) {
   }, [workspaceId, viewKey])
 
   async function saveSelection(pane, reference, selection) {
-    if (inFlight.current) await inFlight.current
+    if (inFlight.current) {
+      await inFlight.current
+    }
     await poll()
-    if (!session.current) throw new Error(t('collaboration.workstation-connection-not-ready'))
+    if (!session.current) {
+      throw new Error(t('collaboration.workstation-connection-not-ready'))
+    }
     return api('/api/selection', { ...session.current, pane, reference, selection })
   }
   return { clientId, saveSelection }
@@ -96,7 +102,9 @@ export function ContextDialog({
   const pending = useRef(null)
 
   useEffect(() => {
-    if (!isOpen || !workspaceId) return
+    if (!isOpen || !workspaceId) {
+      return
+    }
     const controller = new AbortController()
     setWorkspace(null)
     setContent(null)
@@ -108,7 +116,9 @@ export function ContextDialog({
     let loading = false
     const params = new URLSearchParams({ workspaceId })
     async function refresh() {
-      if (loading || document.hidden) return
+      if (loading || document.hidden) {
+        return
+      }
       loading = true
       try {
         const [context, app, inbox] = await Promise.all([
@@ -128,7 +138,9 @@ export function ContextDialog({
           setMessages(inbox.messages)
         }
       } catch (error) {
-        if (error.name !== 'AbortError') setError(error.message)
+        if (error.name !== 'AbortError') {
+          setError(error.message)
+        }
       } finally {
         loading = false
       }
@@ -143,7 +155,9 @@ export function ContextDialog({
 
   async function send(event) {
     event.preventDefault()
-    if (!draft.trim() || sending) return
+    if (!draft.trim() || sending) {
+      return
+    }
     setSending(true)
     if (pending.current?.summary !== draft.trim() || pending.current?.replyTo !== reply?.id) {
       pending.current = {

@@ -30,12 +30,15 @@ export const calculationOutputSchema = z.lazy(() =>
       maxItems: z.number().int().min(1).max(1000).optional(),
     })
     .superRefine((s, c) => {
-      if (s.type === 'array' && (!s.items || !s.maxItems))
+      if (s.type === 'array' && (!s.items || !s.maxItems)) {
         c.addIssue({ code: 'custom', message: 'Array requires items and maxItems' })
-      if (s.type === 'object' && !s.properties)
+      }
+      if (s.type === 'object' && !s.properties) {
         c.addIssue({ code: 'custom', message: 'Object requires properties' })
-      if (s.type === 'enum' && !s.values?.length)
+      }
+      if (s.type === 'enum' && !s.values?.length) {
         c.addIssue({ code: 'custom', message: 'Enum requires values' })
+      }
     }),
 )
 export const calculationSchema = z.strictObject({

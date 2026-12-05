@@ -1,4 +1,4 @@
-import React, { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check } from 'lucide-react'
 
@@ -15,11 +15,15 @@ export function ShellMenu({ label, icon: Icon, children, onOpen, anchorRef }) {
   function close(returnFocus = true) {
     setOpen(false)
     setSection(null)
-    if (returnFocus) trigger.current?.focus({ preventScroll: true })
+    if (returnFocus) {
+      trigger.current?.focus({ preventScroll: true })
+    }
   }
 
   useLayoutEffect(() => {
-    if (!open) return
+    if (!open) {
+      return
+    }
     const popup = menu.current
     const anchor = trigger.current
     function move() {
@@ -38,7 +42,9 @@ export function ShellMenu({ label, icon: Icon, children, onOpen, anchorRef }) {
         (below ? target.bottom + 3 : Math.max(6, target.top - popup.offsetHeight - 3)) + 'px'
     }
     function outside(event) {
-      if (!anchor.contains(event.target) && !popup.contains(event.target)) close(false)
+      if (!anchor.contains(event.target) && !popup.contains(event.target)) {
+        close(false)
+      }
     }
     const blur = () => close(false)
     move()
@@ -58,14 +64,20 @@ export function ShellMenu({ label, icon: Icon, children, onOpen, anchorRef }) {
 
   function keys(event) {
     if (event.key === 'Escape' || event.key === 'Tab') {
-      if (event.key === 'Escape') event.preventDefault()
+      if (event.key === 'Escape') {
+        event.preventDefault()
+      }
       event.stopPropagation()
       close()
       return
     }
-    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return
+    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
+      return
+    }
     const items = availableItems(menu.current)
-    if (!items.length) return
+    if (!items.length) {
+      return
+    }
     event.preventDefault()
     const focused = items.indexOf(document.activeElement)
     const target =
@@ -82,7 +94,9 @@ export function ShellMenu({ label, icon: Icon, children, onOpen, anchorRef }) {
       close()
       return
     }
-    if (!prepared.current) onOpen?.()
+    if (!prepared.current) {
+      onOpen?.()
+    }
     prepared.current = false
     setOpen(true)
   }
@@ -99,7 +113,9 @@ export function ShellMenu({ label, icon: Icon, children, onOpen, anchorRef }) {
         className="button icon-button shell-menu-trigger"
         ref={(element) => {
           trigger.current = element
-          if (anchorRef) anchorRef.current = element
+          if (anchorRef) {
+            anchorRef.current = element
+          }
         }}
         onPointerDown={() => {
           if (!open) {

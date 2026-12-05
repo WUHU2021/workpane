@@ -61,7 +61,9 @@ function review(draft) {
 const fresh = (a) => review({ artifact: a ?? artifact() }).draft
 const byScope = (draft) => Object.fromEntries(draft.challenges.map((c) => [c.scope, c]))
 function approve(draft) {
-  for (const c of draft.challenges) c.reflection = 'Concrete evidence for ' + c.scope
+  for (const c of draft.challenges) {
+    c.reflection = 'Concrete evidence for ' + c.scope
+  }
   draft.final = { sourceHash: draft.sourceHash }
   return draft
 }
@@ -108,11 +110,11 @@ test('explicit visual regions cover ordinary leaves and all state without title-
 })
 
 test('label edits invalidate their region and ancestors but preserve unrelated regions and interaction', () => {
-  const before = approve(fresh()),
-    after = patched(
-      before,
-      (a) => (a.program = a.program.replace('Enter confirmed quote', 'Confirm the quote')),
-    )
+  const before = approve(fresh())
+  const after = patched(
+    before,
+    (a) => (a.program = a.program.replace('Enter confirmed quote', 'Confirm the quote')),
+  )
   assert.deepEqual(invalidated(before, after), ['layout', 'quote', 'root'])
   assert.equal(after.final, null)
   assert.ok(byScope(after).history.reflection)
@@ -121,11 +123,11 @@ test('label edits invalidate their region and ancestors but preserve unrelated r
 })
 
 test('field schema changes invalidate dependent regions and interaction even without a State declaration', () => {
-  const before = approve(fresh()),
-    after = patched(
-      before,
-      (a) => (a.stateSchema.fields[0].meaning = 'Verified quote with shipping'),
-    )
+  const before = approve(fresh())
+  const after = patched(
+    before,
+    (a) => (a.stateSchema.fields[0].meaning = 'Verified quote with shipping'),
+  )
   assert.deepEqual(invalidated(before, after), ['@interaction', 'layout', 'quote', 'root'])
   const initial = patched(before, (a) => {
     a.stateSchema.fields[0].initial = 0
@@ -257,15 +259,17 @@ test('137 named statements reduce to meaningful visual scopes without losing cov
   assert.equal(report.index.length, 137)
   assert.equal(draft.challenges.length, 6)
   assert.equal(byScope(draft).root.coveredStatements.length, 137)
-  for (let i = 0; i < 120; i++)
+  for (let i = 0; i < 120; i++) {
     assert.ok(byScope(draft)['region' + Math.floor(i / 30)].coveredStatements.includes('label' + i))
-  for (const field of a.stateSchema.fields)
+  }
+  for (const field of a.stateSchema.fields) {
     assert.ok(byScope(draft).root.coveredState.includes(field.id))
+  }
 })
 
 test('policy version changes discard previous semantic attestations while unchanged current scopes retain them', () => {
-  const current = approve(fresh()),
-    again = review(structuredClone(current)).draft
+  const current = approve(fresh())
+  const again = review(structuredClone(current)).draft
   assert.deepEqual(again.challenges, current.challenges)
   const old = structuredClone(current)
   old.policyVersion = 'workpane.experience-policy/8'
@@ -288,8 +292,8 @@ test('named visual boundaries inside branches group by AST and reserved scope na
     'details = Disclosure("Details","Point evidence",[plot])',
     'root = Col([design, details])',
   ].join('\n')
-  const { draft, report } = review({ artifact: a }),
-    scopes = byScope(draft)
+  const { draft, report } = review({ artifact: a })
+  const scopes = byScope(draft)
   assert.deepEqual(
     draft.challenges.map((c) => c.scope),
     ['design', 'statement:design', 'plot', 'details', 'root'],

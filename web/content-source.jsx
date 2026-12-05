@@ -1,5 +1,5 @@
 import { t } from './i18n.js'
-import React, { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const sourceURL = (content, params = {}) =>
   '/api/content/' +
@@ -32,14 +32,20 @@ export function SourceView({ content, api }) {
     setError('')
     try {
       const data = await api(sourceURL(content, { path: file, offset }), null, controller.signal)
-      if (controller.signal.aborted) return
+      if (controller.signal.aborted) {
+        return
+      }
       setFiles(data.files)
       setText((previous) => (offset === 0 ? data.text : previous + data.text))
       setNextOffset(data.nextOffset)
     } catch (error) {
-      if (!controller.signal.aborted) setError(error.message)
+      if (!controller.signal.aborted) {
+        setError(error.message)
+      }
     } finally {
-      if (!controller.signal.aborted) setLoading(false)
+      if (!controller.signal.aborted) {
+        setLoading(false)
+      }
     }
   }
 
@@ -148,7 +154,9 @@ export async function copyContentBody(content, api, signal) {
     }
   }
   const text = await result
-  if (signal.aborted) return null
+  if (signal.aborted) {
+    return null
+  }
   try {
     await navigator.clipboard.writeText(text)
     return null

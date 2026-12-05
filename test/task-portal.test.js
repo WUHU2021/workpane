@@ -29,7 +29,9 @@ test(
     }
     let server
     async function stop() {
-      if (!server || server.exitCode !== null || server.signalCode !== null) return
+      if (!server || server.exitCode !== null || server.signalCode !== null) {
+        return
+      }
       const exit = once(server, 'exit')
       server.kill()
       const timeout = setTimeout(() => server.kill('SIGKILL'), 1800)
@@ -47,7 +49,9 @@ test(
       await Promise.race([
         new Promise((resolve) =>
           server.stdout.on('data', (chunk) => {
-            if (chunk.toString().includes('Workpane ready')) resolve()
+            if (chunk.toString().includes('Workpane ready')) {
+              resolve()
+            }
           }),
         ),
         once(server, 'exit').then(([code]) => {
@@ -114,7 +118,9 @@ test(
           options.body.includes('Lost reply')
         ) {
           dropped = true
-          if (response.ok) throw new TypeError('Failed to fetch')
+          if (response.ok) {
+            throw new TypeError('Failed to fetch')
+          }
         }
         return response
       }
@@ -221,7 +227,9 @@ test(
           description: 'Concurrent description',
         }),
       })
-      if (!write.ok) throw Error(await write.text())
+      if (!write.ok) {
+        throw Error(await write.text())
+      }
     }, task)
     await titleSheet.getByRole('button', { name: '保存标题' }).click()
     await titleSheet.getByRole('alert').waitFor()
@@ -240,8 +248,9 @@ test(
         url.pathname !== '/api/browser/tasks' ||
         url.searchParams.get('selected') !== task ||
         !response.ok()
-      )
+      ) {
         return false
+      }
       return (await response.json()).selected?.task.workspaceId === id
     })
     await assignment.selectOption(id)
@@ -510,8 +519,12 @@ test(
       })
       window.fetch = async (input, options) => {
         const url = new URL(String(input), location.href)
-        if (url.pathname === '/api/browser/tasks' && url.searchParams.get('state') === 'completed')
+        if (
+          url.pathname === '/api/browser/tasks' &&
+          url.searchParams.get('state') === 'completed'
+        ) {
           await gate
+        }
         return original(input, options)
       }
     })
@@ -537,15 +550,16 @@ test(
         .locator('.unified-task-row')
         .filter({ has: page.getByRole('button', { name: 'Visual workflow fixture', exact: true }) })
       await row.scrollIntoViewIfNeeded()
-      const box = await row.boundingBox(),
-        x = box.x + box.width / 2,
-        y = box.y + box.height / 2
+      const box = await row.boundingBox()
+      const x = box.x + box.width / 2
+      const y = box.y + box.height / 2
       await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
-      for (let i = 1; i <= 6; i++)
+      for (let i = 1; i <= 6; i++) {
         await touch.send('Input.dispatchTouchEvent', {
           type: 'touchMove',
           touchPoints: [{ x: x + 15 * i, y }],
         })
+      }
       await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
       await row.getByRole('button', { name: '延期', exact: true }).click()
       const swipeDetail = page.getByRole('dialog', { name: '任务详情' })
@@ -553,18 +567,19 @@ test(
       await swipeDetail.waitFor()
       await swipeDetail.getByRole('button', { name: '关闭', exact: true }).click()
       await row.scrollIntoViewIfNeeded()
-      const again = await row.boundingBox(),
-        sx = again.x + again.width / 2,
-        sy = again.y + again.height / 2
+      const again = await row.boundingBox()
+      const sx = again.x + again.width / 2
+      const sy = again.y + again.height / 2
       await touch.send('Input.dispatchTouchEvent', {
         type: 'touchStart',
         touchPoints: [{ x: sx, y: sy }],
       })
-      for (let i = 1; i <= 6; i++)
+      for (let i = 1; i <= 6; i++) {
         await touch.send('Input.dispatchTouchEvent', {
           type: 'touchMove',
           touchPoints: [{ x: sx - 15 * i, y: sy }],
         })
+      }
       await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
       await row.getByRole('button', { name: '完成', exact: true }).waitFor()
       await row.getByRole('button', { name: 'Visual workflow fixture', exact: true }).click()
@@ -589,7 +604,7 @@ test(
     await page.getByRole('button', { name: '快速添加任务' }).waitFor()
     assert.equal(await page.evaluate(() => window.coreNavigationProbe), 'retained')
     await page.goto(origin + '/notifications?view=upcoming')
-    const noticeId = await page.evaluate(async () => {
+    await page.evaluate(async () => {
       const requestId = crypto.randomUUID()
       const schedule = {
         title: 'Direct read fixture',
@@ -601,7 +616,9 @@ test(
         headers: { 'X-Workpane-UI': 'tasks', 'Content-Type': 'application/json' },
         body: JSON.stringify({ requestId, taskId: null, schedule }),
       })
-      if (!r.ok) throw Error(await r.text())
+      if (!r.ok) {
+        throw Error(await r.text())
+      }
       return (await r.json()).id
     })
     await page.getByRole('button', { name: /^收件箱/ }).click()
@@ -638,18 +655,19 @@ test(
       const touch = await page.context().newCDPSession(page)
       async function swipe(row, dx) {
         await row.scrollIntoViewIfNeeded()
-        const box = await row.boundingBox(),
-          x = box.x + box.width / 2,
-          y = box.y + box.height / 2
+        const box = await row.boundingBox()
+        const x = box.x + box.width / 2
+        const y = box.y + box.height / 2
         await touch.send('Input.dispatchTouchEvent', {
           type: 'touchStart',
           touchPoints: [{ x, y }],
         })
-        for (let i = 1; i <= 6; i++)
+        for (let i = 1; i <= 6; i++) {
           await touch.send('Input.dispatchTouchEvent', {
             type: 'touchMove',
             touchPoints: [{ x: x + (dx * i) / 6, y }],
           })
+        }
         await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
       }
       const historyRow = page
@@ -662,7 +680,7 @@ test(
         await historyRow.locator('.swipe-surface').evaluate((e) => e.style.transform),
         'translateX(0px)',
       )
-      const planId = await page.evaluate(async () => {
+      await page.evaluate(async () => {
         const r = await fetch('/api/browser/reminders/save', {
           method: 'POST',
           headers: { 'X-Workpane-UI': 'tasks', 'Content-Type': 'application/json' },
@@ -741,17 +759,20 @@ test(
             headers: { 'X-Workpane-UI': 'tasks', 'Content-Type': 'application/json' },
             body: JSON.stringify({ ...payload, requestId: crypto.randomUUID() }),
           })
-          if (!response.ok) throw Error(await response.text())
+          if (!response.ok) {
+            throw Error(await response.text())
+          }
           return response.json()
         },
         { path, payload },
       )
     }
-    for (const suffix of ['3', '2', '1'])
+    for (const suffix of ['3', '2', '1']) {
       await uiWrite(page, 'tasks/create', {
         title: 'Completion position ' + suffix,
         workspaceId: id,
       })
+    }
     await page.goto(origin + '/tasks?workspace=' + id + '&view=focus')
     const third = page.getByRole('button', { name: 'Completion position 3', exact: true })
     const beforeY = (await third.boundingBox()).y
@@ -839,11 +860,12 @@ test(
       ['Summer 09', year + '-07-10T16:00', '09:00', 'PDT'],
       ['Prior local day', year + '-12-11T01:00', '17:00', 'PST'],
     ]
-    for (const [title, local] of timezoneCases)
+    for (const [title, local] of timezoneCases) {
       await uiWrite(west, 'reminders/save', {
         taskId: null,
         schedule: { title, level: 'information', when: { local, zone: 'UTC' } },
       })
+    }
     await west.goto(origin + '/notifications?workspace=personal&view=upcoming')
     await west.locator('.ux-upcoming-timeline').first().waitFor()
     for (const [title, local, clock, code] of timezoneCases) {
@@ -863,7 +885,9 @@ test(
       await details
         .getByRole('button', { name: new RegExp('提醒时间.*' + clock + ' ' + code) })
         .waitFor()
-      if (title === 'Prior local day') await capture(west, 'device-zone-detail')
+      if (title === 'Prior local day') {
+        await capture(west, 'device-zone-detail')
+      }
       if (title === 'Winter 09') {
         await details.getByRole('button', { name: /提醒时间/ }).click()
         await west.getByLabel('当地日期时间').waitFor()

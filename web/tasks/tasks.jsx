@@ -9,7 +9,6 @@ import {
   PageHeading,
   ViewTabs,
   TaskSignals,
-  Symbol,
   Property,
   EmptyState,
   dueLabel,
@@ -19,7 +18,7 @@ import {
 } from './design.jsx'
 import { DictationField } from '../dictation.jsx'
 import { IconAction, MobilePanel, Sections } from '../mobile-ui.jsx'
-import React, { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   Bell,
   CalendarDays,
@@ -49,8 +48,12 @@ import {
 } from './common.jsx'
 
 function referenceHref(ref) {
-  if (ref.kind === 'external') return ref.url
-  if (ref.kind === 'agent_request') return null
+  if (ref.kind === 'external') {
+    return ref.url
+  }
+  if (ref.kind === 'agent_request') {
+    return null
+  }
   return query('/w/' + ref.workspaceId, { content: ref.contentId, revision: ref.revisionId })
 }
 
@@ -64,7 +67,9 @@ function ReferenceFields({ refs, setRefs, workspaces, initialWorkspace }) {
   const [revisionId, setRevision] = useState('')
   const internal = ['content', 'asset'].includes(kind)
   useEffect(() => {
-    if (!internal || !workspaceId) return
+    if (!internal || !workspaceId) {
+      return
+    }
     const controller = new AbortController()
     setCandidates([])
     setSourceError('')
@@ -72,11 +77,15 @@ function ReferenceFields({ refs, setRefs, workspaces, initialWorkspace }) {
     const timer = setTimeout(async () => {
       try {
         const response = await fetch(path, { signal: controller.signal })
-        if (!response.ok) throw Error(t('tasks.couldn-t-load-the-available-options'))
+        if (!response.ok) {
+          throw Error(t('tasks.couldn-t-load-the-available-options'))
+        }
         const result = await response.json()
         setCandidates(result.content || [])
       } catch (error) {
-        if (!controller.signal.aborted) setSourceError(error.message)
+        if (!controller.signal.aborted) {
+          setSourceError(error.message)
+        }
       }
     }, 200)
     return () => {
@@ -86,7 +95,9 @@ function ReferenceFields({ refs, setRefs, workspaces, initialWorkspace }) {
   }, [internal, workspaceId, search])
   function add() {
     const link = value.trim()
-    if (!link || refs.length >= 20 || (internal && !workspaceId)) return
+    if (!link || refs.length >= 20 || (internal && !workspaceId)) {
+      return
+    }
     const reference =
       kind === 'external'
         ? { kind, url: link }
@@ -213,15 +224,16 @@ function TaskPropertyEditor({ task, field, workspaces, onSave, onClose, reload }
   const label = editLabels[field]
   const immediate = field === 'priority' || field === 'state'
   function save(next) {
-    if (JSON.stringify(next) !== JSON.stringify(task[field]))
+    if (JSON.stringify(next) !== JSON.stringify(task[field])) {
       submit.send('tasks/update', { id: task.id, expectedVersion: version, [field]: next }, onSave)
+    }
   }
   function choose(next) {
     setValue(next)
     save(next)
   }
   let control
-  if (field === 'title' || field === 'description')
+  if (field === 'title' || field === 'description') {
     control = (
       <DictationField
         multiline
@@ -233,8 +245,11 @@ function TaskPropertyEditor({ task, field, workspaces, onSave, onClose, reload }
         onValueChange={setValue}
       />
     )
-  if (field === 'due') control = <DueFields value={value} onChange={setValue} onPreset={save} />
-  if (field === 'priority' || field === 'state')
+  }
+  if (field === 'due') {
+    control = <DueFields value={value} onChange={setValue} onPreset={save} />
+  }
+  if (field === 'priority' || field === 'state') {
     control = (
       <QuickChoices
         label={label}
@@ -245,7 +260,8 @@ function TaskPropertyEditor({ task, field, workspaces, onSave, onClose, reload }
         )}
       />
     )
-  if (field === 'assignee')
+  }
+  if (field === 'assignee') {
     control = (
       <label>
         {t('tasks.assignee-optional')}
@@ -256,7 +272,8 @@ function TaskPropertyEditor({ task, field, workspaces, onSave, onClose, reload }
         />
       </label>
     )
-  if (field === 'references')
+  }
+  if (field === 'references') {
     control = (
       <ReferenceFields
         refs={value}
@@ -265,13 +282,16 @@ function TaskPropertyEditor({ task, field, workspaces, onSave, onClose, reload }
         initialWorkspace={task.workspaceId}
       />
     )
+  }
   const same = JSON.stringify(value) === JSON.stringify(task[field])
   return (
     <form
       className="task-form property-editor"
       onSubmit={(event) => {
         event.preventDefault()
-        if (!same) save(value)
+        if (!same) {
+          save(value)
+        }
       }}
     >
       {control}
@@ -760,14 +780,20 @@ export default function Tasks({
   const kept = retained.filter((item) => item.listKey === listKey)
   const keptIds = new Set(kept.map((item) => item.task.id))
   for (const task of rows) {
-    if (keptIds.has(task.id)) continue
+    if (keptIds.has(task.id)) {
+      continue
+    }
     const label = taskGroup(task)
-    if (!groups.has(label)) groups.set(label, [])
+    if (!groups.has(label)) {
+      groups.set(label, [])
+    }
     groups.get(label).push(task)
   }
   const latest = new Map(rows.map((task) => [task.id, task]))
   for (const entry of [...kept].sort((a, b) => a.index - b.index)) {
-    if (!groups.has(entry.label)) groups.set(entry.label, [])
+    if (!groups.has(entry.label)) {
+      groups.set(entry.label, [])
+    }
     const fresh = latest.get(entry.task.id)
     groups
       .get(entry.label)
@@ -1003,7 +1029,9 @@ export default function Tasks({
                 onClick={() => {
                   setFilter(draftFilter)
                   setDraftFilter(null)
-                  if (draftFilter.state && view === 'focus') setView('all')
+                  if (draftFilter.state && view === 'focus') {
+                    setView('all')
+                  }
                 }}
               >
                 {t('tasks.apply-filter')}

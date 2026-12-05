@@ -12,9 +12,9 @@ import { experienceCaptureRenderer } from '../../src/experience/capture-renderer
 
 export async function experienceServer(t, { capture = false } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'experience-http-'))
-  const pre = openStore(dir),
-    workspace = pre.createWorkspace({ title: 'HTTP synthetic fixture' }, 'loopback'),
-    foreign = pre.createWorkspace({ title: 'Foreign synthetic fixture' }, 'foreign')
+  const pre = openStore(dir)
+  const workspace = pre.createWorkspace({ title: 'HTTP synthetic fixture' }, 'loopback')
+  const foreign = pre.createWorkspace({ title: 'Foreign synthetic fixture' }, 'foreign')
   const taskStore = openTaskStore(dir, {
     workspace: (id) => pre.getWorkspace(id, 0),
     validateReference() {},
@@ -27,13 +27,16 @@ export async function experienceServer(t, { capture = false } = {}) {
   taskStore.close()
   pre.close()
   const previewSocket = join(dir, 'preview.sock')
-  let renderer, worker
+  let renderer
+  let worker
   if (capture) {
     renderer = experienceCaptureRenderer(new URL('../../dist/', import.meta.url).pathname)
     worker = httpServer(async (req, res) => {
       try {
         let body = ''
-        for await (const c of req) body += c
+        for await (const c of req) {
+          body += c
+        }
         const result = await renderer.render(JSON.parse(body))
         res.writeHead(200, { 'content-type': 'application/json' })
         res.end(JSON.stringify(result))
@@ -50,8 +53,8 @@ export async function experienceServer(t, { capture = false } = {}) {
   const origin = 'http://127.0.0.1:' + probe.address().port
   probe.close()
   await once(probe, 'close')
-  const token = randomUUID(),
-    scoped = randomUUID()
+  const token = randomUUID()
+  const scoped = randomUUID()
   const server = spawn(
     process.execPath,
     ['--disable-warning=ExperimentalWarning', 'src/server.js'],
@@ -92,14 +95,18 @@ export async function experienceServer(t, { capture = false } = {}) {
       server.kill()
       await exited
     }
-    if (worker) await new Promise((r) => worker.close(r))
+    if (worker) {
+      await new Promise((r) => worker.close(r))
+    }
     await renderer?.close()
     await rm(dir, { recursive: true, force: true })
   })
   await Promise.race([
     new Promise((resolve) =>
       server.stdout.on('data', (c) => {
-        if (c.includes('Workpane ready')) resolve()
+        if (c.includes('Workpane ready')) {
+          resolve()
+        }
       }),
     ),
     once(server, 'exit').then(() => {
@@ -123,7 +130,9 @@ export async function experienceServer(t, { capture = false } = {}) {
   }
   async function ok(path, body) {
     const response = await request(path, body)
-    if (response.status >= 300) throw Error(JSON.stringify(response))
+    if (response.status >= 300) {
+      throw Error(JSON.stringify(response))
+    }
     return response.body
   }
   const run = (operation, input) =>

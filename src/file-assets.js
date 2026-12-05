@@ -48,16 +48,25 @@ function imageDimensions(head, ext) {
     head.length >= 24 &&
     head.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')) &&
     head.toString('ascii', 12, 16) === 'IHDR'
-  )
+  ) {
     return [head.readUInt32BE(16), head.readUInt32BE(20)]
+  }
   if (['.jpg', '.jpeg'].includes(ext) && head[0] === 255 && head[1] === 216) {
     for (let i = 2; i + 8 < head.length;) {
-      if (head[i++] !== 255) break
-      while (head[i] === 255) i++
+      if (head[i++] !== 255) {
+        break
+      }
+      while (head[i] === 255) {
+        i++
+      }
       const marker = head[i++]
-      if (marker === 218 || i + 7 >= head.length) break
+      if (marker === 218 || i + 7 >= head.length) {
+        break
+      }
       const length = head.readUInt16BE(i)
-      if (length < 2) break
+      if (length < 2) {
+        break
+      }
       if ([192, 193, 194, 195, 197, 198, 199, 201, 202, 203, 205, 206, 207].includes(marker)) {
         return [head.readUInt16BE(i + 5), head.readUInt16BE(i + 3)]
       }
@@ -71,12 +80,15 @@ function imageDimensions(head, ext) {
     head.toString('ascii', 8, 12) === 'WEBP'
   ) {
     const type = head.toString('ascii', 12, 16)
-    if (type === 'VP8X' && !(head[20] & 2))
+    if (type === 'VP8X' && !(head[20] & 2)) {
       return [1 + head.readUIntLE(24, 3), 1 + head.readUIntLE(27, 3)]
-    if (type === 'VP8 ' && head.readUIntLE(23, 3) === 0x2a019d)
+    }
+    if (type === 'VP8 ' && head.readUIntLE(23, 3) === 0x2a019d) {
       return [head.readUInt16LE(26) & 0x3fff, head.readUInt16LE(28) & 0x3fff]
-    if (type === 'VP8L' && head[20] === 0x2f)
+    }
+    if (type === 'VP8L' && head[20] === 0x2f) {
       return [1 + (head.readUInt16LE(21) & 0x3fff), 1 + ((head.readUIntLE(22, 3) >>> 6) & 0x3fff)]
+    }
   }
   return null
 }
@@ -109,19 +121,22 @@ function classify(filename, head, tail) {
       return { kind: 'image', mimeType: imageTypes[ext] }
     }
   }
-  if (['.txt', '.csv'].includes(ext) && !head.includes(0))
+  if (['.txt', '.csv'].includes(ext) && !head.includes(0)) {
     return { kind: 'file', mimeType: 'application/octet-stream' }
+  }
   throw new Problem(
     415,
     'Unsupported file or invalid PDF/image signature. Supported: PDF, PNG, JPEG, non-animated WebP, TXT, CSV.',
   )
 }
 export function uploadMetadata(req) {
-  if (req.headers['content-type'] !== 'application/octet-stream')
+  if (req.headers['content-type'] !== 'application/octet-stream') {
     throw new Problem(415, 'Expected application/octet-stream')
+  }
   const encoded = req.headers['x-workpane-upload']
-  if (typeof encoded !== 'string' || encoded.length > 4096 || !/^[\w-]+$/.test(encoded))
+  if (typeof encoded !== 'string' || encoded.length > 4096 || !/^[\w-]+$/.test(encoded)) {
     throw new Problem(400, 'Missing or invalid upload metadata.')
+  }
   try {
     return assetUploadInput.parse(JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')))
   } catch {
@@ -136,10 +151,13 @@ export async function fileAssets(store, stateDir, roots, quotaBytes) {
   await mkdir(blobs, { recursive: true, mode: 0o700 })
   await mkdir(staging, { recursive: true, mode: 0o700 })
   for (const name of await readdir(staging)) {
-    if (!/^[0-9a-f-]{36}\.part$/.test(name)) continue
+    if (!/^[0-9a-f-]{36}\.part$/.test(name)) {
+      continue
+    }
     const path = join(staging, name)
-    if ((await stat(path).catch(() => null))?.mtimeMs < Date.now() - 24 * 60 * 60_000)
+    if ((await stat(path).catch(() => null))?.mtimeMs < Date.now() - 24 * 60 * 60_000) {
       await unlink(path).catch(() => {})
+    }
   }
 
   function describe(item, meta) {
@@ -154,10 +172,13 @@ export async function fileAssets(store, stateDir, roots, quotaBytes) {
   }
   function lookup(workspaceId, id, revisionId) {
     const item = store.getContent(id, revisionId)
-    if (item.workspaceId !== workspaceId)
+    if (item.workspaceId !== workspaceId) {
       throw new Problem(404, 'Asset not found in this workspace.')
+    }
     const meta = store.assetMeta(item.revisionId)
-    if (!meta) throw new Problem(404, 'Asset not found.')
+    if (!meta) {
+      throw new Problem(404, 'Asset not found.')
+    }
     return describe(item, meta)
   }
   async function ingest(raw, stream, sourceReference, beforeCommit) {
@@ -171,12 +192,14 @@ export async function fileAssets(store, stateDir, roots, quotaBytes) {
     ) {
       throw new Problem(400, 'Unsafe filename.')
     }
-    if (input.sizeBytes > maxUploadBytes || input.sizeBytes === 0)
+    if (input.sizeBytes > maxUploadBytes || input.sizeBytes === 0) {
       throw new Problem(413, 'File exceeds the 50 MiB upload limit.')
+    }
     store.getWorkspace(input.workspaceId, 0)
     const { bavail, bsize } = await statfs(staging)
-    if (bavail * bsize < maxUploadBytes + 16 * 1024 * 1024)
+    if (bavail * bsize < maxUploadBytes + 16 * 1024 * 1024) {
       throw new Problem(507, 'Insufficient local storage.')
+    }
     const temp = join(staging, randomUUID() + '.part')
     const file = await open(temp, 'wx+', 0o600)
     let sizeBytes = 0
@@ -184,18 +207,21 @@ export async function fileAssets(store, stateDir, roots, quotaBytes) {
       const hasher = createHash('sha256')
       for await (const chunk of stream) {
         sizeBytes += chunk.length
-        if (sizeBytes > maxUploadBytes)
+        if (sizeBytes > maxUploadBytes) {
           throw new Problem(413, 'File exceeds the 50 MiB upload limit.')
+        }
         hasher.update(chunk)
         for (let offset = 0; offset < chunk.length;) {
           offset += (await file.write(chunk, offset, chunk.length - offset)).bytesWritten
         }
       }
-      if (!sizeBytes || (input.sizeBytes !== undefined && sizeBytes !== input.sizeBytes))
+      if (!sizeBytes || (input.sizeBytes !== undefined && sizeBytes !== input.sizeBytes)) {
         throw new Problem(400, 'Uploaded byte count does not match.')
+      }
       const digest = hasher.digest('hex')
-      if (input.sha256 && input.sha256 !== digest)
+      if (input.sha256 && input.sha256 !== digest) {
         throw new Problem(409, 'Uploaded SHA-256 does not match.')
+      }
       const head = Buffer.alloc(Math.min(sizeBytes, 256 * 1024))
       const tail = Buffer.alloc(Math.min(sizeBytes, 4096))
       await file.read(head, 0, head.length, 0)
@@ -224,7 +250,9 @@ export async function fileAssets(store, stateDir, roots, quotaBytes) {
               closeSync(parent)
             }
           } catch (error) {
-            if (error.code !== 'EEXIST') throw error
+            if (error.code !== 'EEXIST') {
+              throw error
+            }
           }
         },
       )
@@ -251,18 +279,25 @@ export async function fileAssets(store, stateDir, roots, quotaBytes) {
         .strict()
         .parse(raw)
       const asset = lookup(workspaceId, assetId)
-      if (asset.status === 'trashed') throw new Problem(410, 'Asset is in Trash.')
-      if (offset >= asset.sizeBytes) throw new Problem(400, 'Offset is outside the asset.')
+      if (asset.status === 'trashed') {
+        throw new Problem(410, 'Asset is in Trash.')
+      }
+      if (offset >= asset.sizeBytes) {
+        throw new Problem(400, 'Offset is outside the asset.')
+      }
       const fd = await open(
         join(blobs, asset.sha256),
         constants.O_RDONLY | constants.O_NOFOLLOW,
       ).catch(() => null)
-      if (!fd) throw new Problem(503, 'Stored file is unavailable.')
+      if (!fd) {
+        throw new Problem(503, 'Stored file is unavailable.')
+      }
       try {
         const length = Math.min(limit, asset.sizeBytes - offset)
         const { buffer, bytesRead } = await fd.read(Buffer.alloc(length), 0, length, offset)
-        if (bytesRead !== length)
+        if (bytesRead !== length) {
           throw new Problem(503, 'Stored file size does not match metadata.')
+        }
         return {
           data: buffer.toString('base64'),
           offset,
@@ -286,15 +321,18 @@ export async function fileAssets(store, stateDir, roots, quotaBytes) {
     },
     upload(raw, req, sourceReference, beforeCommit) {
       const length = Number(req.headers['content-length'])
-      if (length > maxUploadBytes) throw new Problem(413, 'File exceeds the 50 MiB upload limit.')
+      if (length > maxUploadBytes) {
+        throw new Problem(413, 'File exceeds the 50 MiB upload limit.')
+      }
       return ingest(raw, req.iterator({ destroyOnReturn: false }), sourceReference, beforeCommit)
     },
     async importLocal(raw) {
-      if (!localAssetImportAvailable)
+      if (!localAssetImportAvailable) {
         throw new Problem(
           501,
           'Local asset import requires a Linux host. Upload the file in the browser instead.',
         )
+      }
       const input = assetImportInput.parse(raw)
       const mount = roots.find((root) => root.id === input.root)
       const parts = input.path.split('/')
@@ -306,20 +344,26 @@ export async function fileAssets(store, stateDir, roots, quotaBytes) {
         throw new Problem(404, 'File is outside a configured asset import root.')
       }
       const base = await realpath(mount.path).catch(() => null)
-      if (!base) throw new Problem(404, 'Asset import root is unavailable.')
+      if (!base) {
+        throw new Problem(404, 'Asset import root is unavailable.')
+      }
       const source = resolve(base, ...parts)
-      if ((await realpath(source).catch(() => null)) !== source)
+      if ((await realpath(source).catch(() => null)) !== source) {
         throw new Problem(404, 'File missing or symlink not allowed.')
+      }
       const fd = await open(
         source,
         constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW,
       ).catch(() => null)
-      if (!fd) throw new Problem(404, 'File missing or symlink not allowed.')
+      if (!fd) {
+        throw new Problem(404, 'File missing or symlink not allowed.')
+      }
       try {
         const info = await fd.stat()
         const actual = await realpath('/proc/self/fd/' + fd.fd).catch(() => null)
-        if (!info.isFile() || actual !== source || !source.startsWith(base + sep))
+        if (!info.isFile() || actual !== source || !source.startsWith(base + sep)) {
           throw new Problem(404, 'File is outside the asset import root.')
+        }
         const { workspaceId, folderId, sha256, requestId } = input
         return await ingest(
           {
@@ -338,7 +382,9 @@ export async function fileAssets(store, stateDir, roots, quotaBytes) {
       }
     },
     async send(req, res, asset, download) {
-      if (asset.status === 'trashed') throw new Problem(410, 'Asset is in Trash.')
+      if (asset.status === 'trashed') {
+        throw new Problem(410, 'Asset is in Trash.')
+      }
       const size = asset.sizeBytes
       let start = 0
       let end = size - 1
@@ -346,9 +392,14 @@ export async function fileAssets(store, stateDir, roots, quotaBytes) {
         const match = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range)
         if (match?.[1]) {
           start = Number(match[1])
-          if (match[2]) end = Math.min(end, Number(match[2]))
-        } else if (match?.[2] && Number(match[2]) > 0) start = Math.max(0, size - Number(match[2]))
-        else start = size
+          if (match[2]) {
+            end = Math.min(end, Number(match[2]))
+          }
+        } else if (match?.[2] && Number(match[2]) > 0) {
+          start = Math.max(0, size - Number(match[2]))
+        } else {
+          start = size
+        }
         if (!Number.isSafeInteger(start) || start > end) {
           res.writeHead(416, { 'Content-Range': 'bytes */' + size })
           return res.end()
@@ -356,10 +407,13 @@ export async function fileAssets(store, stateDir, roots, quotaBytes) {
       }
       const path = join(blobs, asset.sha256)
       const fd = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW).catch(() => null)
-      if (!fd) throw new Problem(503, 'Stored file is unavailable.')
+      if (!fd) {
+        throw new Problem(503, 'Stored file is unavailable.')
+      }
       try {
-        if ((await fd.stat()).size !== size)
+        if ((await fd.stat()).size !== size) {
           throw new Problem(503, 'Stored file size does not match metadata.')
+        }
         if (req.headers.range) {
           res.statusCode = 206
           res.setHeader('Content-Range', 'bytes ' + start + '-' + end + '/' + size)
@@ -378,7 +432,9 @@ export async function fileAssets(store, stateDir, roots, quotaBytes) {
             "; filename*=UTF-8''" +
             name,
         )
-        if (req.method === 'HEAD') return res.end()
+        if (req.method === 'HEAD') {
+          return res.end()
+        }
         await pipeline(fd.createReadStream({ start, end, autoClose: false }), res)
       } finally {
         await fd.close()

@@ -4,16 +4,17 @@ import { writeFileSync, mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const out = process.env.REFERENCE_CAPTURE_DIR || '/tmp/workpane-reference-captures'
 mkdirSync(out, { recursive: true })
-const renderer = experienceCaptureRenderer('dist'),
-  reports = []
+const renderer = experienceCaptureRenderer('dist')
+const reports = []
 const widths = (process.env.REFERENCE_WIDTHS || '320,390').split(',').map(Number)
 const themes = (process.env.REFERENCE_THEMES || 'light,dark').split(',')
 try {
-  for (const width of widths)
-    for (const theme of themes)
+  for (const width of widths) {
+    for (const theme of themes) {
       for (const { id, artifact, actions } of referenceFixtures) {
-        if (process.env.REFERENCE_CASE && !process.env.REFERENCE_CASE.split(',').includes(id))
+        if (process.env.REFERENCE_CASE && !process.env.REFERENCE_CASE.split(',').includes(id)) {
           continue
+        }
         const result = await renderer.render({
           document: { artifact, reference: {}, resources: [], tasks: {}, sourceHash: id },
           input: {
@@ -46,6 +47,8 @@ try {
         })
         console.log(`${id} ${width} ${theme}: ${actions.length} actions; ready, no overflow`)
       }
+    }
+  }
 } finally {
   await renderer.close()
   writeFileSync(`${out}/report.json`, JSON.stringify(reports, null, 2))

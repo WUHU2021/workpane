@@ -19,7 +19,9 @@ export function experienceHost(store, tasks, assets, Problem) {
     const resources = artifact.assets.map((value) => {
       const ref = typeof value === 'string' ? { id: value } : value
       const asset = assets.lookup(workspaceId, ref.id, ref.revisionId)
-      if (asset.status !== 'active') throw new Problem(404, 'Referenced asset is not active.')
+      if (asset.status !== 'active') {
+        throw new Problem(404, 'Referenced asset is not active.')
+      }
       return {
         id: ref.id,
         url: '/api/assets/' + workspaceId + '/' + ref.id + '/' + asset.revisionId,
@@ -35,7 +37,9 @@ export function experienceHost(store, tasks, assets, Problem) {
     ])
     const records = {}
     for (const id of taskIds) {
-      if (!tasks) throw new Problem(503, 'Tasks are unavailable.')
+      if (!tasks) {
+        throw new Problem(503, 'Tasks are unavailable.')
+      }
       records[id] = tasks.taskDetails(
         { id: owner, workspace: workspaceId, verified: true },
         id,
@@ -54,29 +58,35 @@ export function experienceHost(store, tasks, assets, Problem) {
       }
     },
     action(raw, owner) {
-      const input = actionInput.parse(raw),
-        d = document(
-          {
-            workspaceId: input.workspaceId,
-            contentId: input.contentId,
-            revisionId: input.revisionId,
-          },
-          owner,
-        )
+      const input = actionInput.parse(raw)
+      const d = document(
+        {
+          workspaceId: input.workspaceId,
+          contentId: input.contentId,
+          revisionId: input.revisionId,
+        },
+        owner,
+      )
       if (
         d.content.status !== 'active' ||
         d.content.revisionId !== d.content.currentRevision ||
         store.getWorkspace(input.workspaceId, 0).status !== 'active'
-      )
+      ) {
         throw Object.assign(new Problem(409, 'Only the current active page can perform actions.'), {
           operationCode: 'HISTORICAL_ACTION',
         })
+      }
       const action = d.artifact.actions.find((a) => a.id === input.actionId)
-      if (!action) throw new Problem(403, 'This action is not declared by the page.')
+      if (!action) {
+        throw new Problem(403, 'This action is not declared by the page.')
+      }
       if (action.type.startsWith('task.')) {
-        if (!tasks) throw new Problem(503, 'Tasks are unavailable.')
-        if (!input.expectedVersion)
+        if (!tasks) {
+          throw new Problem(503, 'Tasks are unavailable.')
+        }
+        if (!input.expectedVersion) {
           throw new Problem(400, 'Read the current task version before updating it.')
+        }
         const actor = { id: owner, workspace: input.workspaceId, verified: true, auditId: owner }
         tasks.taskDetails(actor, action.taskId)
         const changes = action.type === 'task.complete' ? { state: 'completed' } : action.changes
@@ -94,9 +104,12 @@ export function experienceHost(store, tasks, assets, Problem) {
       }
       const id = action.type === 'asset.open' ? action.assetId : action.contentId
       const content = store.getContent(id, action.revisionId)
-      if (content.workspaceId !== input.workspaceId || content.status === 'trashed')
+      if (content.workspaceId !== input.workspaceId || content.status === 'trashed') {
         throw new Problem(404, 'Action target is unavailable.')
-      if (action.type === 'asset.open') assets.lookup(input.workspaceId, id, action.revisionId)
+      }
+      if (action.type === 'asset.open') {
+        assets.lookup(input.workspaceId, id, action.revisionId)
+      }
       return {
         link:
           '/w/' +

@@ -85,8 +85,9 @@ test('capabilities and dependencies fail closed', () => {
     'root = Text(@ToAssistant("x"))',
     'root = Text(@Range(100000000))',
     'root = Col([a])\na = b\nb = a',
-  ])
+  ]) {
     assert.ok(compileProgram(source).diagnostics.length)
+  }
 })
 test('small output expensive nested mapping is rejected before evaluation', () => {
   const list = '[' + Array(100).fill('1').join(',') + ']'
@@ -113,7 +114,9 @@ test('every state event is bounded and floods reject', () => {
   const g = createRuntimeGuard(compiled, { now: () => 100 })
   assert.equal(g.event({ $rows: [1, 2] }).ok, true)
   assert.equal(g.event({ $rows: [1, 2, 3] }).ok, false)
-  for (let i = 0; i < 28; i++) g.event({})
+  for (let i = 0; i < 28; i++) {
+    g.event({})
+  }
   assert.equal(g.event({}).diagnostics[0].code, 'EVENT_RATE')
 })
 test('patch preserves stable statement identifiers', () => {
@@ -147,12 +150,13 @@ test('state writes cannot invalidate precomputed bounds', () => {
       { id: 'n', type: 'number', nullable: false, initial: 0 },
     ],
   }
-  for (const change of ['@Set($rows,@Append($rows,3))', '@Set($rows,[1,2,3])', '@Set($n,[1,2])'])
+  for (const change of ['@Set($rows,@Append($rows,3))', '@Set($rows,[1,2,3])', '@Set($n,[1,2])']) {
     assert.ok(
       compileProgram(`root = Col([b])\n$rows = [1,2]\n$n = 0\nb = Button("Change",${change})`, {
         stateSchema,
       }).diagnostics.some((d) => d.code.startsWith('STATE_WRITE')),
     )
+  }
   assert.deepEqual(
     compileProgram('root = Button("Increase",@Set($n,$n + 1))\n$n = 0', {
       stateSchema: { fields: [stateSchema.fields[1]] },
@@ -189,13 +193,15 @@ test('undeclared resource references and implicit assistant buttons are rejected
     'root = HostAction("missing","Do")',
     'root = AssetImage("missing","Photo")',
     'root = Button("Ask")',
-  ])
+  ]) {
     assert.ok(validateArtifact(artifact(program)).diagnostics.length)
+  }
 })
 test('explicit saved null, zero and false survive runtime validation', () => {
   const compiled = compileProgram('root = Text("ok")', { stateSchema: schema })
-  for (const value of [null, 0, -4])
+  for (const value of [null, 0, -4]) {
     assert.equal(createRuntimeGuard(compiled).check({ $amount: value }).ok, true)
+  }
   assert.equal(createRuntimeGuard(compiled).check({ $amount: undefined }).ok, false)
 })
 test('deep operators and malformed input produce diagnostics without overflowing validator', () => {
@@ -307,12 +313,13 @@ test('control bindings cannot change statically numeric state into strings or un
     'Input($n,"Number","text")',
     'Input($n,"Number","number")',
     'NullableField($n,"Number")',
-  ])
+  ]) {
     assert.ok(
       compileProgram('root = ' + control + '\n$n = 12', {
         stateSchema: { fields },
       }).diagnostics.some((d) => d.code.startsWith('BINDING_')),
     )
+  }
   assert.deepEqual(
     compileProgram('root = NullableField($n,"Number")\n$n = 12', {
       stateSchema: { fields: [{ ...fields[0], nullable: true }] },
@@ -339,11 +346,12 @@ test('string-only conditional visit summaries concatenate through nested branche
     ['a7', '已确认', 'Avery · 12月7日下午 · 意向，待双方核实 · 回复：已确认'],
     ['a9', '', 'Avery · 12月9日上午 · 意向，先安排接待 · 预约未确认'],
     ['b10', '待回复', 'Blake · 12月10日 · 意向，先核实时段 · 回复：待回复'],
-  ])
+  ]) {
     assert.equal(
       evaluate(expression, { getState: (name) => ({ $choice: choice, $booking: booking })[name] }),
       expected,
     )
+  }
   const aliases = compileProgram(
     'root = Text(left + right)\nleft = true ? first : second\nright = false ? second : first\nfirst = "a"\nsecond = "b"',
   )

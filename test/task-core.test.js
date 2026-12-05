@@ -333,7 +333,9 @@ test('four levels send encrypted Web Push with distinct headers through the runn
   f.advance(2000)
   try {
     const deadline = Date.now() + 5000
-    while (sent.length < 4 && Date.now() < deadline) await delay(20)
+    while (sent.length < 4 && Date.now() < deadline) {
+      await delay(20)
+    }
   } finally {
     await worker.close()
   }
@@ -391,7 +393,9 @@ test('four levels send encrypted Web Push with distinct headers through the runn
   )
   try {
     const deadline = Date.now() + 1000
-    while (sent.length < 5 && Date.now() < deadline) await delay(10)
+    while (sent.length < 5 && Date.now() < deadline) {
+      await delay(10)
+    }
     assert.equal(Number(sent[4]?.headers.TTL), 840)
     t.diagnostic('Time Sensitive sent 60 s late with TTL 840')
   } finally {
@@ -432,8 +436,8 @@ test('service worker presents reminder previews and navigates only to recognized
   const { runInNewContext } = await import('node:vm')
   const code = await readFile(new URL('../public/push-sw.js', import.meta.url), 'utf8')
   const callbacks = new Map()
-  const shown = [],
-    opened = []
+  const shown = []
+  const opened = []
   const self = {
     location: { origin: 'https://workpane.test' },
     registration: { showNotification: async (...args) => shown.push(args) },
@@ -488,13 +492,14 @@ test('service worker presents reminder previews and navigates only to recognized
 })
 
 test('Notification inbox counts, scope and pagination remain accurate beyond one page', (t) => {
-  const f = fixture(t),
-    s = f.store
-  for (let i = 0; i < 45; i++)
+  const f = fixture(t)
+  const s = f.store
+  for (let i = 0; i < 45; i++) {
     addReminder(s, f.now + 1000, {
       level: i === 0 ? 'alarm' : 'information',
       confirmAlarm: i === 0,
     })
+  }
   const future = addReminder(s, f.now + 100000)
   const cancelled = addReminder(s, f.now + 100000)
   s.writeReminder(
@@ -511,9 +516,9 @@ test('Notification inbox counts, scope and pagination remain accurate beyond one
   assert.equal(inbox.plans.length, 0)
   const second = s.listCenter(owner, { view: 'inbox', offset: 40 })
   assert.equal(second.history.length, 5)
-  const all = [...inbox.history, ...second.history],
-    info = all.find((x) => x.level === 'information'),
-    alarm = all.find((x) => x.level === 'alarm')
+  const all = [...inbox.history, ...second.history]
+  const info = all.find((x) => x.level === 'information')
+  const alarm = all.find((x) => x.level === 'alarm')
   s.receipt(owner, { id: info.id, event: 'opened' })
   s.receipt(owner, { id: alarm.id, event: 'opened' })
   assert.equal(s.listCenter(owner, { view: 'inbox' }).attentionCount, 43)

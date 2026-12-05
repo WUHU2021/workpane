@@ -2,8 +2,8 @@ import { createRequire } from 'node:module'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
-const repo = fileURLToPath(new URL('../../', import.meta.url)),
-  out = process.env.CONDITIONAL_TARGETS_OUT || '/tmp/workpane-conditional-targets'
+const repo = fileURLToPath(new URL('../../', import.meta.url))
+const out = process.env.CONDITIONAL_TARGETS_OUT || '/tmp/workpane-conditional-targets'
 mkdirSync(out, { recursive: true })
 const require = createRequire(repo + '/package.json')
 const { chromium, webkit } = require('playwright')
@@ -23,15 +23,15 @@ editB = InlineEdit("费用", $amountB, [fieldB], "USD", "候选B")
 fieldA = MoneyField($amountA, "候选A费用", "USD")
 fieldB = MoneyField($amountB, "候选B费用", "USD")
 fieldMirrorA = MoneyField($amountA, "候选A复核费用", "USD")`
-for (const browser of (process.env.CONDITIONAL_TARGETS_BROWSERS || 'chromium,webkit').split(','))
+for (const browser of (process.env.CONDITIONAL_TARGETS_BROWSERS || 'chromium,webkit').split(',')) {
   for (const variant of ['conditional', 'direct']) {
-    const row = { browser, variant, steps: [] },
-      program = base.replace(
-        'TRIPS',
-        variant === 'conditional'
-          ? 'trips = Col([$mode == "a" ? panelA : panelB])'
-          : 'trips = Col([panelA, panelB])',
-      )
+    const row = { browser, variant, steps: [] }
+    const program = base.replace(
+      'TRIPS',
+      variant === 'conditional'
+        ? 'trips = Col([$mode == "a" ? panelA : panelB])'
+        : 'trips = Col([panelA, panelB])',
+    )
     const artifact = {
       format: FORMAT,
       runtime: RUNTIME,
@@ -76,11 +76,11 @@ for (const browser of (process.env.CONDITIONAL_TARGETS_BROWSERS || 'chromium,web
             : chromium.launch())
           const nc = b.newContext.bind(b)
           b.newContext = async (options) => {
-            const c = await nc(options),
-              np = c.newPage.bind(c)
+            const c = await nc(options)
+            const np = c.newPage.bind(c)
             c.newPage = async () => {
-              const p = await np(),
-                shot = p.screenshot.bind(p)
+              const p = await np()
+              const shot = p.screenshot.bind(p)
               p.screenshot = async (options) => {
                 const snap = async (label) =>
                   row.steps.push({
@@ -103,11 +103,16 @@ for (const browser of (process.env.CONDITIONAL_TARGETS_BROWSERS || 'chromium,web
                 const open = async (name) => {
                   const summary = p.locator('summary').filter({ hasText: `候选${name}资料` })
                   if (await summary.count()) {
-                    if (!(await summary.evaluate((el) => el.parentElement.open)))
+                    if (!(await summary.evaluate((el) => el.parentElement.open))) {
                       await summary.click()
-                  } else await p.getByText(`候选${name}资料`, { exact: true }).click()
+                    }
+                  } else {
+                    await p.getByText(`候选${name}资料`, { exact: true }).click()
+                  }
                   const t = p.getByRole('button', { name: `编辑：候选${name} · 费用`, exact: true })
-                  if (await t.count()) await t.click()
+                  if (await t.count()) {
+                    await t.click()
+                  }
                   await settle()
                   assert(
                     await p
@@ -230,6 +235,7 @@ for (const browser of (process.env.CONDITIONAL_TARGETS_BROWSERS || 'chromium,web
       }),
     )
   }
+}
 
 assert(
   report.every((r) => r.passed),

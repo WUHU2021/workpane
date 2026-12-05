@@ -73,32 +73,46 @@ const reviewBoundaries = new Set([
 ])
 const reviewControls = new Set([...catalogGroups.controls, 'WorkspaceTabs', 'InlineEdit'])
 function reviewMetadata(statement, lib) {
-  const components = new Set(),
-    boundaries = new Set(),
-    resources = { assets: new Set(), actions: new Set(), sources: new Set() }
+  const components = new Set()
+  const boundaries = new Set()
+  const resources = { assets: new Set(), actions: new Set(), sources: new Set() }
   let interaction = false
   function visit(node) {
     if (node.k === 'Comp') {
-      if (lib.components[node.name]) components.add(node.name)
-      if (reviewBoundaries.has(node.name)) boundaries.add(node.name)
+      if (lib.components[node.name]) {
+        components.add(node.name)
+      }
+      if (reviewBoundaries.has(node.name)) {
+        boundaries.add(node.name)
+      }
       if (
         reviewControls.has(node.name) ||
         ['Set', 'Reset', 'Action', 'Dispatch'].includes(node.name)
-      )
+      ) {
         interaction = true
-      if (node.name === 'TaskRef') interaction = true
+      }
+      if (node.name === 'TaskRef') {
+        interaction = true
+      }
       if (
         node.name === 'ObjectPanel' &&
         node.args[5] &&
         !(node.args[5].k === 'Arr' && !node.args[5].els.length)
-      )
+      ) {
         interaction = true
+      }
       if (node.args[0]?.k === 'Str') {
-        if (node.name === 'AssetImage') resources.assets.add(node.args[0].v)
-        if (['HostAction', 'Dispatch'].includes(node.name)) resources.actions.add(node.args[0].v)
+        if (node.name === 'AssetImage') {
+          resources.assets.add(node.args[0].v)
+        }
+        if (['HostAction', 'Dispatch'].includes(node.name)) {
+          resources.actions.add(node.args[0].v)
+        }
         if (node.name === 'TaskRef') {
           resources.sources.add(node.args[0].v)
-          if (node.args[1]?.k === 'Str') resources.actions.add(node.args[1].v)
+          if (node.args[1]?.k === 'Str') {
+            resources.actions.add(node.args[1].v)
+          }
         }
       }
     }
@@ -121,7 +135,9 @@ function reviewMetadata(statement, lib) {
 // one unit; minor units stay distinct. Products/ratios cancel explicit counts.
 function dimensions(unit) {
   const out = {}
-  if (!unit) return out
+  if (!unit) {
+    return out
+  }
   const aliases = { items: 'item', units: 'unit', people: 'person', days: 'day', nights: 'night' }
   const halves = String(unit)
     .replace(/\b([A-Z]{3}) decimal\b/g, '$1')
@@ -129,7 +145,9 @@ function dimensions(unit) {
   halves.forEach((half, index) => {
     for (const part of half.split('*')) {
       const match = part.trim().match(/^(.+?)(?:\^(-?\d+))?$/)
-      if (!match) continue
+      if (!match) {
+        continue
+      }
       let key = match[1].trim().replace(/\s+/g, '_')
       key = aliases[key] || key
       out[key] = (out[key] || 0) + (index ? -1 : 1) * Number(match[2] || 1)
@@ -149,8 +167,9 @@ function canonicalUnit(unit) {
 }
 function combineUnits(left, right, divide = false) {
   const out = dimensions(left)
-  for (const [key, power] of Object.entries(dimensions(right)))
+  for (const [key, power] of Object.entries(dimensions(right))) {
     out[key] = (out[key] || 0) + (divide ? -power : power)
+  }
   return dimensionName(out)
 }
 export function compileProgram(
@@ -163,11 +182,14 @@ export function compileProgram(
     authoredProgram,
   } = {},
 ) {
-  if (authoredProgram !== undefined) program = authoredProgram
+  if (authoredProgram !== undefined) {
+    program = authoredProgram
+  }
   const diagnostics = []
   const fail = (code, msg, id) => diagnostics.push(diag(code, msg, id))
-  if (typeof program !== 'string' || bytes(program) > LIMITS.programBytes)
+  if (typeof program !== 'string' || bytes(program) > LIMITS.programBytes) {
     return { diagnostics: [diag('PROGRAM_LIMIT', 'Program exceeds byte budget')], index: [] }
+  }
   // Check depth before recursive parser; strings do not contribute delimiters.
   let depth = 0
   for (const c of program.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""')) {
@@ -175,11 +197,16 @@ export function compileProgram(
       fail('DEPTH_LIMIT', 'Expression nesting exceeds budget')
       break
     }
-    if (')]}'.includes(c)) depth--
+    if (')]}'.includes(c)) {
+      depth--
+    }
   }
-  if (diagnostics.length) return { diagnostics, index: [] }
-  if (autoClose(program).wasIncomplete)
+  if (diagnostics.length) {
+    return { diagnostics, index: [] }
+  }
+  if (autoClose(program).wasIncomplete) {
     fail('INCOMPLETE', 'Complete all statements before validation')
+  }
   let statements = []
   try {
     statements = split(tokenize(program)).map((s) => ({
@@ -197,14 +224,23 @@ export function compileProgram(
       fail('DEPTH_LIMIT', 'Expression nesting exceeds budget', current.id)
       break
     }
-    for (const child of children(current.node))
+    for (const child of children(current.node)) {
       pendingDepth.push({ node: child, depth: current.depth + 1, id: current.id })
+    }
   }
-  if (diagnostics.length) return { diagnostics, index: [], statements: [], stateSchema }
-  if (statements.length > LIMITS.statements) fail('STATEMENT_LIMIT', 'Too many named statements')
+  if (diagnostics.length) {
+    return { diagnostics, index: [], statements: [], stateSchema }
+  }
+  if (statements.length > LIMITS.statements) {
+    fail('STATEMENT_LIMIT', 'Too many named statements')
+  }
   const byId = new Map(statements.map((s) => [s.id, s]))
-  if (byId.size !== statements.length) fail('DUPLICATE_STATEMENT', 'Statement IDs must be unique')
-  if (!byId.has('root')) fail('ROOT_REQUIRED', 'Define root = Col([...])')
+  if (byId.size !== statements.length) {
+    fail('DUPLICATE_STATEMENT', 'Statement IDs must be unique')
+  }
+  if (!byId.has('root')) {
+    fail('ROOT_REQUIRED', 'Define root = Col([...])')
+  }
   const fields = new Map([...stateSchema.fields, ...derivedFields].map((f) => ['$' + f.id, f]))
   const readonly = new Set(derivedFields.map((f) => '$' + f.id))
   const schemaNullable = (f) =>
@@ -239,8 +275,12 @@ export function compileProgram(
   const safeNames = new Set(Object.keys(safeFunctions))
   let visits = 0
   function analyze(n, stack = [], locals = new Map(), id) {
-    if (++visits > LIMITS.work) return { work: Infinity, nodes: Infinity, bound: 1, nullable: true }
-    if (!n) return { work: 1, nodes: 0, bound: 1, nullable: true, unit: null }
+    if (++visits > LIMITS.work) {
+      return { work: Infinity, nodes: Infinity, bound: 1, nullable: true }
+    }
+    if (!n) {
+      return { work: 1, nodes: 0, bound: 1, nullable: true, unit: null }
+    }
     if (stack.length > LIMITS.depth) {
       fail('DEPENDENCY_DEPTH', 'Dependency nesting exceeds budget', id)
       return { work: Infinity, nodes: Infinity, bound: 1 }
@@ -263,19 +303,22 @@ export function compileProgram(
     }
     if (n.k === 'StateRef') {
       const f = fields.get(n.n)
-      if (!f && n.n !== '$value') fail('UNDECLARED_STATE', `Declare ${n.n} in stateSchema`, id)
+      if (!f && n.n !== '$value') {
+        fail('UNDECLARED_STATE', `Declare ${n.n} in stateSchema`, id)
+      }
       return f ? info(f) : { work: 1, nodes: 0, bound: 1, nullable: true }
     }
     if (
       n.k === 'Comp' &&
       ['Button', 'IconButton', 'Pressable'].includes(n.name) &&
       (!n.args[1] || n.args[1].k === 'Null')
-    )
+    ) {
       fail(
         'ACTION_REQUIRED',
         'Buttons require an explicit allowed action; assistant fallback is unavailable',
         id,
       )
+    }
     const boundControls = [
       'RecordField',
       'Playback',
@@ -292,23 +335,27 @@ export function compileProgram(
       'RadioGroup',
     ]
     if (n.k === 'Comp' && boundControls.includes(n.name)) {
-      if (n.args[0]?.k !== 'StateRef')
+      if (n.args[0]?.k !== 'StateRef') {
         fail(
           'DIRECT_BINDING_REQUIRED',
           'Persistent controls require direct declared $state bindings',
           id,
         )
-      else {
-        if (readonly.has(n.args[0].n))
+      } else {
+        if (readonly.has(n.args[0].n)) {
           fail('DERIVED_READ_ONLY', 'Calculation results cannot bind writable controls', id)
+        }
         const field = fields.get(n.args[0].n)
         if (field) {
-          if (n.name === 'RecordField' && field.items?.type !== 'object')
+          if (n.name === 'RecordField' && field.items?.type !== 'object') {
             fail('BINDING_TYPE', 'RecordField requires object records', id)
-          if (n.name === 'Playback' && field.nullable)
+          }
+          if (n.name === 'Playback' && field.nullable) {
             fail('BINDING_NULLABILITY', 'Playback requires a nonnullable number', id)
-          if (n.name === 'Playback' && field.scope !== 'view')
+          }
+          if (n.name === 'Playback' && field.scope !== 'view') {
             fail('BINDING_SCOPE', 'Playback requires view scope', id)
+          }
           const numeric =
             ['Playback', 'NullableField', 'MoneyField', 'Slider'].includes(n.name) ||
             (n.name === 'Input' && n.args[2]?.v === 'number')
@@ -319,40 +366,49 @@ export function compileProgram(
               : numeric
                 ? ['number']
                 : ['string', 'enum']
-          if (!expected.includes(field.type))
+          if (!expected.includes(field.type)) {
             fail('BINDING_TYPE', `${n.name} cannot write to ${field.type} state`, id)
-          if (n.name === 'NullableField' || (n.name === 'Input' && numeric))
-            if (!field.nullable)
+          }
+          if (n.name === 'NullableField' || (n.name === 'Input' && numeric)) {
+            if (!field.nullable) {
               fail(
                 'BINDING_NULLABILITY',
                 'A clearable numeric field must declare nullable:true',
                 id,
               )
+            }
+          }
         }
       }
     }
-    if (n.k === 'Member' && ['__proto__', 'constructor', 'prototype'].includes(n.field))
+    if (n.k === 'Member' && ['__proto__', 'constructor', 'prototype'].includes(n.field)) {
       fail('UNSAFE_PROPERTY', 'Unsafe property access', id)
+    }
     if (
       n.k === 'Index' &&
       n.index.k === 'Str' &&
       ['__proto__', 'constructor', 'prototype'].includes(n.index.v)
-    )
+    ) {
       fail('UNSAFE_PROPERTY', 'Unsafe property access', id)
-    if (n.k === 'RuntimeRef' || n.k === 'Ph')
+    }
+    if (n.k === 'RuntimeRef' || n.k === 'Ph') {
       fail('UNSUPPORTED_REFERENCE', 'Runtime queries and unresolved references are unavailable', id)
+    }
     if (
       n.k === 'Comp' &&
       !lib.components[n.name] &&
       !lib.functions[n.name] &&
       !lib.actions[n.name] &&
       !allowedBuiltins.has(n.name)
-    )
+    ) {
       fail('CAPABILITY_DENIED', `Unavailable function/component ${n.name}`, id)
+    }
     if (n.k === 'Comp' && n.name === 'Each') {
-      const list = analyze(n.args[0], stack, locals, id),
-        scope = new Map(locals)
-      if (n.args[1]?.k === 'Str') scope.set(n.args[1].v, list.schema?.items)
+      const list = analyze(n.args[0], stack, locals, id)
+      const scope = new Map(locals)
+      if (n.args[1]?.k === 'Str') {
+        scope.set(n.args[1].v, list.schema?.items)
+      }
       const body = analyze(n.args[2], stack, scope, id)
       const itemSchema =
         body.schema ??
@@ -365,8 +421,9 @@ export function compileProgram(
         JSON.stringify(n.args[2]).match(
           /"name":"(?:Input|MoneyField|NullableField|KeyedRows|RecordField|Playback|Select|TextArea|Checkbox)"/,
         )
-      )
+      ) {
         fail('UNKEYED_EDIT', 'Use KeyedRows for editable repeated records', id)
+      }
       return {
         schema: itemSchema
           ? { type: 'array', nullable: false, maxItems: list.bound, items: itemSchema }
@@ -384,16 +441,16 @@ export function compileProgram(
     let selected
     if (n.k === 'Member') {
       const base = cs[0]?.schema
-      if (base?.type === 'object' && base.properties?.[n.field])
+      if (base?.type === 'object' && base.properties?.[n.field]) {
         selected = {
           ...base.properties[n.field],
           nullable: Boolean(base.nullable || base.properties[n.field].nullable),
         }
-      else if (
+      } else if (
         base?.type === 'array' &&
         base.items?.type === 'object' &&
         base.items.properties?.[n.field]
-      )
+      ) {
         selected = {
           type: 'array',
           nullable: base.nullable,
@@ -403,17 +460,21 @@ export function compileProgram(
             nullable: Boolean(base.items.nullable || base.items.properties[n.field].nullable),
           },
         }
+      }
     }
-    if (n.k === 'Index' && cs[0]?.schema?.type === 'array')
+    if (n.k === 'Index' && cs[0]?.schema?.type === 'array') {
       selected = { ...cs[0].schema.items, nullable: true }
-    if (n.k === 'Comp' && ['First', 'Last', 'Find'].includes(n.name) && cs[0]?.schema?.items)
+    }
+    if (n.k === 'Comp' && ['First', 'Last', 'Find'].includes(n.name) && cs[0]?.schema?.items) {
       selected = { ...cs[0].schema.items, nullable: true }
-    if (selected)
+    }
+    if (selected) {
       return {
         ...info(selected),
         work: 1 + cs.reduce((a, c) => a + c.work, 0),
         nodes: cs.reduce((a, c) => a + c.nodes, 0),
       }
+    }
 
     const nullable = ['Null', 'Member', 'Index'].includes(n.k) || cs.some((c) => c.nullable)
     let units = [
@@ -426,36 +487,42 @@ export function compileProgram(
     ]
     if (n.k === 'BinOp' && ['+', '-', '*', '/', '%'].includes(n.op)) {
       const stringJoin = n.op === '+' && cs.some((c) => c.string)
-      if (!stringJoin && (nullable || units.length || cs.some((c) => !c.numeric)))
+      if (!stringJoin && (nullable || units.length || cs.some((c) => !c.numeric))) {
         fail(
           'UNSAFE_ARITHMETIC',
           'Nullable/unit-bearing values require safe registered arithmetic',
           id,
         )
-      if (['/', '%'].includes(n.op) && !(n.right.k === 'Num' && n.right.v !== 0))
+      }
+      if (['/', '%'].includes(n.op) && !(n.right.k === 'Num' && n.right.v !== 0)) {
         fail('UNSAFE_DIVISION', 'Use SafeDivide for nonconstant denominators', id)
+      }
     }
-    if (n.k === 'UnaryOp' && n.op !== '!' && (nullable || !cs[0]?.numeric))
+    if (n.k === 'UnaryOp' && n.op !== '!' && (nullable || !cs[0]?.numeric)) {
       fail('UNSAFE_ARITHMETIC', 'Nullable unary arithmetic is forbidden', id)
+    }
     if (
       n.k === 'Comp' &&
       ['Sum', 'Avg', 'Min', 'Max', 'Round', 'Abs', 'Floor', 'Ceil'].includes(n.name) &&
       nullable
-    )
+    ) {
       fail('UNSAFE_COERCION', 'Nullable values require safe registered functions', id)
+    }
     if (
       n.k === 'Comp' &&
       safeNames.has(n.name) &&
       !['SafeMultiply', 'SafeDivide'].includes(n.name) &&
       units.length > 1
-    )
+    ) {
       fail('UNIT_MISMATCH', 'Cannot combine different declared units/currencies', id)
+    }
     if (n.k === 'Comp' && ['SafeMultiply', 'SafeDivide'].includes(n.name)) {
       const operandUnits = cs.map((c) => [
         ...new Set((c.units || [c.unit]).filter(Boolean).map(canonicalUnit)),
       ])
-      if (operandUnits.some((values) => values.length > 1))
+      if (operandUnits.some((values) => values.length > 1)) {
         fail('UNIT_MISMATCH', 'Each product/ratio operand must have one declared unit', id)
+      }
       const product = combineUnits(
         operandUnits[0]?.[0],
         operandUnits[1]?.[0],
@@ -463,7 +530,7 @@ export function compileProgram(
       )
       units = product ? [product] : []
     }
-    let bound =
+    const bound =
       n.k === 'BinOp' && ['&&', '||'].includes(n.op)
         ? Math.max(...cs.map((c) => c.bound))
         : n.k === 'Comp' && ['First', 'Last', 'Find'].includes(n.name)
@@ -491,34 +558,40 @@ export function compileProgram(
                     : n.k === 'Comp' && n.name === 'Concat'
                       ? (cs[0]?.bound || 0) + (cs[1]?.bound || 0)
                       : 1
-    if (bound > LIMITS.collection) fail('COLLECTION_LIMIT', 'Collection exceeds row limit', id)
+    if (bound > LIMITS.collection) {
+      fail('COLLECTION_LIMIT', 'Collection exceeds row limit', id)
+    }
     if (n.k === 'Comp' && n.name === 'Set') {
-      const target = n.args[0],
-        next = n.args[1],
-        f = fields.get(target?.k === 'StateRef' ? target.n : target?.v)
+      const target = n.args[0]
+      const next = n.args[1]
+      const f = fields.get(target?.k === 'StateRef' ? target.n : target?.v)
       const literal = (node) =>
         node &&
         (['Num', 'Str', 'Bool', 'Null'].includes(node.k) ||
           (['Arr', 'Obj'].includes(node.k) && children(node).every(literal)))
-      if (readonly.has(target?.k === 'StateRef' ? target.n : target?.v))
+      if (readonly.has(target?.k === 'StateRef' ? target.n : target?.v)) {
         fail('DERIVED_READ_ONLY', 'Calculation results cannot be assigned', id)
-      if (!f) fail('UNDECLARED_STATE', 'Set target must be a declared state field', id)
-      else if (literal(next)) {
+      }
+      if (!f) {
+        fail('UNDECLARED_STATE', 'Set target must be a declared state field', id)
+      } else if (literal(next)) {
         const value = evaluate(next, { getState: () => undefined, resolveRef: () => undefined })
-        if (validateStateValue(f, value).length)
+        if (validateStateValue(f, value).length) {
           fail('STATE_WRITE_TYPE', 'Set literal does not match its declared field type/bounds', id)
+        }
       } else if (next?.k === 'StateRef') {
         const other = fields.get(next.n)
         if (
           !other ||
           JSON.stringify({ ...f, id: null, scope: null, initial: null, meaning: null }) !==
             JSON.stringify({ ...other, id: null, scope: null, initial: null, meaning: null })
-        )
+        ) {
           fail(
             'STATE_WRITE_TYPE',
             'Direct state assignment must have identical type and bounds',
             id,
           )
+        }
       } else if (
         f.type === 'number' &&
         next?.k === 'BinOp' &&
@@ -531,21 +604,24 @@ export function compileProgram(
         ((next?.k === 'UnaryOp' && next.op === '!') ||
           (next?.k === 'BinOp' && ['==', '!=', '<', '>', '<=', '>='].includes(next.op)))
       ) {
-      } else
+      } else {
         fail(
           'STATE_WRITE_LIMIT',
           'Computed collection/object/string writes require a guarded host control',
           id,
         )
+      }
     }
     if (
       n.k === 'Comp' &&
       n.name === 'Reset' &&
       n.args.some((a) => readonly.has(a?.n) || readonly.has(a?.v))
-    )
+    ) {
       fail('DERIVED_READ_ONLY', 'Calculation results cannot be reset', id)
-    if (n.k === 'Assign')
+    }
+    if (n.k === 'Assign') {
       fail('ASSIGNMENT_UNSUPPORTED', 'Use a direct state binding or bounded @Set', id)
+    }
     const functionWork =
       n.k === 'Comp' && !lib.components[n.name]
         ? Math.max(1, ...cs.map((c) => c.bound || 1)) * 10
@@ -602,16 +678,19 @@ export function compileProgram(
       units,
     }
   }
-  let work = 0,
-    nodes = 0
+  let work = 0
+  let nodes = 0
   for (const s of statements) {
-    if (s.id.startsWith('$derived_'))
+    if (s.id.startsWith('$derived_')) {
       fail('DERIVED_READ_ONLY', 'Derived declarations are host-owned', s.id)
-    if (s.id.startsWith('$') && !fields.has(s.id))
+    }
+    if (s.id.startsWith('$') && !fields.has(s.id)) {
       fail('UNDECLARED_STATE', `Declare ${s.id} in stateSchema`, s.id)
+    }
     const visit = (n) => {
-      if (n.k === 'Ref' || n.k === 'StateRef')
+      if (n.k === 'Ref' || n.k === 'StateRef') {
         index.find((i) => i.id === s.id).dependencies.push(n.n)
+      }
       children(n).forEach(visit)
     }
     visit(s.ast)
@@ -619,12 +698,14 @@ export function compileProgram(
     work += a.work
     nodes += a.nodes
   }
-  if (work > LIMITS.work)
+  if (work > LIMITS.work) {
     fail('WORK_LIMIT', `Conservative evaluation work ${work} exceeds ${LIMITS.work}`)
-  if (nodes > LIMITS.nodes)
+  }
+  if (nodes > LIMITS.nodes) {
     fail('NODE_LIMIT', `Expanded node bound ${nodes} exceeds ${LIMITS.nodes}`)
+  }
   result.cost = { work, nodes }
-  if (!diagnostics.length)
+  if (!diagnostics.length) {
     try {
       result.parsed = createParser(lib.toJSONSchema()).parse(
         program +
@@ -632,27 +713,38 @@ export function compileProgram(
             .map((f) => '\n$' + f.id + ' = ' + JSON.stringify(derivedValues[f.id] ?? null))
             .join(''),
       )
-      for (const e of result.parsed.meta.errors)
+      for (const e of result.parsed.meta.errors) {
         diagnostics.push({
           ...diag('COMPONENT_SCHEMA', e.message, e.componentId),
           ...e,
           code: 'COMPONENT_SCHEMA',
         })
+      }
       for (const [name, value] of Object.entries(result.parsed.stateDeclarations)) {
         const field = fields.get(name)
-        if (field && !readonly.has(name) && JSON.stringify(value) !== JSON.stringify(field.initial))
+        if (
+          field &&
+          !readonly.has(name) &&
+          JSON.stringify(value) !== JSON.stringify(field.initial)
+        ) {
           fail('STATE_INITIAL_MISMATCH', `Declaration ${name} must equal stateSchema initial`, name)
+        }
       }
-      if (result.parsed.meta.incomplete) fail('INCOMPLETE', 'Program is incomplete')
-      if (!result.parsed.root) fail('ROOT_REQUIRED', 'Program must produce a root component')
+      if (result.parsed.meta.incomplete) {
+        fail('INCOMPLETE', 'Program is incomplete')
+      }
+      if (!result.parsed.root) {
+        fail('ROOT_REQUIRED', 'Program must produce a root component')
+      }
     } catch (e) {
       fail('PARSE_ERROR', e.message)
     }
+  }
   return result
 }
 export function validateArtifact(artifact, { derivedValues, calculationDiagnostics = [] } = {}) {
   const parsed = artifactSchema.safeParse(artifact)
-  if (!parsed.success)
+  if (!parsed.success) {
     return {
       value: null,
       diagnostics: parsed.error.issues.map((e) => ({
@@ -660,14 +752,17 @@ export function validateArtifact(artifact, { derivedValues, calculationDiagnosti
         relatedIssues: e.errors,
       })),
     }
+  }
   const stateErrors = validateStateSchema(parsed.data.stateSchema)
-  for (const field of parsed.data.stateSchema.fields)
-    if (field.id.startsWith('derived_'))
+  for (const field of parsed.data.stateSchema.fields) {
+    if (field.id.startsWith('derived_')) {
       stateErrors.push(diag('DERIVED_READ_ONLY', 'Derived state names are reserved'))
+    }
+  }
   const ids = new Set(parsed.data.stateSchema.fields.map((f) => f.id))
-  for (const calc of parsed.data.calculations)
-    for (const input of calc.inputs)
-      if (!ids.has(input))
+  for (const calc of parsed.data.calculations) {
+    for (const input of calc.inputs) {
+      if (!ids.has(input)) {
         stateErrors.push(
           diag('CALCULATION_INPUT', 'Unknown calculation input ' + input, calc.id, [
             'calculations',
@@ -675,12 +770,18 @@ export function validateArtifact(artifact, { derivedValues, calculationDiagnosti
             'inputs',
           ]),
         )
-  if (stateErrors.length) return { value: null, diagnostics: stateErrors }
+      }
+    }
+  }
+  if (stateErrors.length) {
+    return { value: null, diagnostics: stateErrors }
+  }
   const derivedFields = calculationDerivedFields(parsed.data)
-  if (derivedFields.length && derivedValues === undefined && !calculationDiagnostics.length)
+  if (derivedFields.length && derivedValues === undefined && !calculationDiagnostics.length) {
     calculationDiagnostics = [
       diag('CALCULATION_REQUIRED', 'Validate calculations in the isolated worker'),
     ]
+  }
   const compiled = compileProgram(parsed.data.program, {
     stateSchema: parsed.data.stateSchema,
     derivedFields,
@@ -700,18 +801,19 @@ export function validateArtifact(artifact, { derivedValues, calculationDiagnosti
   compiled.diagnostics.push(...validateRuntimeState(compiled, initialState).diagnostics)
   for (const key of ['sources', 'assets', 'actions']) {
     const ids = parsed.data[key].map((item) => (typeof item === 'string' ? item : item.id))
-    if (new Set(ids).size !== ids.length)
+    if (new Set(ids).size !== ids.length) {
       compiled.diagnostics.push(
         diag('DUPLICATE_RESOURCE', `${key} IDs must be unique`, undefined, [key]),
       )
+    }
   }
-  const assetIds = new Set(parsed.data.assets.map((a) => (typeof a === 'string' ? a : a.id))),
-    actionIds = new Set(parsed.data.actions.map((a) => a.id))
+  const assetIds = new Set(parsed.data.assets.map((a) => (typeof a === 'string' ? a : a.id)))
+  const actionIds = new Set(parsed.data.actions.map((a) => a.id))
   for (const stmt of compiled.statements || []) {
     const inspect = (n) => {
       if (n.k === 'Comp' && ['AssetImage', 'HostAction', 'Dispatch'].includes(n.name)) {
         const ids = n.name === 'AssetImage' ? assetIds : actionIds
-        if (n.args[0]?.k !== 'Str' || !ids.has(n.args[0].v))
+        if (n.args[0]?.k !== 'Str' || !ids.has(n.args[0].v)) {
           compiled.diagnostics.push(
             diag(
               'UNDECLARED_RESOURCE',
@@ -719,6 +821,7 @@ export function validateArtifact(artifact, { derivedValues, calculationDiagnosti
               stmt.id,
             ),
           )
+        }
       }
       children(n).forEach(inspect)
     }
@@ -731,7 +834,7 @@ export function validateArtifact(artifact, { derivedValues, calculationDiagnosti
           n.args[0]?.k === 'Str'
             ? parsed.data.sources.find((s) => s.id === n.args[0].v && s.type === 'task')
             : null
-        if (!source)
+        if (!source) {
           compiled.diagnostics.push(
             diag(
               'TASK_SOURCE_REQUIRED',
@@ -739,6 +842,7 @@ export function validateArtifact(artifact, { derivedValues, calculationDiagnosti
               stmt.id,
             ),
           )
+        }
         if (n.args[1]) {
           const action =
             n.args[1].k === 'Str' ? parsed.data.actions.find((a) => a.id === n.args[1].v) : null
@@ -747,7 +851,7 @@ export function validateArtifact(artifact, { derivedValues, calculationDiagnosti
             !action ||
             action.type !== 'task.complete' ||
             action.taskId !== source.taskId
-          )
+          ) {
             compiled.diagnostics.push(
               diag(
                 'TASK_ACTION_MISMATCH',
@@ -755,6 +859,7 @@ export function validateArtifact(artifact, { derivedValues, calculationDiagnosti
                 stmt.id,
               ),
             )
+          }
         }
       }
       children(n).forEach(inspect)
@@ -777,14 +882,22 @@ export function validateArtifact(artifact, { derivedValues, calculationDiagnosti
 }
 export function validateRuntimeState(compiled, state) {
   const diagnostics = []
-  if (bytes(state) > LIMITS.stateBytes)
+  if (bytes(state) > LIMITS.stateBytes) {
     diagnostics.push(diag('STATE_LIMIT', 'State exceeds byte budget'))
+  }
   const walk = (v, d = 0) => {
-    if (d > LIMITS.depth) throw Error('State nesting exceeds limit')
-    if (Array.isArray(v) && v.length > LIMITS.collection) throw Error('Collection exceeds limit')
-    if (v === undefined || (typeof v === 'number' && !Number.isFinite(v)))
+    if (d > LIMITS.depth) {
+      throw Error('State nesting exceeds limit')
+    }
+    if (Array.isArray(v) && v.length > LIMITS.collection) {
+      throw Error('Collection exceeds limit')
+    }
+    if (v === undefined || (typeof v === 'number' && !Number.isFinite(v))) {
       throw Error('State must contain finite JSON values, including explicit null')
-    if (v && typeof v === 'object') Object.values(v).forEach((x) => walk(x, d + 1))
+    }
+    if (v && typeof v === 'object') {
+      Object.values(v).forEach((x) => walk(x, d + 1))
+    }
   }
   try {
     walk(state)
@@ -795,8 +908,9 @@ export function validateRuntimeState(compiled, state) {
           ? state[f.id]
           : f.initial
       diagnostics.push(...validateStateValue(f, value, ['state', f.id]))
-      if (Array.isArray(value) && value.length > (f.maxItems || LIMITS.collection))
+      if (Array.isArray(value) && value.length > (f.maxItems || LIMITS.collection)) {
         throw Error(`Field ${f.id} exceeds declared maxItems`)
+      }
     }
   } catch (e) {
     diagnostics.push(diag('STATE_LIMIT', e.message))
@@ -810,8 +924,9 @@ export function createRuntimeGuard(compiled, { now = () => Date.now() } = {}) {
     event(state) {
       const t = now()
       times = times.filter((x) => t - x < 1000)
-      if (times.length >= LIMITS.eventsPerSecond)
+      if (times.length >= LIMITS.eventsPerSecond) {
         return { ok: false, diagnostics: [diag('EVENT_RATE', 'Too many events; retry shortly')] }
+      }
       times.push(t)
       return validateRuntimeState(compiled, state)
     },
@@ -826,8 +941,9 @@ export function mergeStatementEdits(program, edits) {
       continue
     }
     const parsed = split(tokenize(edit.source))
-    if (parsed.length !== 1 || parsed[0].id !== edit.statementId)
+    if (parsed.length !== 1 || parsed[0].id !== edit.statementId) {
       throw Error(`Edit must contain exactly statement ${edit.statementId}`)
+    }
     map.set(edit.statementId, edit.source.trim())
   }
   return mergeStatements([...map.values()].join('\n'), '')

@@ -13,10 +13,10 @@ export function useExperienceContext({ api, reference, isolated, tasks, artifact
   ])
   const latest = useRef()
   latest.current = { api, reference, isolated, tasks, key }
-  const sequence = useRef(0),
-    flight = useRef(null),
-    lastRead = useRef(0),
-    trailing = useRef(null)
+  const sequence = useRef(0)
+  const flight = useRef(null)
+  const lastRead = useRef(0)
+  const trailing = useRef(null)
   const [snapshot, setSnapshot] = useState(() => ({
     key,
     resources: [],
@@ -26,15 +26,20 @@ export function useExperienceContext({ api, reference, isolated, tasks, artifact
   }))
   const refresh = useCallback(async (force = false) => {
     const request = latest.current
-    if (request.isolated) return { tasks: request.tasks, resources: [] }
-    if (!force && flight.current) return flight.current
+    if (request.isolated) {
+      return { tasks: request.tasks, resources: [] }
+    }
+    if (!force && flight.current) {
+      return flight.current
+    }
     const delay = 3000 - (Date.now() - lastRead.current)
     if (!force && delay > 0) {
-      if (!trailing.current)
+      if (!trailing.current) {
         trailing.current = setTimeout(() => {
           trailing.current = null
           void refresh()
         }, delay)
+      }
       return null
     }
     clearTimeout(trailing.current)
@@ -45,20 +50,24 @@ export function useExperienceContext({ api, reference, isolated, tasks, artifact
     const pending = (async () => {
       try {
         const result = await request.api('/api/experience/context', request.reference)
-        if (sequence.current === generation && latest.current.key === request.key)
+        if (sequence.current === generation && latest.current.key === request.key) {
           setSnapshot({ ...result, key: request.key, status: 'ready', error: '' })
+        }
         return result
       } catch (error) {
-        if (sequence.current === generation && latest.current.key === request.key)
+        if (sequence.current === generation && latest.current.key === request.key) {
           setSnapshot((previous) => ({
             ...previous,
             key: request.key,
             status: 'error',
             error: error.message || t('experience-components.job-reading-failed'),
           }))
+        }
         return null
       } finally {
-        if (sequence.current === generation) flight.current = null
+        if (sequence.current === generation) {
+          flight.current = null
+        }
       }
     })()
     flight.current = pending
@@ -67,7 +76,9 @@ export function useExperienceContext({ api, reference, isolated, tasks, artifact
   const acceptTask = useCallback(
     (task) => {
       // Discard an older context response that began before this successful action.
-      if (latest.current.key !== key) return
+      if (latest.current.key !== key) {
+        return
+      }
       sequence.current++
       flight.current = null
       setSnapshot((previous) => ({
@@ -83,8 +94,9 @@ export function useExperienceContext({ api, reference, isolated, tasks, artifact
     sequence.current++
     flight.current = null
     lastRead.current = 0
-    if (isolated) setSnapshot({ key, resources: [], tasks, status: 'ready', error: '' })
-    else {
+    if (isolated) {
+      setSnapshot({ key, resources: [], tasks, status: 'ready', error: '' })
+    } else {
       setSnapshot({ key, resources: [], tasks: {}, status: 'loading', error: '' })
       void refresh(true)
     }
@@ -96,9 +108,13 @@ export function useExperienceContext({ api, reference, isolated, tasks, artifact
     }
   }, [key, isolated, isolated ? tasks : null, refresh])
   useEffect(() => {
-    if (isolated) return
+    if (isolated) {
+      return
+    }
     const resume = () => {
-      if (document.visibilityState === 'visible') void refresh()
+      if (document.visibilityState === 'visible') {
+        void refresh()
+      }
     }
     window.addEventListener('focus', resume)
     document.addEventListener('visibilitychange', resume)

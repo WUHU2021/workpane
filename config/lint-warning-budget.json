@@ -1,0 +1,526 @@
+{
+  "docs/examples/experience-fixtures.js": {
+    "max-params": 2
+  },
+  "docs/examples/experience-reference-fixtures.js": {
+    "complexity": 3,
+    "max-depth": 1,
+    "max-lines": 1,
+    "max-lines-per-function": 6,
+    "max-params": 1,
+    "no-nested-ternary": 9,
+    "no-shadow": 4
+  },
+  "public/push-sw.js": {
+    "complexity": 1
+  },
+  "scripts/smoke-compose.mjs": {
+    "max-lines": 1
+  },
+  "scripts/start-local-browser.mjs": {
+    "complexity": 1,
+    "max-depth": 1,
+    "max-lines-per-function": 1
+  },
+  "scripts/third-party-notices.mjs": {
+    "max-depth": 2
+  },
+  "src/agent-workspace.js": {
+    "complexity": 1,
+    "max-lines": 1,
+    "max-lines-per-function": 2,
+    "no-shadow": 2
+  },
+  "src/annotations.js": {
+    "max-lines-per-function": 1
+  },
+  "src/collaboration.js": {
+    "complexity": 2,
+    "max-lines": 1,
+    "max-lines-per-function": 4,
+    "no-shadow": 6
+  },
+  "src/config.js": {
+    "complexity": 1,
+    "max-lines-per-function": 1
+  },
+  "src/dictation.js": {
+    "complexity": 1,
+    "max-lines-per-function": 2
+  },
+  "src/experience/author-patterns.js": {
+    "max-lines-per-function": 1,
+    "max-params": 1
+  },
+  "src/experience/author.js": {
+    "max-lines-per-function": 1,
+    "max-params": 1
+  },
+  "src/experience/calculation-core.js": {
+    "complexity": 3,
+    "max-lines": 1,
+    "max-lines-per-function": 4,
+    "no-nested-ternary": 5
+  },
+  "src/experience/calculation-input.js": {
+    "complexity": 1,
+    "no-shadow": 1
+  },
+  "src/experience/capture-renderer.js": {
+    "complexity": 2,
+    "max-depth": 10,
+    "max-lines": 1,
+    "max-lines-per-function": 4,
+    "max-params": 1,
+    "no-shadow": 1
+  },
+  "src/experience/capture.js": {
+    "max-lines-per-function": 2,
+    "max-params": 1
+  },
+  "src/experience/catalog.js": {
+    "max-lines": 1,
+    "max-lines-per-function": 1,
+    "no-nested-ternary": 3,
+    "no-shadow": 1
+  },
+  "src/experience/engine-worker.js": {
+    "complexity": 1,
+    "max-depth": 2,
+    "max-lines-per-function": 4
+  },
+  "src/experience/engine.js": {
+    "complexity": 5,
+    "max-depth": 8,
+    "max-lines": 1,
+    "max-lines-per-function": 5,
+    "no-nested-ternary": 16,
+    "no-shadow": 2
+  },
+  "src/experience/host.js": {
+    "complexity": 1,
+    "max-lines-per-function": 2
+  },
+  "src/experience/policy.js": {
+    "complexity": 2,
+    "max-lines-per-function": 1,
+    "max-params": 1
+  },
+  "src/experience/preview-worker.js": {
+    "max-depth": 1
+  },
+  "src/experience/state-schema.js": {
+    "complexity": 2,
+    "max-lines-per-function": 2,
+    "no-nested-ternary": 4
+  },
+  "src/experience/state.js": {
+    "complexity": 2,
+    "max-depth": 6,
+    "max-lines-per-function": 3,
+    "no-nested-ternary": 1,
+    "no-shadow": 3
+  },
+  "src/experience/store.js": {
+    "complexity": 5,
+    "max-depth": 2,
+    "max-lines": 1,
+    "max-lines-per-function": 6,
+    "max-params": 4,
+    "no-nested-ternary": 1,
+    "no-shadow": 1
+  },
+  "src/file-assets.js": {
+    "complexity": 4,
+    "max-lines": 1,
+    "max-lines-per-function": 6,
+    "no-shadow": 1
+  },
+  "src/file-browser.js": {
+    "complexity": 5,
+    "max-lines": 1,
+    "max-lines-per-function": 5,
+    "max-params": 1,
+    "no-nested-ternary": 1
+  },
+  "src/inline-review.js": {
+    "complexity": 1,
+    "max-lines": 1,
+    "max-lines-per-function": 1,
+    "max-params": 1,
+    "no-nested-ternary": 2
+  },
+  "src/mcp.js": {
+    "complexity": 1,
+    "max-lines": 1,
+    "max-lines-per-function": 2,
+    "no-nested-ternary": 1,
+    "no-shadow": 1
+  },
+  "src/operation-contract.js": {
+    "complexity": 1,
+    "max-lines-per-function": 1,
+    "no-nested-ternary": 1,
+    "no-shadow": 1
+  },
+  "src/operation-telemetry.js": {
+    "complexity": 1,
+    "max-lines-per-function": 1,
+    "no-nested-ternary": 5
+  },
+  "src/organization.js": {
+    "complexity": 2,
+    "max-lines": 1,
+    "max-lines-per-function": 5
+  },
+  "src/review-anchors.js": {
+    "complexity": 5,
+    "max-lines-per-function": 3
+  },
+  "src/server.js": {
+    "complexity": 4,
+    "max-depth": 3,
+    "max-lines": 1,
+    "max-lines-per-function": 5,
+    "no-nested-ternary": 1,
+    "no-shadow": 3
+  },
+  "src/standards.js": {
+    "complexity": 1,
+    "max-lines-per-function": 2
+  },
+  "src/store.js": {
+    "complexity": 1,
+    "max-lines": 1,
+    "max-lines-per-function": 5,
+    "max-params": 1,
+    "no-shadow": 1
+  },
+  "src/tasks/browser.js": {
+    "max-lines-per-function": 2
+  },
+  "src/tasks/recurrence.js": {
+    "complexity": 1
+  },
+  "src/tasks/reminder-contract.js": {
+    "max-lines-per-function": 1
+  },
+  "src/tasks/store.js": {
+    "complexity": 10,
+    "max-lines": 1,
+    "max-lines-per-function": 14,
+    "no-nested-ternary": 13
+  },
+  "src/workspace-changes.js": {
+    "complexity": 2,
+    "max-lines": 1,
+    "max-lines-per-function": 4
+  },
+  "src/workspace-publishing.js": {
+    "max-lines-per-function": 1,
+    "no-shadow": 3
+  },
+  "test/e2e/experience-author-patterns.mjs": {
+    "max-depth": 6,
+    "max-lines": 1,
+    "max-lines-per-function": 5,
+    "no-shadow": 2
+  },
+  "test/e2e/experience-calculation-input-ui.mjs": {
+    "max-depth": 1
+  },
+  "test/e2e/experience-conditional-targets.mjs": {
+    "max-depth": 3,
+    "max-lines-per-function": 4,
+    "no-shadow": 1
+  },
+  "test/e2e/experience-numeric-layout-ui.mjs": {
+    "max-depth": 2
+  },
+  "test/e2e/experience-read-first-ui.mjs": {
+    "max-depth": 1
+  },
+  "test/e2e/experience-readable-grid-ui.mjs": {
+    "max-depth": 3,
+    "no-shadow": 1
+  },
+  "test/e2e/experience-reference-capture.mjs": {
+    "max-depth": 3
+  },
+  "test/e2e/experience-reference-matrix.mjs": {
+    "max-depth": 13,
+    "max-lines": 1,
+    "max-lines-per-function": 4,
+    "no-nested-ternary": 2,
+    "no-shadow": 4
+  },
+  "test/e2e/experience-task-ref-ui.mjs": {
+    "no-nested-ternary": 1
+  },
+  "test/experience-author-contract.test.js": {
+    "max-lines-per-function": 1
+  },
+  "test/experience-author-patterns.test.js": {
+    "max-lines-per-function": 1
+  },
+  "test/experience-calculation-client.test.js": {
+    "max-lines-per-function": 1
+  },
+  "test/experience-calculation-integration.test.js": {
+    "max-lines-per-function": 1
+  },
+  "test/experience-capture-calculation.test.js": {
+    "max-lines-per-function": 1,
+    "no-shadow": 1
+  },
+  "test/experience-conditional-provenance.test.js": {
+    "max-lines-per-function": 1
+  },
+  "test/experience-engine.test.js": {
+    "max-lines": 1
+  },
+  "test/experience-example-capture.test.js": {
+    "max-lines-per-function": 3
+  },
+  "test/experience-http.test.js": {
+    "max-lines": 1,
+    "max-lines-per-function": 2
+  },
+  "test/experience-mcp.test.js": {
+    "max-lines-per-function": 1
+  },
+  "test/experience-policy.test.js": {
+    "max-lines-per-function": 1,
+    "no-shadow": 8
+  },
+  "test/experience-reference-fixtures.test.js": {
+    "complexity": 1,
+    "max-lines-per-function": 1
+  },
+  "test/experience-store.test.js": {
+    "max-lines": 1,
+    "max-lines-per-function": 11,
+    "no-shadow": 2
+  },
+  "test/experience-task-ref-http.test.js": {
+    "max-lines-per-function": 1,
+    "no-shadow": 1
+  },
+  "test/experience-task-ref-time.test.js": {
+    "complexity": 1,
+    "max-depth": 3,
+    "max-lines-per-function": 1,
+    "no-shadow": 2
+  },
+  "test/experience-task-ref.test.js": {
+    "max-lines-per-function": 1
+  },
+  "test/file-assets.test.js": {
+    "max-lines-per-function": 1
+  },
+  "test/global-home.test.js": {
+    "complexity": 1,
+    "max-lines": 1,
+    "max-lines-per-function": 1,
+    "no-shadow": 4
+  },
+  "test/helpers/experience-server.js": {
+    "max-lines-per-function": 1
+  },
+  "test/hosting.test.js": {
+    "max-lines-per-function": 1
+  },
+  "test/interaction-vnext.test.js": {
+    "max-lines-per-function": 3
+  },
+  "test/p0.test.js": {
+    "max-lines": 1,
+    "max-lines-per-function": 6,
+    "no-shadow": 7
+  },
+  "test/recurring.test.js": {
+    "max-lines-per-function": 2,
+    "max-params": 1,
+    "no-shadow": 1
+  },
+  "test/release-onboarding.test.js": {
+    "max-lines-per-function": 1
+  },
+  "test/task-core.test.js": {
+    "max-lines": 1,
+    "max-lines-per-function": 5,
+    "no-shadow": 2
+  },
+  "test/task-portal.test.js": {
+    "complexity": 1,
+    "max-lines": 1,
+    "max-lines-per-function": 1,
+    "no-shadow": 7
+  },
+  "test/workspace-stage2.test.js": {
+    "max-lines": 1,
+    "max-lines-per-function": 1
+  },
+  "web/assets.jsx": {
+    "complexity": 2
+  },
+  "web/collaboration.jsx": {
+    "complexity": 2,
+    "max-lines-per-function": 1,
+    "no-nested-ternary": 1,
+    "no-shadow": 2,
+    "react-hooks/exhaustive-deps": 1
+  },
+  "web/content-source.jsx": {
+    "complexity": 1,
+    "no-shadow": 2,
+    "react-hooks/exhaustive-deps": 1
+  },
+  "web/dictation.jsx": {
+    "complexity": 3,
+    "max-lines": 1,
+    "max-lines-per-function": 1,
+    "no-shadow": 2
+  },
+  "web/experience-calculations.js": {
+    "complexity": 2,
+    "max-lines-per-function": 3,
+    "no-nested-ternary": 1,
+    "react-hooks/exhaustive-deps": 1
+  },
+  "web/experience-components.jsx": {
+    "complexity": 2,
+    "max-lines": 1,
+    "no-nested-ternary": 10,
+    "no-shadow": 3,
+    "react-hooks/exhaustive-deps": 1
+  },
+  "web/experience-context.js": {
+    "max-lines-per-function": 2,
+    "react-hooks/exhaustive-deps": 3
+  },
+  "web/experience-visual-components.jsx": {
+    "complexity": 4,
+    "max-lines": 1,
+    "no-nested-ternary": 5,
+    "react-hooks/exhaustive-deps": 1
+  },
+  "web/experience.jsx": {
+    "complexity": 6,
+    "max-depth": 1,
+    "max-lines": 1,
+    "max-lines-per-function": 2,
+    "no-shadow": 1,
+    "react-hooks/exhaustive-deps": 2
+  },
+  "web/explorer.jsx": {
+    "complexity": 4,
+    "max-depth": 1,
+    "max-lines": 1,
+    "max-lines-per-function": 1,
+    "no-nested-ternary": 5,
+    "no-shadow": 3,
+    "react-hooks/exhaustive-deps": 1
+  },
+  "web/file-browser.jsx": {
+    "complexity": 1,
+    "max-lines": 1,
+    "max-lines-per-function": 1,
+    "no-nested-ternary": 11,
+    "no-shadow": 4,
+    "react-hooks/exhaustive-deps": 2
+  },
+  "web/global-home.jsx": {
+    "complexity": 1
+  },
+  "web/image-annotations.jsx": {
+    "complexity": 2,
+    "max-lines": 1,
+    "max-lines-per-function": 1,
+    "no-nested-ternary": 1,
+    "react-hooks/exhaustive-deps": 1
+  },
+  "web/inline-review.jsx": {
+    "complexity": 3,
+    "max-depth": 1,
+    "max-lines": 1,
+    "max-lines-per-function": 2,
+    "no-nested-ternary": 2,
+    "no-shadow": 5,
+    "react-hooks/exhaustive-deps": 2
+  },
+  "web/main.jsx": {
+    "complexity": 9,
+    "max-lines": 1,
+    "max-lines-per-function": 2,
+    "no-nested-ternary": 13,
+    "no-shadow": 10,
+    "react-hooks/exhaustive-deps": 3
+  },
+  "web/mobile-ui.jsx": {
+    "complexity": 1,
+    "no-shadow": 1,
+    "react-hooks/exhaustive-deps": 1
+  },
+  "web/shell-menu.jsx": {
+    "no-nested-ternary": 1
+  },
+  "web/tasks/common.jsx": {
+    "complexity": 1,
+    "max-depth": 1,
+    "no-nested-ternary": 1,
+    "react-hooks/exhaustive-deps": 2
+  },
+  "web/tasks/design.jsx": {
+    "complexity": 1
+  },
+  "web/tasks/fields.jsx": {
+    "complexity": 1,
+    "no-nested-ternary": 3,
+    "no-shadow": 2
+  },
+  "web/tasks/notice-feed.jsx": {
+    "complexity": 1,
+    "no-nested-ternary": 2
+  },
+  "web/tasks/notifications.jsx": {
+    "complexity": 2,
+    "max-lines": 1,
+    "max-lines-per-function": 2,
+    "no-nested-ternary": 8,
+    "no-shadow": 3
+  },
+  "web/tasks/portal.jsx": {
+    "complexity": 1,
+    "max-lines-per-function": 1,
+    "no-shadow": 1
+  },
+  "web/tasks/property-popover.jsx": {
+    "complexity": 1
+  },
+  "web/tasks/push-settings.jsx": {
+    "complexity": 1,
+    "max-lines-per-function": 1,
+    "no-nested-ternary": 7
+  },
+  "web/tasks/repeat.jsx": {
+    "complexity": 1,
+    "no-nested-ternary": 4
+  },
+  "web/tasks/swipe-row.jsx": {
+    "complexity": 2
+  },
+  "web/tasks/tasks.jsx": {
+    "complexity": 5,
+    "max-lines": 1,
+    "max-lines-per-function": 2,
+    "no-nested-ternary": 2
+  },
+  "web/workspace-activity.jsx": {
+    "no-shadow": 1
+  },
+  "web/workspace-icon.jsx": {
+    "complexity": 1,
+    "no-nested-ternary": 1
+  }
+}

@@ -6,7 +6,9 @@ import { presentationWrapperSchemas } from '../src/experience/presentation-catal
 test('read-first controls are discoverable with explicit persistence semantics', () => {
   assert.equal(RUNTIME, 'workpane-openui/1.2.1-wp7')
   assert.equal(CATALOG, 'workpane.experience-catalog/4')
-  for (const name of ['FactRow', 'InlineEdit', 'ObjectPanel']) assert(library.components[name])
+  for (const name of ['FactRow', 'InlineEdit', 'ObjectPanel']) {
+    assert(library.components[name])
+  }
   const pkg = getAuthorPackage()
   assert(pkg.prompt.includes('Closing never saves or reverts'))
   assert.equal(

@@ -38,8 +38,9 @@ const collaborationToken = scopedToken || token
 const workspaceScope = process.env.WORKPANE_MCP_WORKSPACE
   ? z.uuid().parse(process.env.WORKPANE_MCP_WORKSPACE)
   : null
-if (!token && !collaborationToken)
+if (!token && !collaborationToken) {
   throw new Error('Set WORKPANE_TOKEN before starting the local MCP adapter')
+}
 const server = new McpServer(
   { name: 'workpane', version },
   {
@@ -68,11 +69,12 @@ const register = (name, description, inputSchema, action) => {
       }
       const response = await action(input)
       const data = await response.json()
-      if (!response.ok)
+      if (!response.ok) {
         return {
           ...text(data.code ? JSON.stringify(data) : (data.error ?? 'Workpane request failed')),
           isError: true,
         }
+      }
       if (workspaceScope && name === 'list_workspaces') {
         const { content, folders, ...workspace } = data
         const search = [workspace.title, workspace.summary, ...workspace.tags]
@@ -252,8 +254,12 @@ if (token) {
     }),
     ({ contentId, revisionId, excerpt, offset }) => {
       const query = new URLSearchParams({ excerpt, offset })
-      if (revisionId) query.set('revision', revisionId)
-      if (workspaceScope) query.set('workspaceId', workspaceScope)
+      if (revisionId) {
+        query.set('revision', revisionId)
+      }
+      if (workspaceScope) {
+        query.set('workspaceId', workspaceScope)
+      }
       return request(`/api/content/${contentId}?${query}`)
     },
   )
@@ -358,7 +364,7 @@ if (token) {
   )
 }
 if (collaborationToken) {
-  if (!token)
+  if (!token) {
     register('get_guide', 'Read the current versioned Workpane Standards.', guideInput, (input) =>
       fetch(new URL('/api/v1/guide', origin), {
         method: 'POST',
@@ -369,6 +375,7 @@ if (collaborationToken) {
         body: JSON.stringify(input),
       }),
     )
+  }
   const input = z
     .object({ workspaceId: z.uuid(), input: z.record(z.string(), z.unknown()).default({}) })
     .strict()

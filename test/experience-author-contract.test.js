@@ -75,11 +75,12 @@ test('single-component discovery returns the deployed exact schemas with readabl
   assert.equal(start.principles.length, 6)
   for (const mechanism of start.mechanisms) {
     assert.ok(start.examples.some((example) => example.id === mechanism.example))
-    for (const component of mechanism.inspect)
+    for (const component of mechanism.inspect) {
       assert.ok(
         experienceAuthor(store, 'synthetic', 'test', 'experience-catalog', { component }).schema
           .properties,
       )
+    }
   }
   for (const example of start.examples) {
     assert.deepEqual(example.previewRequest.target, { kind: 'example', example: example.id })

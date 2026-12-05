@@ -34,14 +34,14 @@ const expected = {
 let snapshots = []
 const renderer = experienceCaptureRenderer(process.env.PATTERN_DIST || 'dist', {
   launch: async () => {
-    const browser = await browserType.launch(),
-      newContext = browser.newContext.bind(browser)
+    const browser = await browserType.launch()
+    const newContext = browser.newContext.bind(browser)
     browser.newContext = async (options) => {
-      const context = await newContext(options),
-        newPage = context.newPage.bind(context)
+      const context = await newContext(options)
+      const newPage = context.newPage.bind(context)
       context.newPage = async () => {
-        const page = await newPage(),
-          shot = page.screenshot.bind(page)
+        const page = await newPage()
+        const shot = page.screenshot.bind(page)
         page.screenshot = async (options) => {
           snapshots.push(
             await page.evaluate(() => ({
@@ -109,8 +109,8 @@ const renderer = experienceCaptureRenderer(process.env.PATTERN_DIST || 'dist', {
 })
 const results = []
 try {
-  for (const width of [320, 390, 1200])
-    for (const theme of ['light', 'dark'])
+  for (const width of [320, 390, 1200]) {
+    for (const theme of ['light', 'dark']) {
       for (const [id, p] of Object.entries(patterns)) {
         const previewTasks = structuredClone(p.previewTasks ?? {})
         snapshots = []
@@ -135,8 +135,8 @@ try {
         assert.equal(result.diagnostics.blockedRequests, 0)
         assert(snapshots.at(-1).text.includes(expected[id]), id + ' result text')
         if (id === 'object-comparison') {
-          const boxes = snapshots[0].comparisonBoxes,
-            box = (id) => boxes.find((b) => b.id === id)
+          const boxes = snapshots[0].comparisonBoxes
+          const box = (id) => boxes.find((b) => b.id === id)
           assert.equal(box('local').y, box('online').y)
           assert(box('online').x > box('local').x)
           assert(
@@ -163,7 +163,7 @@ try {
             confirmed: false,
             evidence: '',
           })
-          for (const shot of snapshots)
+          for (const shot of snapshots) {
             assert.deepEqual(shot.tasks, [
               {
                 id: 'currentTask',
@@ -173,6 +173,7 @@ try {
                 completeDisabled: false,
               },
             ])
+          }
         }
         if (id === 'parameter-calculator') {
           assert.equal(snapshots[0].svg.length, 1)
@@ -204,6 +205,8 @@ try {
         await writeFile(out + '/results.json', JSON.stringify(results, null, 2))
         console.log(id, width, theme, 'PASS')
       }
+    }
+  }
   for (const scenario of [
     {
       id: 'object-comparison',
@@ -451,25 +454,25 @@ try {
     },
   ]) {
     snapshots = []
-    const p = patterns[scenario.id],
-      result = await renderer.render({
-        document: {
-          artifact: p.artifact,
-          reference: {},
-          resources: [],
-          tasks: {},
-          sourceHash: scenario.id,
-        },
-        input: {
-          width: 390,
-          height: 844,
-          theme: 'light',
-          palette: 'forest',
-          locale: 'zh-CN',
-          scrollY: 0,
-          actions: scenario.actions,
-        },
-      })
+    const p = patterns[scenario.id]
+    const result = await renderer.render({
+      document: {
+        artifact: p.artifact,
+        reference: {},
+        resources: [],
+        tasks: {},
+        sourceHash: scenario.id,
+      },
+      input: {
+        width: 390,
+        height: 844,
+        theme: 'light',
+        palette: 'forest',
+        locale: 'zh-CN',
+        scrollY: 0,
+        actions: scenario.actions,
+      },
+    })
     scenario.check(snapshots.at(-1))
     assert.equal(result.diagnostics.blockedRequests, 0)
     for (const frame of result.captures) {

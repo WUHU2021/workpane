@@ -7,7 +7,9 @@ initializeCalculations({ wasmLocation })
   .then(() => postMessage({ type: 'ready' }))
   .catch(() => postMessage({ type: 'failure', code: 'CALCULATION_RUNTIME' }))
 self.onmessage = async ({ data }) => {
-  if (data.type !== 'calculate') return
+  if (data.type !== 'calculate') {
+    return
+  }
   try {
     const { values } = await executeCalculations(
       { calculations: data.calculations, stateSchema: data.stateSchema },

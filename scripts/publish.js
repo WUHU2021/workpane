@@ -13,25 +13,33 @@ if (!target || !title) {
 }
 const origin = localUrl(process.env).origin
 const token = process.env.WORKPANE_TOKEN
-if (!token) throw new Error('Set WORKPANE_TOKEN')
+if (!token) {
+  throw new Error('Set WORKPANE_TOKEN')
+}
 const requested = resolve(target)
-if (realpathSync(requested) !== requested)
+if (realpathSync(requested) !== requested) {
   throw new Error('Choose a direct file or directory path without symlinks')
+}
 const directory = lstatSync(requested).isDirectory()
-if (directory && !explicitEntry)
+if (directory && !explicitEntry) {
   throw new Error('Specify the entry file when publishing a directory')
+}
 const files = []
 let size = 0
 function walk(root, path) {
   const stat = lstatSync(path)
   if (stat.isDirectory()) {
-    for (const name of readdirSync(path)) walk(root, join(path, name))
+    for (const name of readdirSync(path)) {
+      walk(root, join(path, name))
+    }
   } else {
-    if (!stat.isFile() || stat.isSymbolicLink())
+    if (!stat.isFile() || stat.isSymbolicLink()) {
       throw new Error('Resource paths must be regular files')
+    }
     size += stat.size
-    if (size > MAX_PACKAGE || files.length >= 150)
+    if (size > MAX_PACKAGE || files.length >= 150) {
       throw new Error('Package exceeds allowed capacity')
+    }
     files.push({
       path: relative(root, path) || basename(path),
       encoding: 'base64',
@@ -55,5 +63,7 @@ const response = await fetch(origin + '/api/content', {
   }),
 })
 const data = await response.json()
-if (!response.ok) throw new Error(data.error || 'Publishing failed')
+if (!response.ok) {
+  throw new Error(data.error || 'Publishing failed')
+}
 console.log(JSON.stringify(data))

@@ -30,7 +30,7 @@ import {
   maxUploadBytes,
   uploadMetadata,
 } from './file-assets.js'
-import { reminderContract } from './tasks/reminder-contract.js'
+
 import {
   nativeExperienceOperations,
   operationContract,
@@ -45,8 +45,8 @@ import {
 } from './experience/author-patterns.js'
 import { digest as experienceDigest } from './experience/policy.js'
 import { experienceHost } from './experience/host.js'
-import { experienceSchemas, experienceMutation } from './experience/contracts.js'
-import { RUNTIME, CATALOG, artifactSchema } from './experience/catalog.js'
+import { experienceSchemas } from './experience/contracts.js'
+import { artifactSchema } from './experience/catalog.js'
 import { experienceAuthor, authorSchemas } from './experience/author.js'
 import { previewProof } from './experience/preview-proof.js'
 import { experienceRelease } from './experience/release.js'
@@ -80,13 +80,17 @@ const tasks = config.tasksDisabled
       validateReference(ref) {
         if (ref.kind === 'external') {
           const url = new URL(ref.url)
-          if (url.username || url.password) throw new Problem(400, '外部引用不能包含凭据。')
+          if (url.username || url.password) {
+            throw new Problem(400, '外部引用不能包含凭据。')
+          }
         } else if (ref.kind === 'content' || ref.kind === 'asset') {
-          if (ref.kind === 'asset')
+          if (ref.kind === 'asset') {
             return assets.lookup(ref.workspaceId, ref.contentId, ref.revisionId)
+          }
           const item = store.getContent(ref.contentId, ref.revisionId)
-          if (item.workspaceId !== ref.workspaceId || item.status === 'trashed')
+          if (item.workspaceId !== ref.workspaceId || item.status === 'trashed') {
             throw new Problem(404, '引用内容不可用。')
+          }
         }
       },
     })
@@ -139,11 +143,17 @@ const files = await createFileBrowser(config, signingKey)
 const webAuthFailures = new Map()
 function allowWebAuthFailure(peer, now = Date.now()) {
   for (const [address, window] of webAuthFailures) {
-    if (window.until <= now) webAuthFailures.delete(address)
+    if (window.until <= now) {
+      webAuthFailures.delete(address)
+    }
   }
   const current = webAuthFailures.get(peer)
-  if (current) return ++current.attempts <= 12
-  if (webAuthFailures.size >= 256) return false
+  if (current) {
+    return ++current.attempts <= 12
+  }
+  if (webAuthFailures.size >= 256) {
+    return false
+  }
   webAuthFailures.set(peer, { until: now + 60_000, attempts: 1 })
   return true
 }
@@ -179,8 +189,8 @@ async function captureExperience(command, owner, principal, revalidate = () => {
         draftId: target.draftId,
       })
       const savedState = {}
-      if (d.base)
-        for (const scope of ['workspace', 'personal'])
+      if (d.base) {
+        for (const scope of ['workspace', 'personal']) {
           Object.assign(
             savedState,
             store.experience.route(
@@ -191,6 +201,8 @@ async function captureExperience(command, owner, principal, revalidate = () => {
               { stateOwner: owner },
             ).values,
           )
+        }
+      }
       return { ...preview, savedState }
     }
     const d = store.experience.document(command.workspaceId, target)
@@ -200,7 +212,7 @@ async function captureExperience(command, owner, principal, revalidate = () => {
       revisionId: d.content.revisionId,
     }
     const savedState = {}
-    for (const scope of ['workspace', 'personal'])
+    for (const scope of ['workspace', 'personal']) {
       Object.assign(
         savedState,
         store.experience.route(
@@ -211,6 +223,7 @@ async function captureExperience(command, owner, principal, revalidate = () => {
           { stateOwner: owner },
         ).values,
       )
+    }
     return { artifact: d.artifact, reference, savedState, sourceHash: d.review.sourceHash }
   }
   const document = snapshot()
@@ -227,14 +240,19 @@ async function captureExperience(command, owner, principal, revalidate = () => {
   const resources = []
   let total = 0
   for (const asset of resolved.resources) {
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(asset.mimeType)) continue
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(asset.mimeType)) {
+      continue
+    }
     total += asset.sizeBytes
-    if (resources.length >= 12 || total > 4 * 1024 * 1024)
+    if (resources.length >= 12 || total > 4 * 1024 * 1024) {
       throw Object.assign(
         new Problem(413, 'Preview images exceed the authorized 4 MiB resource budget.'),
         { operationCode: 'PREVIEW_RESOURCE_BUDGET' },
       )
-    if (!/^[a-f0-9]{64}$/.test(asset.sha256)) throw new Problem(500, 'Invalid stored asset hash.')
+    }
+    if (!/^[a-f0-9]{64}$/.test(asset.sha256)) {
+      throw new Problem(500, 'Invalid stored asset hash.')
+    }
     const bytes = readFileSync(join(stateDir, 'file-assets', 'blobs', asset.sha256))
     resources.push({ path: asset.url, mimeType: asset.mimeType, data: bytes.toString('base64') })
   }
@@ -244,15 +262,17 @@ async function captureExperience(command, owner, principal, revalidate = () => {
     Problem,
   )
   snapshot()
-  if (result.build !== frontendBuild)
+  if (result.build !== frontendBuild) {
     throw Object.assign(
       new Problem(503, 'Preview and application builds differ; retry after deployment completes.'),
       { operationCode: 'PREVIEW_BUILD_MISMATCH' },
     )
+  }
   // A library illustration is not evidence that the author's own draft
   // has been inspected, even when its bytes are copied unchanged.
-  if (target.kind === 'draft')
+  if (target.kind === 'draft') {
     experienceProof.record(command.workspaceId, principal, target.draftId, result)
+  }
   return {
     target,
     purpose: target.kind === 'example' ? 'library-example' : 'authored-content',
@@ -285,7 +305,9 @@ function json(res, body, code = 200) {
   res.end(JSON.stringify(body))
 }
 async function readBytes(req, limit) {
-  if (Number(req.headers['content-length']) > limit) throw new Problem(413, 'Request too large')
+  if (Number(req.headers['content-length']) > limit) {
+    throw new Problem(413, 'Request too large')
+  }
   const chunks = []
   let size = 0
   for await (const chunk of req.iterator({ destroyOnReturn: false })) {
@@ -299,8 +321,9 @@ async function readBytes(req, limit) {
   return Buffer.concat(chunks)
 }
 async function body(req, limit = 34 * 1024 * 1024) {
-  if (req.headers['content-type']?.split(';')[0] !== 'application/json')
+  if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
     throw new Problem(415, 'Expected JSON')
+  }
   const bytes = await readBytes(req, limit)
   try {
     return JSON.parse(bytes.toString('utf8'))
@@ -373,8 +396,9 @@ function markdown(bytes, origin) {
           /* Keep invalid URLs subject to the sanitizer. */
         }
         const { target, ...attribs } = attributes
-        if (!internal || target === '_blank')
+        if (!internal || target === '_blank') {
           Object.assign(attribs, { target: '_blank', rel: 'noopener noreferrer' })
+        }
         return { tagName, attribs }
       },
     },
@@ -384,7 +408,9 @@ function embedMetadata(markup, workspaceId) {
   return embeddedAssetIds(markup).map((id) => {
     try {
       const { filename, kind, revisionId, status, link, sizeBytes } = assets.lookup(workspaceId, id)
-      if (status === 'trashed') return { id }
+      if (status === 'trashed') {
+        return { id }
+      }
       return {
         id,
         filename,
@@ -394,14 +420,18 @@ function embedMetadata(markup, workspaceId) {
         url: '/api/assets/' + workspaceId + '/' + id + '/' + revisionId,
       }
     } catch (error) {
-      if (error instanceof Problem && error.status === 404) return { id }
+      if (error instanceof Problem && error.status === 404) {
+        return { id }
+      }
       throw error
     }
   })
 }
 function offset(url) {
   const value = url.searchParams.get('offset') ?? '0'
-  if (!/^\d{1,8}$/.test(value)) throw new Problem(400, 'Invalid offset')
+  if (!/^\d{1,8}$/.test(value)) {
+    throw new Problem(400, 'Invalid offset')
+  }
   return Number(value)
 }
 const id = '[a-f0-9-]{36}'
@@ -414,7 +444,9 @@ const shellRoute = new RegExp('^/w/(' + id + ')/?$')
 async function route(req, res, remote) {
   headers(res)
   const origin = remote ? webOrigin : localOrigin
-  if (req.headers.host !== origin.host) throw new Problem(403, 'Unexpected host')
+  if (req.headers.host !== origin.host) {
+    throw new Problem(403, 'Unexpected host')
+  }
   if (remote) {
     const expected = 'Basic ' + Buffer.from(webUser + ':' + webPassword, 'utf8').toString('base64')
     if (!safeEqual(req.headers.authorization || '', expected)) {
@@ -430,35 +462,45 @@ async function route(req, res, remote) {
     delete req.headers.authorization
   }
   const identity = 'loopback'
-  if (!req.url?.startsWith('/') || req.url.startsWith('//'))
+  if (!req.url?.startsWith('/') || req.url.startsWith('//')) {
     throw new Problem(400, 'Invalid request path')
+  }
   const url = new URL(req.url, origin)
-  if (url.origin !== origin.origin) throw new Problem(400, 'Invalid request origin')
+  if (url.origin !== origin.origin) {
+    throw new Problem(400, 'Invalid request origin')
+  }
   const { pathname } = url
   const read = req.method === 'GET' || req.method === 'HEAD'
   let match
   const bearer = !remote && safeEqual(req.headers.authorization || '', `Bearer ${token}`)
   const scopedAgent = remote ? null : collaborationApi.grant(req.headers.authorization)
   if (pathname === '/api/v1/guide') {
-    if (read || !scopedAgent) throw new Problem(403, 'Scoped workspace agent credential required')
+    if (read || !scopedAgent) {
+      throw new Problem(403, 'Scoped workspace agent credential required')
+    }
     return json(res, readGuide(await body(req, 4096)))
   }
-  if (!pathname.startsWith('/api/v1/workspace/') && scopedAgent)
+  if (!pathname.startsWith('/api/v1/workspace/') && scopedAgent) {
     throw new Problem(
       403,
       'Scoped credentials are only accepted by the workspace collaboration API',
     )
+  }
   // Opaque frames cannot read these responses or load them as scripts.
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
   res.setHeader('X-Frame-Options', 'DENY')
   if (pathname === '/files' || pathname.startsWith('/files/')) {
-    if (!files) throw new Problem(404, '这个 Workpane 实例尚未配置文件浏览器。')
+    if (!files) {
+      throw new Problem(404, '这个 Workpane 实例尚未配置文件浏览器。')
+    }
     return files.route(req, res, { url, origin, identity, remote, shell, json })
   }
   if (pathname === '/api/file-browser' && read) {
     return json(res, { available: Boolean(files) && (!remote || config.fileBrowserOnWeb) })
   }
-  if (!read && req.method !== 'POST') throw new Problem(405, 'Method not supported')
+  if (!read && req.method !== 'POST') {
+    throw new Problem(405, 'Method not supported')
+  }
   if (taskUi && pathname.startsWith('/api/browser/')) {
     return json(res, await taskUi.route(req, { url, origin, identity, remote, read, body }))
   }
@@ -471,15 +513,21 @@ async function route(req, res, remote) {
     throw new Problem(403, 'Same-origin request or local API token required')
   }
   if (pathname.startsWith('/api/experience/')) {
-    if (read) throw new Problem(405, 'Use POST for Experience operations.')
+    if (read) {
+      throw new Problem(405, 'Use POST for Experience operations.')
+    }
     res.workpaneOperation = true
     const owner = identity
-    const payload = await body(req, 1048576),
-      { workspaceId, ...input } = payload
+    const payload = await body(req, 1048576)
+    const { workspaceId, ...input } = payload
     store.requireWorkspaceOwner(workspaceId, owner)
     const operation = pathname.slice('/api/experience/'.length)
-    if (operation === 'context') return json(res, experienceUi.context(payload, owner))
-    if (operation === 'action') return json(res, experienceUi.action(payload, owner))
+    if (operation === 'context') {
+      return json(res, experienceUi.context(payload, owner))
+    }
+    if (operation === 'action') {
+      return json(res, experienceUi.action(payload, owner))
+    }
     if (
       !bearer &&
       (operation === 'capture' ||
@@ -490,22 +538,25 @@ async function route(req, res, remote) {
     }
     if (bearer) {
       if (operation === 'capture') {
-        if (!previewSocket)
+        if (!previewSocket) {
           throw new Problem(
             503,
             'Preview capture requires the isolated renderer. Use the Linux Docker Compose setup to enable it.',
           )
+        }
         return json(res, await captureExperience(captureCommand.parse(payload), owner, owner))
       }
-      if (authorSchemas[operation])
+      if (authorSchemas[operation]) {
         return json(
           res,
           experienceAuthor(store, workspaceId, owner, operation, input.input ?? input),
         )
+      }
       if (experienceSchemas[operation]) {
         const command = input.input ?? input
-        if (operation === 'experience-review' && command.scope === 'final')
+        if (operation === 'experience-review' && command.scope === 'final') {
           experienceProof.require(workspaceId, owner, command.draftId, command.sourceHash)
+        }
         return json(
           res,
           await store.experience.execute(workspaceId, owner, operation, command, {
@@ -514,8 +565,9 @@ async function route(req, res, remote) {
         )
       }
     }
-    if (!['state-read', 'state-patch'].includes(operation))
+    if (!['state-read', 'state-patch'].includes(operation)) {
       throw new Problem(404, 'Unknown browser Experience operation.')
+    }
     return json(
       res,
       store.experience.route(workspaceId, owner, 'experience-' + operation, input, {
@@ -524,7 +576,9 @@ async function route(req, res, remote) {
     )
   }
   if (pathname.startsWith('/api/v1/workspace/')) {
-    if (read) throw new Problem(405, 'Use POST for workspace collaboration.')
+    if (read) {
+      throw new Problem(405, 'Use POST for workspace collaboration.')
+    }
     const access = bearer
       ? {
           owner: identity,
@@ -535,13 +589,16 @@ async function route(req, res, remote) {
         }
       : scopedAgent
     res.workpaneOperation = true
-    if (!access) throw new Problem(403, 'Workspace agent credential required')
+    if (!access) {
+      throw new Problem(403, 'Workspace agent credential required')
+    }
     const operation = pathname.slice('/api/v1/workspace/'.length)
-    if (operation === 'operation-index' || operation === 'operation-describe')
+    if (operation === 'operation-index' || operation === 'operation-describe') {
       return json(
         res,
         describeOperations(await body(req, 4096), operation === 'operation-describe', access),
       )
+    }
     trackOperation(res, operation, bearer ? 'local-http' : 'scoped-http')
     return json(res, await collaborationApi.route(operation, await body(req, 1048576), access))
   }
@@ -551,8 +608,9 @@ async function route(req, res, remote) {
       req.headers.authorization ||
       req.headers.origin !== origin.origin ||
       req.headers['sec-fetch-site'] !== 'same-origin'
-    )
+    ) {
       throw new Problem(403, 'Same-origin Workpane browser required')
+    }
     const principal = identity
     const operation = pathname.slice('/api/stage2/browser/'.length)
     const payload = await body(req, 32768)
@@ -566,7 +624,9 @@ async function route(req, res, remote) {
       }),
     )
   }
-  if (pathname === '/api/assets/config' && read) return json(res, { maxUploadBytes })
+  if (pathname === '/api/assets/config' && read) {
+    return json(res, { maxUploadBytes })
+  }
   if (pathname === '/api/assets/upload' && !read) {
     const input = uploadMetadata(req)
     try {
@@ -579,20 +639,26 @@ async function route(req, res, remote) {
     }
   }
   if (pathname === '/api/assets/import-local' && !read) {
-    if (!bearer) throw new Problem(403, 'Local import requires the local API token.')
+    if (!bearer) {
+      throw new Problem(403, 'Local import requires the local API token.')
+    }
     const result = await assets.importLocal(await body(req, 8192))
     console.log('asset.import.local', result.assetId, result.workspaceId, result.sizeBytes)
     return json(res, result, 201)
   }
   if (pathname === '/api/assets/roots' && read) {
-    if (!bearer) throw new Problem(403, 'Local import requires the local API token.')
+    if (!bearer) {
+      throw new Problem(403, 'Local import requires the local API token.')
+    }
     return json(res, {
       roots: localAssetImportAvailable
         ? config.assetImportRoots.map(({ id, label }) => ({ id, label }))
         : [],
     })
   }
-  if (pathname === '/api/assets/list' && !read) return json(res, assets.list(await body(req, 4096)))
+  if (pathname === '/api/assets/list' && !read) {
+    return json(res, assets.list(await body(req, 4096)))
+  }
   if (pathname === '/api/assets/get' && !read) {
     const { workspaceId, assetId } = assetGetInput.parse(await body(req, 4096))
     return json(res, assets.lookup(workspaceId, assetId))
@@ -607,10 +673,16 @@ async function route(req, res, remote) {
     )
   }
   if (pathname === '/api/dictation') {
-    if (read) return json(res, { available: Boolean(transcribe), maxSeconds: maxDictationSeconds })
-    if (!transcribe) throw new Problem(503, '这个 Workpane 实例尚未配置语音转写。')
+    if (read) {
+      return json(res, { available: Boolean(transcribe), maxSeconds: maxDictationSeconds })
+    }
+    if (!transcribe) {
+      throw new Problem(503, '这个 Workpane 实例尚未配置语音转写。')
+    }
     const type = req.headers['content-type']?.split(';')[0].toLowerCase()
-    if (!dictationTypes.includes(type)) throw new Problem(415, '浏览器的录音格式暂不支持。')
+    if (!dictationTypes.includes(type)) {
+      throw new Problem(415, '浏览器的录音格式暂不支持。')
+    }
     const controller = new AbortController()
     const abort = () => controller.abort()
     res.once('close', abort)
@@ -622,14 +694,16 @@ async function route(req, res, remote) {
       res.off('close', abort)
     }
   }
-  if (pathname === '/api/examples/object-comparison' && read)
+  if (pathname === '/api/examples/object-comparison' && read) {
     return json(res, { artifact: quoteComparisonArtifact(url.searchParams.get('locale')) })
-  if (pathname === '/api/version' && read)
+  }
+  if (pathname === '/api/version' && read) {
     return json(res, {
       version,
       tasks: Boolean(taskUi),
       experience: { ...experienceRelease, frontendBuild },
     })
+  }
   if (pathname === '/api/workspaces') {
     if (read) {
       const { query, status } = listWorkspacesInput.parse({
@@ -657,7 +731,7 @@ async function route(req, res, remote) {
     console.log('workspace.lifecycle', workspace.id, workspace.status)
     return json(res, workspace)
   }
-  if (read && (match = workspaceRoute.exec(pathname)))
+  if (read && (match = workspaceRoute.exec(pathname))) {
     return json(
       res,
       store.getWorkspace(
@@ -666,8 +740,10 @@ async function route(req, res, remote) {
         offset(url),
       ),
     )
-  if (pathname === '/api/guide' && req.method === 'POST')
+  }
+  if (pathname === '/api/guide' && req.method === 'POST') {
     return json(res, readGuide(await body(req, 4096)))
+  }
   if (pathname === '/api/library' && read) {
     return json(res, store.listContents(Object.fromEntries(url.searchParams)))
   }
@@ -678,28 +754,41 @@ async function route(req, res, remote) {
       '/api/organization/lifecycle': store.changeContentStatus,
       '/api/organization/workspace': store.updateWorkspace,
     }[pathname]
-    if (management) return json(res, management(await body(req, 8192)))
+    if (management) {
+      return json(res, management(await body(req, 8192)))
+    }
   }
   if (pathname.startsWith('/api/reviews')) {
-    if (!bearer && req.headers['sec-fetch-site'] !== 'same-origin')
+    if (!bearer && req.headers['sec-fetch-site'] !== 'same-origin') {
       throw new Problem(403, 'Same-origin review request required.')
+    }
     const input = read ? Object.fromEntries(url.searchParams) : await body(req, 8192)
     const workspaceId = input?.workspaceId ?? input?.reference?.workspaceId
-    if (bearer && !config.reviewAgentScopes.has(workspaceId))
+    if (bearer && !config.reviewAgentScopes.has(workspaceId)) {
       throw new Problem(403, 'This workspace has no native review grant.')
+    }
     const actor = { id: bearer ? 'local-token' : identity, verified: remote }
-    if (read && pathname === '/api/reviews') return json(res, store.listReviews(input, actor))
-    if (read && pathname === '/api/reviews/item') return json(res, store.getReview(input, actor))
-    if (read && pathname === '/api/reviews/changes')
+    if (read && pathname === '/api/reviews') {
+      return json(res, store.listReviews(input, actor))
+    }
+    if (read && pathname === '/api/reviews/item') {
+      return json(res, store.getReview(input, actor))
+    }
+    if (read && pathname === '/api/reviews/changes') {
       return json(res, store.readReviewChanges(input))
-    if (!read && pathname === '/api/reviews/update')
+    }
+    if (!read && pathname === '/api/reviews/update') {
       return json(res, store.updateReview(input, actor))
-    if (!read && !bearer && pathname === '/api/reviews')
+    }
+    if (!read && !bearer && pathname === '/api/reviews') {
       return json(res, store.createReview(input, actor), 201)
+    }
     throw new Problem(404, 'Review endpoint not found.')
   }
   if (pathname === '/api/annotations') {
-    if (read) return json(res, store.listAnnotations(Object.fromEntries(url.searchParams)))
+    if (read) {
+      return json(res, store.listAnnotations(Object.fromEntries(url.searchParams)))
+    }
     const annotation = store.createAnnotation(await body(req, 16 * 1024), 'Workpane')
     console.log('annotation.write', annotation.id, annotation.reference.revisionId)
     return json(res, annotation, 201)
@@ -731,31 +820,43 @@ async function route(req, res, remote) {
     return json(res, result)
   }
   if (pathname === '/api/messages') {
-    if (read) return json(res, store.getMessages(Object.fromEntries(url.searchParams)))
+    if (read) {
+      return json(res, store.getMessages(Object.fromEntries(url.searchParams)))
+    }
     const result = store.sendMessage(await body(req, 16 * 1024))
     console.log('message.write', result.id, result.workspaceId)
     return json(res, result, 201)
   }
   if (pathname === '/api/session' && !read) {
-    if (bearer) throw new Problem(403, 'Display sessions require a browser request')
+    if (bearer) {
+      throw new Problem(403, 'Display sessions require a browser request')
+    }
     return json(res, sessions.start(identity), 201)
   }
   if (pathname === '/api/session/poll' && !read) {
-    if (bearer) throw new Problem(403, 'Display sessions require a browser request')
+    if (bearer) {
+      throw new Problem(403, 'Display sessions require a browser request')
+    }
     return json(res, sessions.poll(await body(req, 4096), identity))
   }
   if (pathname === '/api/selection' && !read) {
-    if (bearer) throw new Problem(403, 'Selections require an active browser view')
+    if (bearer) {
+      throw new Problem(403, 'Selections require an active browser view')
+    }
     return json(res, sessions.setSelection(await body(req, 4096), identity))
   }
   if (pathname === '/api/show' && !read) {
-    if (!bearer) throw new Problem(403, 'Display commands require the local API token')
+    if (!bearer) {
+      throw new Problem(403, 'Display commands require the local API token')
+    }
     const result = sessions.show(await body(req, 4096), shareLink)
     console.log('display.' + result.status, result.clientId || '')
     return json(res, result)
   }
   if (pathname === '/api/content' && !read) {
-    if (!bearer) throw new Problem(403, 'Publishing requires the local API token')
+    if (!bearer) {
+      throw new Problem(403, 'Publishing requires the local API token')
+    }
     const content = store.publish(await body(req))
     console.log('content.publish', content.id, content.revisionId)
     return json(res, { ...content, link: shareLink(content) }, 201)
@@ -769,21 +870,30 @@ async function route(req, res, remote) {
       throw new Problem(404, 'Content is outside the requested workspace')
     }
     if (content.status === 'trashed') {
-      if (match[2]) throw new Problem(410, '内容已移至废纸篓。')
+      if (match[2]) {
+        throw new Problem(410, '内容已移至废纸篓。')
+      }
       return json(res, { ...content, link: shareLink(content) })
     }
-    if (match[2] === 'revisions') return json(res, store.revisions(match[1]))
-    if (match[2] === 'copy') return json(res, copyBody(store, content))
-    if (match[2] === 'source')
+    if (match[2] === 'revisions') {
+      return json(res, store.revisions(match[1]))
+    }
+    if (match[2] === 'copy') {
+      return json(res, copyBody(store, content))
+    }
+    if (match[2] === 'source') {
       return json(res, readSource(store, content, url.searchParams.get('path'), offset(url)))
+    }
     const result = { ...content, link: shareLink(content) }
-    if (content.kind === 'experience')
+    if (content.kind === 'experience') {
       return json(res, {
         ...result,
         experience: store.experience.readRevision(content.revisionId).artifact,
       })
-    if (content.kind === 'composition')
+    }
+    if (content.kind === 'composition') {
       throw new Problem(410, '此实验页面已退役，请使用新版交互页面。')
+    }
     const file = store.assetMeta(content.revisionId)
     if (file) {
       result.file = file
@@ -806,17 +916,24 @@ async function route(req, res, remote) {
         if (content.kind === 'markdown') {
           result.markup = markdown(bytes.subarray(0, 1_000_000), origin)
           result.embeds = embedMetadata(result.markup, content.workspaceId)
-        } else result.text = bytes.subarray(0, 1_000_000).toString('utf8')
+        } else {
+          result.text = bytes.subarray(0, 1_000_000).toString('utf8')
+        }
       }
     }
-    if (content.kind === 'video' || content.kind === 'image')
+    if (content.kind === 'video' || content.kind === 'image') {
       result.preview = '/media/' + content.id + '/' + content.revisionId
+    }
     return json(res, result)
   }
   if (read && (match = mediaRoute.exec(pathname))) {
     const content = store.getContent(match[1], match[2])
-    if (content.status === 'trashed') throw new Problem(410, 'Content is in Trash')
-    if (!['image', 'video'].includes(content.kind)) throw new Problem(404, 'Media not found')
+    if (content.status === 'trashed') {
+      throw new Problem(410, 'Content is in Trash')
+    }
+    if (!['image', 'video'].includes(content.kind)) {
+      throw new Problem(404, 'Media not found')
+    }
     return sendAsset(req, res, store.asset(content.revisionId, content.entry))
   }
   if (
@@ -829,11 +946,12 @@ async function route(req, res, remote) {
       (taskUi && ['/tasks', '/notifications'].includes(pathname)))
   ) {
     res.setHeader('Content-Type', 'text/html; charset=utf-8')
-    if (transcribe)
+    if (transcribe) {
       res.setHeader(
         'Permissions-Policy',
         'camera=(), microphone=(self), geolocation=(), payment=(), usb=()',
       )
+    }
     return res.end(req.method === 'HEAD' ? undefined : shell)
   }
   if (
@@ -871,7 +989,9 @@ async function route(req, res, remote) {
     try {
       return res.end(req.method === 'HEAD' ? undefined : readFileSync(join(dist, pathname)))
     } catch (error) {
-      if (error.code !== 'ENOENT') throw error
+      if (error.code !== 'ENOENT') {
+        throw error
+      }
     }
   }
   throw new Problem(404, 'Not found')
@@ -884,7 +1004,9 @@ function describeOperations(input, describe, access) {
     available: (workspace, operation, mode) => {
       eligible ??= collaborationApi.discovery(workspace, access)
       if (nativeExperienceOperations.has(operation)) {
-        if (!access.owner || (operation === 'experience-capture' && !previewSocket)) return false
+        if (!access.owner || (operation === 'experience-capture' && !previewSocket)) {
+          return false
+        }
         return mode === 'read' || store.getWorkspace(workspace, 0).status === 'active'
       }
       return eligible(operation, mode)
@@ -894,11 +1016,19 @@ function describeOperations(input, describe, access) {
 function httpServer(handler) {
   return createServer((req, res) => {
     handler(req, res).catch((error) => {
-      if (req.aborted || res.destroyed) return
-      if (res.headersSent) return res.destroy()
+      if (req.aborted || res.destroyed) {
+        return
+      }
+      if (res.headersSent) {
+        return res.destroy()
+      }
       const status = error instanceof Problem ? error.status : error instanceof ZodError ? 400 : 500
-      if (status === 500) console.error('Request failed', error.name, error.code || '')
-      if (res.workpaneOperation) return json(res, operationError(error, status), status)
+      if (status === 500) {
+        console.error('Request failed', error.name, error.code || '')
+      }
+      if (res.workpaneOperation) {
+        return json(res, operationError(error, status), status)
+      }
       if (status === 400 && error instanceof ZodError) {
         const issues = error.issues
           .flatMap(({ path, code, message, keys }) =>
@@ -917,7 +1047,9 @@ function httpServer(handler) {
           400,
         )
       }
-      if (status >= 400 && req.method === 'POST') console.log('write.rejected', status)
+      if (status >= 400 && req.method === 'POST') {
+        console.log('write.rejected', status)
+      }
       json(res, { error: status === 500 ? 'Workpane request failed' : error.message }, status)
     })
   })

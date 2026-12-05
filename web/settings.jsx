@@ -1,5 +1,5 @@
 import { chooseLanguage, languages, locale, t } from './i18n.js'
-import React, { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { Bell, Check, Languages, Palette } from 'lucide-react'
 import { ShellBar } from './mobile-ui.jsx'
 import PushSettings from './tasks/push-settings.jsx'
@@ -35,7 +35,9 @@ export function useAppearance() {
   }, [palette])
   useEffect(() => {
     const sync = (event) => {
-      if (event.key === paletteKey) setPalette(validatePalette(event.newValue))
+      if (event.key === paletteKey) {
+        setPalette(validatePalette(event.newValue))
+      }
     }
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
@@ -55,7 +57,9 @@ export function SettingsPage({ appearance, worker, workerError }) {
     const controller = new AbortController()
     fetch('/api/version', { signal: controller.signal })
       .then((response) => {
-        if (!response.ok) throw new Error('Unable to read Workpane capabilities')
+        if (!response.ok) {
+          throw new Error('Unable to read Workpane capabilities')
+        }
         return response.json()
       })
       .then((value) => setTasks(value.tasks === true))

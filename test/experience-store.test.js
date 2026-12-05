@@ -93,7 +93,7 @@ function fixture(t) {
   return { store, workspace, run, mutate, dir }
 }
 async function reviewed(f, d) {
-  for (const c of d.challenges.filter((c) => !c.reflection))
+  for (const c of d.challenges.filter((c) => !c.reflection)) {
     d = await f.mutate('review', {
       draftId: d.draftId,
       expectedVersion: d.draftVersion,
@@ -101,6 +101,7 @@ async function reviewed(f, d) {
       scope: c.scope,
       reflection: 'Reviewed the concrete interaction and a simpler alternative.',
     })
+  }
   return await f.mutate('review', {
     draftId: d.draftId,
     expectedVersion: d.draftVersion,
@@ -123,8 +124,8 @@ async function published(f, a = artifact()) {
 const code = (expected) => (e) => e.operationCode === expected
 
 test('isolated content lifecycle, principal boundaries, review invalidation, idempotence and fixed revisions', async (t) => {
-  const f = fixture(t),
-    a = artifact()
+  const f = fixture(t)
+  const a = artifact()
   a.program =
     'heading = Title("Review costs", "lg")\nnote = Text("Unknown remains unknown")\nheadingGroup = Card([heading])\nnoteGroup = Card([note])\nroot = Col([headingGroup, noteGroup])'
   let d = await f.mutate('draft', { artifact: a, requestId: 'create' })
@@ -185,9 +186,9 @@ test('isolated content lifecycle, principal boundaries, review invalidation, ide
 })
 
 test('field patches retain null/empty/zero, merge disjoint stale edits and reject overlap or unstable identity', async (t) => {
-  const f = fixture(t),
-    p = await published(f),
-    ref = { contentId: p.contentId, revisionId: p.revisionId, scope: 'workspace' }
+  const f = fixture(t)
+  const p = await published(f)
+  const ref = { contentId: p.contentId, revisionId: p.revisionId, scope: 'workspace' }
   const write = async (expectedVersion, path, value) =>
     await f.mutate('state-patch', { ...ref, expectedVersion, changes: [{ path, value }] })
   let s = f.run('state-read', ref)
@@ -232,9 +233,9 @@ test('field patches retain null/empty/zero, merge disjoint stale edits and rejec
 })
 
 test('source patch preserves saved values, schema changes cannot discard values, historical snapshots freeze and personal scope stays private', async (t) => {
-  const f = fixture(t),
-    p = await published(f),
-    ref = { contentId: p.contentId, revisionId: p.revisionId, scope: 'workspace' }
+  const f = fixture(t)
+  const p = await published(f)
+  const ref = { contentId: p.contentId, revisionId: p.revisionId, scope: 'workspace' }
   await f.mutate('state-patch', {
     ...ref,
     expectedVersion: 0,
@@ -302,8 +303,8 @@ test('source patch preserves saved values, schema changes cannot discard values,
 })
 
 test('invalid drafts retain diagnostics, reference authorization is checked, and failed edits are atomic', async (t) => {
-  const f = fixture(t),
-    a = artifact()
+  const f = fixture(t)
+  const a = artifact()
   a.program = 'root = MissingComponent()'
   let d = await f.mutate('draft', { artifact: a })
   assert.ok(d.diagnostics.some((x) => x.code === 'CAPABILITY_DENIED'))
@@ -386,9 +387,9 @@ test('SQLite close and reopen preserves defaults distinctions and state receipt 
 })
 
 test('isolated preparations bind exact actor/input and reject racing draft versions', async (t) => {
-  const f = fixture(t),
-    a = artifact(),
-    draftInput = { artifact: a, requestId: 'prepared-draft' }
+  const f = fixture(t)
+  const a = artifact()
+  const draftInput = { artifact: a, requestId: 'prepared-draft' }
   assert.throws(
     () => f.store.experience.route(f.workspace, 'owner', 'experience-draft', draftInput),
     code('PREPARATION_REQUIRED'),
@@ -422,12 +423,12 @@ test('isolated preparations bind exact actor/input and reject racing draft versi
   })
   assert.equal(d.validation.artifactHash, d.sourceHash)
   const patchA = {
-      draftId: d.draftId,
-      expectedVersion: 1,
-      requestId: 'a',
-      metadata: { title: 'A' },
-    },
-    patchB = { ...patchA, requestId: 'b', metadata: { title: 'B' } }
+    draftId: d.draftId,
+    expectedVersion: 1,
+    requestId: 'a',
+    metadata: { title: 'A' },
+  }
+  const patchB = { ...patchA, requestId: 'b', metadata: { title: 'B' } }
   const tokenA = await f.store.experience.prepare(f.workspace, 'owner', 'experience-patch', patchA)
   const tokenB = await f.store.experience.prepare(f.workspace, 'owner', 'experience-patch', patchB)
   const updated = f.store.experience.route(f.workspace, 'owner', 'experience-patch', patchA, {
@@ -445,8 +446,8 @@ test('isolated preparations bind exact actor/input and reject racing draft versi
 })
 
 test('worker-composed invalid drafts remain reviewable as diagnostics without main-thread parsing', async (t) => {
-  const f = fixture(t),
-    a = artifact()
+  const f = fixture(t)
+  const a = artifact()
   a.program = 'root = MissingComponent()'
   let d = await f.mutate('draft', { artifact: a })
   assert.ok(d.validation.diagnostics.length)
@@ -468,8 +469,8 @@ test('worker-composed invalid drafts remain reviewable as diagnostics without ma
   )
 })
 test('revocation during async preparation prevents any write', async (t) => {
-  const f = fixture(t),
-    input = { artifact: artifact(), requestId: 'revoked' }
+  const f = fixture(t)
+  const input = { artifact: artifact(), requestId: 'revoked' }
   await assert.rejects(
     f.store.experience.execute(f.workspace, 'owner', 'experience-draft', input, {
       revalidate() {
@@ -486,9 +487,9 @@ test('revocation during async preparation prevents any write', async (t) => {
 })
 
 test('source patches reject saved array bound violations, allow expansion and preserve saved values atomically', async (t) => {
-  const f = fixture(t),
-    p = await published(f),
-    ref = { contentId: p.contentId, revisionId: p.revisionId, scope: 'workspace' }
+  const f = fixture(t)
+  const p = await published(f)
+  const ref = { contentId: p.contentId, revisionId: p.revisionId, scope: 'workspace' }
   const saved = [
     { id: 'a', label: 'Alpha', amount: 100 },
     { id: 'b', label: 'Beta', amount: null },
@@ -528,29 +529,29 @@ test('source patches reject saved array bound violations, allow expansion and pr
 })
 
 test('page budgets compose shared state with each personal state without mixing private readers', async (t) => {
-  const f = fixture(t),
-    a = artifact(),
-    bulk = (id, scope) => ({
-      id,
-      scope,
-      type: 'array',
-      nullable: false,
-      meaning: id,
-      initial: [],
-      maxItems: 20,
-      items: { type: 'string', nullable: false },
-    })
+  const f = fixture(t)
+  const a = artifact()
+  const bulk = (id, scope) => ({
+    id,
+    scope,
+    type: 'array',
+    nullable: false,
+    meaning: id,
+    initial: [],
+    maxItems: 20,
+    items: { type: 'string', nullable: false },
+  })
   a.stateSchema.fields.push(bulk('sharedBulk', 'workspace'), bulk('personalBulk', 'personal'))
-  const p = await published(f, a),
-    ref = { contentId: p.contentId, revisionId: p.revisionId },
-    payload = (count) => Array(count).fill('x'.repeat(10000))
+  const p = await published(f, a)
+  const ref = { contentId: p.contentId, revisionId: p.revisionId }
+  const payload = (count) => Array(count).fill('x'.repeat(10000))
   await f.mutate('state-patch', {
     ...ref,
     scope: 'workspace',
     expectedVersion: 0,
     changes: [{ path: ['sharedBulk'], value: payload(14) }],
   })
-  for (const owner of ['alice', 'bob'])
+  for (const owner of ['alice', 'bob']) {
     await f.mutate(
       'state-patch',
       {
@@ -561,6 +562,7 @@ test('page budgets compose shared state with each personal state without mixing 
       },
       owner,
     )
+  }
   // Each personal blob is legal alone; a larger one fails only after composition.
   await assert.rejects(
     f.mutate(
@@ -591,7 +593,7 @@ test('page budgets compose shared state with each personal state without mixing 
   )
   assert.equal(f.run('state-read', { ...ref, scope: 'workspace' }).values.sharedBulk.length, 14)
   // Source defaults alone fit the budget, but defaults + retained values do not.
-  let d = await f.mutate('draft', {
+  const d = await f.mutate('draft', {
     artifact: a,
     baseRevision: { contentId: p.contentId, revisionId: p.revisionId },
   })
@@ -622,9 +624,9 @@ test('page budgets compose shared state with each personal state without mixing 
   )
 })
 test('prepared source patches recheck saved values changed while the worker was running', async (t) => {
-  const f = fixture(t),
-    p = await published(f),
-    ref = { contentId: p.contentId, revisionId: p.revisionId, scope: 'workspace' }
+  const f = fixture(t)
+  const p = await published(f)
+  const ref = { contentId: p.contentId, revisionId: p.revisionId, scope: 'workspace' }
   const d = await f.mutate('draft', {
     artifact: artifact(),
     baseRevision: { contentId: p.contentId, revisionId: p.revisionId },
@@ -666,8 +668,8 @@ test('prepared source patches recheck saved values changed while the worker was 
 })
 
 test('scoped review batches are atomic, idempotent and never bypass final closure', async (t) => {
-  const f = fixture(t),
-    d = await f.mutate('draft', { artifact: artifact() })
+  const f = fixture(t)
+  const d = await f.mutate('draft', { artifact: artifact() })
   const base = { draftId: d.draftId, expectedVersion: d.draftVersion, sourceHash: d.sourceHash }
   const reviews = d.challenges.map((c) => ({
     scope: c.scope,
@@ -700,8 +702,8 @@ test('scoped review batches are atomic, idempotent and never bypass final closur
     }),
     code('REVIEW_BATCH'),
   )
-  const command = { ...base, reviews, requestId: 'batch-once' },
-    r = await f.mutate('review', command)
+  const command = { ...base, reviews, requestId: 'batch-once' }
+  const r = await f.mutate('review', command)
   assert.equal(r.draftVersion, d.draftVersion + 1)
   assert.ok(r.challenges.every((c) => c.reflection))
   assert.equal(r.final, null)
@@ -713,8 +715,8 @@ test('scoped review batches are atomic, idempotent and never bypass final closur
 })
 
 test('an unreviewed visual group blocks final closure even when its parent was reviewed', async (t) => {
-  const f = fixture(t),
-    a = artifact()
+  const f = fixture(t)
+  const a = artifact()
   a.program = 'quote = Card([Text("Confirm the quoted amount")])\nroot = Col([quote])'
   let d = await f.mutate('draft', { artifact: a })
   d = await f.mutate('review', {
@@ -754,16 +756,16 @@ test('an unreviewed visual group blocks final closure even when its parent was r
 })
 
 test('old open policy rejects review and commit until explicit patch revalidates every scope', async (t) => {
-  const f = fixture(t),
-    a = artifact()
+  const f = fixture(t)
+  const a = artifact()
   a.program = 'label = Text("Confirm the quote")\nquote = Card([label])\nroot = Col([quote])'
   let d = await reviewed(f, await f.mutate('draft', { artifact: a }))
   const db = new DatabaseSync(join(f.dir, 'workpane.sqlite'))
   try {
     // Simulate a stored older policy while retaining even matching fingerprints:
     // the explicit version change must never trust previous attestations.
-    const old = { ...d, policyVersion: 'workpane.experience-policy/4' },
-      serialized = JSON.stringify(old)
+    const old = { ...d, policyVersion: 'workpane.experience-policy/4' }
+    const serialized = JSON.stringify(old)
     db.prepare('UPDATE experience_draft SET state=? WHERE id=?').run(serialized, d.draftId)
     const changed = (error) =>
       error.status === 409 &&
@@ -792,8 +794,8 @@ test('old open policy rejects review and commit until explicit patch revalidates
       db.prepare('SELECT state FROM experience_draft WHERE id=?').get(d.draftId).state,
       serialized,
     )
-    const beforeIds = new Set(d.challenges.map((c) => c.challengeId)),
-      beforeVersion = d.draftVersion
+    const beforeIds = new Set(d.challenges.map((c) => c.challengeId))
+    const beforeVersion = d.draftVersion
     d = await f.mutate('patch', { draftId: d.draftId, expectedVersion: d.draftVersion })
     assert.equal(d.policyVersion, POLICY)
     assert.equal(d.draftVersion, beforeVersion + 1)

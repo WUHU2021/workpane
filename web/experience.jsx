@@ -12,7 +12,9 @@ import { useExperienceContext } from './experience-context.js'
 const emptyTasks = Object.freeze({})
 
 function decorate(Component, name) {
-  if (name === 'Grid') Component = experienceComponents.Grid
+  if (name === 'Grid') {
+    Component = experienceComponents.Grid
+  }
   return function AnchoredComponent(props) {
     const host = useContext(ExperienceHost)
     // Upstream joins suffix units directly; separate words/CJK in visual and ARIA readouts.
@@ -20,8 +22,9 @@ function decorate(Component, name) {
       name === 'Slider' &&
       typeof props.props?.unit === 'string' &&
       /^[\p{L}\p{N}]/u.test(props.props.unit)
-    )
+    ) {
       props = { ...props, props: { ...props.props, unit: ' ' + props.props.unit } }
+    }
     const recordCandidates =
       name === 'RecordField'
         ? host.recordStatements?.filter(
@@ -57,9 +60,12 @@ function decorate(Component, name) {
       ['G', 'Circle', 'Ellipse', 'Rect', 'Line', 'Path', 'Polyline', 'Polygon', 'SvgText'].includes(
         name,
       )
-    )
+    ) {
       return <Component {...props} />
-    if (!targetId && !host.hasCalculations) return <Component {...props} />
+    }
+    if (!targetId && !host.hasCalculations) {
+      return <Component {...props} />
+    }
     const label = String(
       props.props?.title || props.props?.label || props.props?.text || targetId,
     ).slice(0, 160)
@@ -98,14 +104,15 @@ function decorate(Component, name) {
     // Inline branches have no standalone argument map: mask their metadata
     // conservatively when the owner depends on unavailable calculations.
     if (unavailable && metadata) {
-      const next = { ...props.props },
-        args = host.statementArgs?.get(ownerId) || [],
-        names = Object.keys(library.components[name].props.shape)
+      const next = { ...props.props }
+      const args = host.statementArgs?.get(ownerId) || []
+      const names = Object.keys(library.components[name].props.shape)
       for (const key of metadata) {
         const arg = args[names.indexOf(key)]
-        if (!anchorId || (arg && !['Str', 'Num', 'Bool', 'Null'].includes(arg.k)))
+        if (!anchorId || (arg && !['Str', 'Num', 'Bool', 'Null'].includes(arg.k))) {
           next[key] =
             key === 'value' ? null : t('experience.calculate-not-available-for-the-time-being')
+        }
       }
       props = { ...props, props: next }
     }
@@ -207,7 +214,9 @@ const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const defaults = (artifact) =>
   Object.fromEntries(artifact.stateSchema.fields.map((f) => [f.id, f.initial]))
 export function stateChanges(before, after, path = []) {
-  if (equal(before, after)) return []
+  if (equal(before, after)) {
+    return []
+  }
   if (
     Array.isArray(before) &&
     Array.isArray(after) &&
@@ -217,7 +226,7 @@ export function stateChanges(before, after, path = []) {
       before.map((x) => x.id),
       after.map((x) => x.id),
     )
-  )
+  ) {
     return after.flatMap((item) =>
       stateChanges(
         before.find((x) => x.id === item.id),
@@ -225,6 +234,7 @@ export function stateChanges(before, after, path = []) {
         [...path, { recordId: item.id }],
       ),
     )
+  }
   if (
     before &&
     after &&
@@ -232,8 +242,9 @@ export function stateChanges(before, after, path = []) {
     !Array.isArray(after) &&
     typeof before === 'object' &&
     typeof after === 'object'
-  )
+  ) {
     return Object.keys(after).flatMap((k) => stateChanges(before[k], after[k], [...path, k]))
+  }
   return [{ path, value: after }]
 }
 function useThemeMode(explicit) {
@@ -247,8 +258,8 @@ function useThemeMode(explicit) {
       setMode(explicit)
       return
     }
-    const media = matchMedia('(prefers-color-scheme: dark)'),
-      change = () => setMode(detect())
+    const media = matchMedia('(prefers-color-scheme: dark)')
+    const change = () => setMode(detect())
     media.addEventListener('change', change)
     const observer = new MutationObserver(change)
     observer.observe(document.documentElement, {
@@ -268,7 +279,9 @@ class ExperienceBoundary extends React.Component {
     return { error }
   }
   componentDidUpdate(previous) {
-    if (previous.program !== this.props.program && this.state.error) this.setState({ error: null })
+    if (previous.program !== this.props.program && this.state.error) {
+      this.setState({ error: null })
+    }
   }
   render() {
     return this.state.error ? (
@@ -296,9 +309,9 @@ export function ExperienceRenderer({
   taskActionsReadOnly = false,
   review,
 }) {
-  const mode = useThemeMode(theme),
-    [invalid, setInvalidStatements] = useState(() => new Set()),
-    inputTargets = useRef(new Map())
+  const mode = useThemeMode(theme)
+  const [invalid, setInvalidStatements] = useState(() => new Set())
+  const inputTargets = useRef(new Map())
   const current = useRef({ ...defaults(artifact), ...state })
   current.current = { ...defaults(artifact), ...state }
   const calculation = useCalculations(
@@ -331,19 +344,27 @@ export function ExperienceRenderer({
     [artifact, materialized],
   )
   const derivedStatements = useMemo(() => {
-    const byId = new Map(compiled.index.map((s) => [s.id, s])),
-      memo = new Set(),
-      visiting = new Set()
+    const byId = new Map(compiled.index.map((s) => [s.id, s]))
+    const memo = new Set()
+    const visiting = new Set()
     function depends(id) {
-      if (id.startsWith('$derived_') || memo.has(id)) return true
-      if (visiting.has(id)) return false
+      if (id.startsWith('$derived_') || memo.has(id)) {
+        return true
+      }
+      if (visiting.has(id)) {
+        return false
+      }
       visiting.add(id)
       const found = byId.get(id)?.dependencies.some(depends)
       visiting.delete(id)
-      if (found) memo.add(id)
+      if (found) {
+        memo.add(id)
+      }
       return !!found
     }
-    for (const id of byId.keys()) depends(id)
+    for (const id of byId.keys()) {
+      depends(id)
+    }
     return memo
   }, [compiled])
   inputTargets.current = new Map(
@@ -355,7 +376,9 @@ export function ExperienceRenderer({
   const statementArgs = new Map((compiled.statements || []).map((s) => [s.id, s.ast?.args || []]))
   const setInvalid = useCallback((id, value) => {
     setInvalidStatements((previous) => {
-      if (previous.has(id) === value) return previous
+      if (previous.has(id) === value) {
+        return previous
+      }
       const next = new Set(previous)
       value ? next.add(id) : next.delete(id)
       return next
@@ -402,7 +425,9 @@ export function ExperienceRenderer({
   const checkChange = useCallback(
     (target, value) => {
       const id = target?.replace(/^\$/, '')
-      if (!artifact.stateSchema.fields.some((f) => f.id === id)) return false
+      if (!artifact.stateSchema.fields.some((f) => f.id === id)) {
+        return false
+      }
       const next = { ...current.current, [id]: value }
       const checked = guard.check(next)
       if (!checked.ok) {
@@ -457,7 +482,9 @@ export function ExperienceRenderer({
   function gate(event) {
     // Escape only closes a local editor. Keep this recovery path available even
     // when raw input/interaction limits block mutations and persistence.
-    if (event.type === 'keydown' && event.key === 'Escape') return
+    if (event.type === 'keydown' && event.key === 'Escape') {
+      return
+    }
     const result = guard.event(current.current)
     if (
       !result.ok ||
@@ -470,7 +497,9 @@ export function ExperienceRenderer({
     }
     // Clearing an ancestor alert during capture can restore a controlled input
     // before its onChange reads the draft. Clear it only after accepted changes.
-    if (event.type !== 'input') setGuardError('')
+    if (event.type !== 'input') {
+      setGuardError('')
+    }
   }
   const initialState = useMemo(
     () =>
@@ -484,15 +513,19 @@ export function ExperienceRenderer({
   const update = useCallback(
     (snapshot) => {
       const values = {}
-      for (const f of artifact.stateSchema.fields)
-        if (Object.hasOwn(snapshot, '$' + f.id)) values[f.id] = snapshot['$' + f.id]
-      if (Object.values(values).some((v) => v === undefined))
+      for (const f of artifact.stateSchema.fields) {
+        if (Object.hasOwn(snapshot, '$' + f.id)) {
+          values[f.id] = snapshot['$' + f.id]
+        }
+      }
+      if (Object.values(values).some((v) => v === undefined)) {
         throw new Error('State cannot contain undefined')
+      }
       onStateChange?.(values)
     },
     [artifact, onStateChange],
   )
-  if (!materialized)
+  if (!materialized) {
     return calculation.error ? (
       <CalculationRecovery
         artifact={artifact}
@@ -506,19 +539,22 @@ export function ExperienceRenderer({
         {t('experience.preparing-interactive-content')}
       </div>
     )
-  if (compiled.diagnostics.length)
+  }
+  if (compiled.diagnostics.length) {
     return (
       <div role="alert" className="experience-document experience-diagnostic">
         {compiled.diagnostics.map((d) => `${d.statementId || 'program'}: ${d.message}`).join('; ')}
       </div>
     )
+  }
   const checked = guard.check(current.current)
-  if (!checked.ok)
+  if (!checked.ok) {
     return (
       <div role="alert" className="experience-document experience-diagnostic">
         {checked.diagnostics[0].message}
       </div>
     )
+  }
   return (
     <div
       className="experience-document"
@@ -568,12 +604,12 @@ export function ExperienceRenderer({
   )
 }
 function CalculationRecovery({ artifact, state, error, onStateChange, retry }) {
-  const ids = new Set((artifact.calculations || []).flatMap((c) => c.inputs)),
-    fields = artifact.stateSchema.fields.filter((f) => ids.has(f.id))
+  const ids = new Set((artifact.calculations || []).flatMap((c) => c.inputs))
+  const fields = artifact.stateSchema.fields.filter((f) => ids.has(f.id))
   const [raw, setRaw] = useState(() =>
-      JSON.stringify(Object.fromEntries(fields.map((f) => [f.id, state[f.id]])), null, 2),
-    ),
-    [message, setMessage] = useState('')
+    JSON.stringify(Object.fromEntries(fields.map((f) => [f.id, state[f.id]])), null, 2),
+  )
+  const [message, setMessage] = useState('')
   function apply() {
     try {
       const values = JSON.parse(raw)
@@ -582,11 +618,14 @@ function CalculationRecovery({ artifact, state, error, onStateChange, retry }) {
         typeof values !== 'object' ||
         Array.isArray(values) ||
         Object.keys(values).some((id) => !ids.has(id))
-      )
+      ) {
         throw Error(t('experience.only-fill-in-the-listed-calculation-input'))
-      const next = { ...state, ...values },
-        checked = createRuntimeGuard({ stateSchema: artifact.stateSchema }).check(next)
-      if (!checked.ok) throw Error(checked.diagnostics[0].message)
+      }
+      const next = { ...state, ...values }
+      const checked = createRuntimeGuard({ stateSchema: artifact.stateSchema }).check(next)
+      if (!checked.ok) {
+        throw Error(checked.diagnostics[0].message)
+      }
       setMessage('')
       onStateChange?.(next)
       retry?.()
@@ -634,11 +673,11 @@ export function ExperienceDocument({
   tasks = emptyTasks,
   theme,
 }) {
-  const [values, setValues] = useState(() => ({ ...defaults(artifact), ...fixtureState })),
-    [ready, setReady] = useState(preview || !!fixtureState),
-    [status, setStatus] = useState(''),
-    [saving, setSaving] = useState(false),
-    [valid, setValid] = useState(true)
+  const [values, setValues] = useState(() => ({ ...defaults(artifact), ...fixtureState }))
+  const [ready, setReady] = useState(preview || !!fixtureState)
+  const [status, setStatus] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [valid, setValid] = useState(true)
   const requestReference = {
     workspaceId: reference?.workspaceId,
     contentId: reference?.contentId ?? reference?.id,
@@ -656,13 +695,13 @@ export function ExperienceDocument({
     artifact,
   })
   const activeContent = useRef(null)
-  const base = useRef({}),
-    versions = useRef({}),
-    latest = useRef(values),
-    mounted = useRef(true)
+  const base = useRef({})
+  const versions = useRef({})
+  const latest = useRef(values)
+  const mounted = useRef(true)
   latest.current = values
-  const fields = artifact.stateSchema.fields,
-    scopes = [...new Set(fields.map((f) => f.scope).filter((s) => s !== 'view'))]
+  const fields = artifact.stateSchema.fields
+  const scopes = [...new Set(fields.map((f) => f.scope).filter((s) => s !== 'view'))]
   useEffect(() => {
     mounted.current = true
     return () => {
@@ -686,12 +725,16 @@ export function ExperienceDocument({
             .map((f) => [f.id, latest.current[f.id]]),
         )
       : {}
-    if (!sameContent) setReady(false)
+    if (!sameContent) {
+      setReady(false)
+    }
     Promise.all(
       scopes.map((scope) => api('/api/experience/state-read', { ...requestReference, scope })),
     )
       .then((results) => {
-        if (cancelled) return
+        if (cancelled) {
+          return
+        }
         const restored = { ...defaults(artifact) }
         for (const result of results) {
           Object.assign(restored, result.values)
@@ -702,7 +745,9 @@ export function ExperienceDocument({
         setReady(true)
       })
       .catch((error) => {
-        if (!cancelled) setStatus(error.message)
+        if (!cancelled) {
+          setStatus(error.message)
+        }
       })
     return () => {
       cancelled = true
@@ -710,19 +755,22 @@ export function ExperienceDocument({
   }, [reference?.contentId, reference?.id, reference?.revisionId, preview])
   const blockedEffects = useRef([])
   useEffect(() => {
-    if (preview)
+    if (preview) {
       window.__workpaneExperiencePreview = {
         ...window.__workpaneExperiencePreview,
         state: values,
         blockedEffects: blockedEffects.current,
       }
+    }
   }, [preview, values])
   const dispatch = useCallback(
     async (event) => {
       const actionId = event.actionId ?? event.params?.actionId ?? event.args?.actionId
-      const action = artifact.actions.find((action) => action.id === actionId),
-        task = context.tasks[action?.taskId]
-      if (!action) throw Error(t('experience.this-operation-is-not-declared'))
+      const action = artifact.actions.find((action) => action.id === actionId)
+      const task = context.tasks[action?.taskId]
+      if (!action) {
+        throw Error(t('experience.this-operation-is-not-declared'))
+      }
       if (
         action.type === 'task.complete' &&
         (context.status !== 'ready' ||
@@ -731,13 +779,16 @@ export function ExperienceDocument({
           !['open', 'in_progress', 'waiting_user', 'waiting_external', 'deferred'].includes(
             task.state,
           ))
-      )
+      ) {
         throw Error(t('experience.please-read-the-current-operational-task-status'))
+      }
       if (preview) {
         blockedEffects.current.push({ type: 'would-dispatch', actionId })
         return onAction?.(event)
       }
-      if (onAction) return onAction(event)
+      if (onAction) {
+        return onAction(event)
+      }
       try {
         const result = await api('/api/experience/action', {
           ...requestReference,
@@ -745,14 +796,20 @@ export function ExperienceDocument({
           requestId: crypto.randomUUID(),
           ...(task ? { expectedVersion: task.version } : {}),
         })
-        if (result.task) acceptTask(result.task)
+        if (result.task) {
+          acceptTask(result.task)
+        }
         setStatus(t('experience.operation-completed-and-read-back'))
-        if (result.link && result.link.startsWith('/w/')) location.assign(result.link)
+        if (result.link && result.link.startsWith('/w/')) {
+          location.assign(result.link)
+        }
         return result
       } catch (error) {
         // Refresh authoritative state after a failed task write, but never retry the
         // mutation. This also handles API clients that do not expose HTTP status.
-        if (action.type === 'task.complete') await refreshTasks(true)
+        if (action.type === 'task.complete') {
+          await refreshTasks(true)
+        }
         throw error
       }
     },
@@ -801,7 +858,9 @@ export function ExperienceDocument({
         const changes = fields
           .filter((f) => f.scope === scope)
           .flatMap((f) => stateChanges(base.current[f.id], sent[f.id], [f.id]))
-        if (!changes.length) continue
+        if (!changes.length) {
+          continue
+        }
         const result = await api('/api/experience/state-patch', {
           ...requestReference,
           scope,
@@ -813,30 +872,40 @@ export function ExperienceDocument({
         // Keep edits made while a save is in flight; accept unrelated server edits.
         const merged = { ...latest.current }
         for (const [id, value] of Object.entries(result.values)) {
-          if (equal(latest.current[id], sent[id])) merged[id] = value
+          if (equal(latest.current[id], sent[id])) {
+            merged[id] = value
+          }
           base.current[id] = value
         }
         latest.current = merged
-        if (mounted.current) setValues(merged)
+        if (mounted.current) {
+          setValues(merged)
+        }
       }
-      if (mounted.current) setStatus(t('experience.saved-to-continue-with-other-devices'))
+      if (mounted.current) {
+        setStatus(t('experience.saved-to-continue-with-other-devices'))
+      }
     } catch (error) {
-      if (mounted.current)
+      if (mounted.current) {
         setStatus(
           error.code === 'STATE_CONFLICT'
             ? t('experience.the-same-field-has-also-been-modified')
             : error.message,
         )
+      }
     } finally {
-      if (mounted.current) setSaving(false)
+      if (mounted.current) {
+        setSaving(false)
+      }
     }
   }
-  if (!ready)
+  if (!ready) {
     return (
       <div className="experience-document" role="status">
         {status || t('experience.reading-saved-contents')}
       </div>
     )
+  }
   return (
     <>
       <ExperienceRenderer

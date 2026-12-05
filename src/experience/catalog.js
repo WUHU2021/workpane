@@ -306,11 +306,15 @@ export function createExperienceLibrary({ components = {}, decorate = (c) => c }
             'MonthsBetween',
             'StartOf',
           ].includes(n)
-        )
+        ) {
           return fn
+        }
         const shape = { ...fn.params.shape }
-        for (const key of ['date', 'from', 'to'])
-          if (shape[key]) shape[key] = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+        for (const key of ['date', 'from', 'to']) {
+          if (shape[key]) {
+            shape[key] = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+          }
+        }
         return {
           ...fn,
           params: z.object(shape),

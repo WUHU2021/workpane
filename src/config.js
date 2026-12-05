@@ -9,7 +9,9 @@ export const dataDirectory = (env) =>
   env.WORKPANE_DATA_DIR || join(env.XDG_STATE_HOME || join(homedir(), '.local/state'), 'workpane')
 
 function readCommand(value) {
-  if (!value) return null
+  if (!value) {
+    return null
+  }
   try {
     const command = JSON.parse(value)
     if (
@@ -29,7 +31,9 @@ function readCommand(value) {
 }
 
 function readFileRoots(value) {
-  if (!value) return []
+  if (!value) {
+    return []
+  }
   try {
     const mounts = JSON.parse(value)
     if (
@@ -46,8 +50,9 @@ function readFileRoots(value) {
           isAbsolute(mount.path),
       ) &&
       new Set(mounts.map((mount) => mount.id)).size === mounts.length
-    )
+    ) {
       return mounts
+    }
   } catch {
     /* Report the key without including private paths. */
   }
@@ -71,8 +76,9 @@ export function serverConfig(env = process.env) {
         .filter(Boolean),
     ),
   )
-  if (token.length < 32)
+  if (token.length < 32) {
     throw new Error('Set WORKPANE_TOKEN to a random secret of at least 32 characters')
+  }
   if (!Number.isSafeInteger(assetQuotaMiB) || assetQuotaMiB < 50 || assetQuotaMiB > 1048576) {
     throw new Error('WORKPANE_ASSET_QUOTA_MIB must be an integer between 50 and 1048576')
   }
@@ -88,10 +94,11 @@ export function serverConfig(env = process.env) {
       !/^[A-Za-z0-9_.-]{1,64}$/.test(webUser) ||
       webPassword.length < 24 ||
       webPassword.length > 256)
-  )
+  ) {
     throw new Error(
       'The network listener needs a canonical HTTP(S) origin, an IP bind address, a separate port and a password of 24–256 characters',
     )
+  }
   if (!webOrigin && (env.WORKPANE_WEB_HOST || env.WORKPANE_WEB_PORT || webPassword)) {
     throw new Error('Set WORKPANE_WEB_ORIGIN to enable the authenticated network listener')
   }

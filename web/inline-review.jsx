@@ -1,5 +1,5 @@
 import { t, locale } from './i18n.js'
-import React, { useCallback, useEffect, useLayoutEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useId, useRef, useState } from 'react'
 import { Check, CornerUpLeft, MessageSquarePlus, MoreHorizontal, RotateCcw } from 'lucide-react'
 import { DictationField } from './dictation.jsx'
 import { IconAction, MobilePanel, Sections } from './mobile-ui.jsx'
@@ -42,19 +42,25 @@ export function useInlineReview({ data, paneBody, api, available }) {
   const tell = useCallback((action, value) => setCommand({ action, value }), [])
   const reload = useCallback(
     async (before) => {
-      if (!available) return
+      if (!available) {
+        return
+      }
       const request = ++last.current
       try {
         const found = await api(
           reviewPath('', { workspaceId, contentId, ...(before ? { before } : {}) }),
         )
-        if (request !== last.current) return
+        if (request !== last.current) {
+          return
+        }
         setRows((previous) => (before ? [...previous, ...found.items] : found.items))
         setNext(found.next)
         setOpenCount(found.openCount ?? 0)
         setError('')
       } catch (error) {
-        if (request === last.current) setError(error.message)
+        if (request === last.current) {
+          setError(error.message)
+        }
       }
     },
     [api, available, workspaceId, contentId],
@@ -77,9 +83,13 @@ export function useInlineReview({ data, paneBody, api, available }) {
     }
   }, [reload, revisionId])
   useEffect(() => {
-    if (!available || rich || composition) return
+    if (!available || rich || composition) {
+      return
+    }
     const root = paneBody.current?.querySelector('.document')
-    if (!root) return
+    if (!root) {
+      return
+    }
     const helper = reviewAnchors(root)
     markdown.current = helper
     let timer
@@ -92,7 +102,9 @@ export function useInlineReview({ data, paneBody, api, available }) {
     }
     function openMark(event) {
       const ids = helper.activate(event)
-      if (ids) activate(ids)
+      if (ids) {
+        activate(ids)
+      }
     }
     root.addEventListener('click', openMark)
     root.addEventListener('keydown', openMark)
@@ -107,7 +119,9 @@ export function useInlineReview({ data, paneBody, api, available }) {
     }
   }, [available, rich, composition, revisionId, paneBody, activate])
   function objectTarget(row) {
-    if (row.anchor.kind !== 'object') return null
+    if (row.anchor.kind !== 'object') {
+      return null
+    }
     const target = paneBody.current?.querySelector(
       '[data-experience-anchor="' + CSS.escape(row.anchor.anchorId) + '"]',
     )
@@ -118,10 +132,13 @@ export function useInlineReview({ data, paneBody, api, available }) {
       : null
   }
   useEffect(() => {
-    if (!available) return
+    if (!available) {
+      return
+    }
     const items = rows.slice(0, 100).map(({ id, anchor, status }) => ({ id, anchor, status }))
-    if (rich) tell('paint', items)
-    else if (composition)
+    if (rich) {
+      tell('paint', items)
+    } else if (composition) {
       setLocations(
         Object.fromEntries(
           rows.map((row) => [
@@ -132,21 +149,25 @@ export function useInlineReview({ data, paneBody, api, available }) {
           ]),
         ),
       )
-    else if (markdown.current)
+    } else if (markdown.current) {
       setLocations(
         Object.fromEntries(markdown.current.paint(items).map((item) => [item.id, item.located])),
       )
+    }
   }, [available, rich, composition, paneBody, rows, tell, revisionId])
   const receive = useCallback(
     (kind, value) => {
-      if (kind === 'selection' && value === null) setSelection(null)
+      if (kind === 'selection' && value === null) {
+        setSelection(null)
+      }
       if (
         kind === 'activate' &&
         Array.isArray(value) &&
         value.length <= 100 &&
         value.every((id) => /^[a-f0-9-]{36}$/.test(id))
-      )
+      ) {
         activate(value)
+      }
       if (
         kind === 'selection' &&
         value?.kind === 'text' &&
@@ -180,13 +201,16 @@ export function useInlineReview({ data, paneBody, api, available }) {
           ),
         )
       }
-      if (kind === 'jump' && value === false)
+      if (kind === 'jump' && value === false) {
         setError(t('inline-review.this-comment-cannot-be-reliably-located-in'))
+      }
     },
     [activate],
   )
   function start(kind) {
-    if (pick) tell('pick', false)
+    if (pick) {
+      tell('pick', false)
+    }
     setPick(false)
     setOpenIds([])
     setAnchor(kind === 'selection' ? selection : kind === 'page' ? { kind: 'page' } : null)
@@ -198,8 +222,9 @@ export function useInlineReview({ data, paneBody, api, available }) {
   }
   function locate(row) {
     requestAnimationFrame(() => {
-      if (rich) tell('jump', row.anchor)
-      else if (composition && row.anchor.kind === 'object') {
+      if (rich) {
+        tell('jump', row.anchor)
+      } else if (composition && row.anchor.kind === 'object') {
         const target = objectTarget(row)
         if (target) {
           for (
@@ -207,19 +232,28 @@ export function useInlineReview({ data, paneBody, api, available }) {
             panel && panel !== paneBody.current;
             panel = panel.parentElement
           ) {
-            if (panel.tagName === 'DETAILS') panel.open = true
+            if (panel.tagName === 'DETAILS') {
+              panel.open = true
+            }
           }
           target.scrollIntoView({ block: 'nearest' })
           target.querySelector('button')?.focus({ preventScroll: true })
-        } else setError(t('inline-review.this-comment-cannot-be-reliably-located-in'))
-      } else if (!markdown.current?.jump(row.anchor))
+        } else {
+          setError(t('inline-review.this-comment-cannot-be-reliably-located-in'))
+        }
+      } else if (!markdown.current?.jump(row.anchor)) {
         setError(t('inline-review.this-comment-cannot-be-reliably-located-in'))
+      }
     })
   }
   useEffect(() => {
-    if (!available) return
+    if (!available) {
+      return
+    }
     const load = () => {
-      if (!document.hidden) reload()
+      if (!document.hidden) {
+        reload()
+      }
     }
     const timer = setInterval(load, 15000)
     window.addEventListener('focus', load)
@@ -272,8 +306,12 @@ function ReviewComposer({
   const request = useRef(null)
   async function submit(event) {
     event.preventDefault()
-    if (busy || !text.trim()) return
-    if (request.current?.text !== text) request.current = { text, id: crypto.randomUUID() }
+    if (busy || !text.trim()) {
+      return
+    }
+    if (request.current?.text !== text) {
+      request.current = { text, id: crypto.randomUUID() }
+    }
     setBusy(true)
     setError('')
     try {
@@ -527,10 +565,14 @@ function ReviewRow({ row, controller, api, focus }) {
 export function ReviewDialog({ controller, api }) {
   const [filter, setFilter] = useState('open')
   useEffect(() => {
-    if (controller.openIds.length) setFilter('open')
+    if (controller.openIds.length) {
+      setFilter('open')
+    }
   }, [controller.openIds])
-  if (!controller.open) return null
-  if (controller.anchor)
+  if (!controller.open) {
+    return null
+  }
+  if (controller.anchor) {
     return (
       <ReviewComposer
         title={t('inline-review.inline-comments')}
@@ -553,6 +595,7 @@ export function ReviewDialog({ controller, api }) {
         }}
       />
     )
+  }
   const list = controller.rows.filter((row) => filter === 'all' || row.status === filter)
   const items = controller.openIds.length
     ? [

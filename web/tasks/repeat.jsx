@@ -1,5 +1,5 @@
 import { t, locale } from '../i18n.js'
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { QuickChoices } from './fields.jsx'
 
 const weekdays = [
@@ -12,7 +12,9 @@ const weekdays = [
   t('repeat.sunday'),
 ]
 export function repeatLabel(rule) {
-  if (!rule) return t('repeat.once')
+  if (!rule) {
+    return t('repeat.once')
+  }
   const cadence =
     rule.frequency === 'interval'
       ? t(
@@ -101,7 +103,9 @@ export function RepeatFields({ value, onChange, linked, when }) {
                 aria-pressed={selected}
                 aria-disabled={(selected && value.weekdays.length === 1) || undefined}
                 onClick={() => {
-                  if (selected && value.weekdays.length === 1) return
+                  if (selected && value.weekdays.length === 1) {
+                    return
+                  }
                   change({
                     weekdays: selected
                       ? value.weekdays.filter((current) => current !== day)
@@ -135,7 +139,9 @@ export function RepeatFields({ value, onChange, linked, when }) {
             value={hasEnd ? 'date' : 'stop'}
             onChange={(event) => {
               setHasEnd(event.target.value === 'date')
-              if (event.target.value !== 'date') change({ until: undefined })
+              if (event.target.value !== 'date') {
+                change({ until: undefined })
+              }
             }}
           >
             <option value="stop">

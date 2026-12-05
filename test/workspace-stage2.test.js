@@ -54,7 +54,9 @@ test(
       await Promise.race([
         new Promise((resolve) =>
           child.stdout.on('data', (value) => {
-            if (value.includes('Workpane ready')) resolve()
+            if (value.includes('Workpane ready')) {
+              resolve()
+            }
           }),
         ),
         once(child, 'exit').then(() => {

@@ -112,7 +112,7 @@ export function operationContract(raw, { describe, available, Problem }) {
     (item) =>
       (!domain || item.domain === domain) && available(workspaceId, item.operation, item.mode),
   )
-  if (!describe)
+  if (!describe) {
     return {
       contractVersion: operationContractVersion,
       describeTool: describeOperationTool,
@@ -122,21 +122,26 @@ export function operationContract(raw, { describe, available, Problem }) {
       },
       operations,
     }
+  }
   const item = operations.find((item) => item.operation === operation)
-  if (!item) throw new Problem(404, 'Operation is unavailable for this Workspace and grant.')
-  if (!item.schemaAvailable)
+  if (!item) {
+    throw new Problem(404, 'Operation is unavailable for this Workspace and grant.')
+  }
+  if (!item.schemaAvailable) {
     return {
       contractVersion: operationContractVersion,
       ...item,
       guideTopic: 'operation-governance',
     }
+  }
   const contract = reminderSchemas.has(operation)
     ? reminderContract({ operation })
     : {
         inputSchema: z.toJSONSchema(schemas[operation], { io: 'input' }),
       }
-  if (operation === 'task-update')
+  if (operation === 'task-update') {
     contract.notes = ['Omit workspaceId when editing through a scoped grant.']
+  }
   return {
     contractVersion: operationContractVersion,
     ...item,
@@ -173,12 +178,13 @@ const problems = {
 function fieldIssues(entries, prefix = []) {
   return entries.flatMap(({ path = [], code, message, keys, errors }) => {
     const at = [...prefix, ...path]
-    if (code === 'unrecognized_keys')
+    if (code === 'unrecognized_keys') {
       return keys.map((key) => ({
         path: [...at, key].join('.'),
         code,
         message: 'Unrecognized field',
       }))
+    }
     if (code === 'invalid_union' && errors?.length) {
       return [
         { path: at.join('.') || '$', code, message: 'Expected an allowed input variant' },

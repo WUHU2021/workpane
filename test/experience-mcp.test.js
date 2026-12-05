@@ -9,7 +9,9 @@ test('native MCP discovers exact typed Experience schemas and returns capture im
   const requests = []
   const http = createServer(async (req, res) => {
     let body = ''
-    for await (const c of req) body += c
+    for await (const c of req) {
+      body += c
+    }
     requests.push({
       url: req.url,
       body: JSON.parse(body),

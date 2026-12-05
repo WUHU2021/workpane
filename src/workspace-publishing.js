@@ -33,7 +33,9 @@ export function workspacePublishing(store, workspaceId) {
   })
   function document(contentId, revisionId) {
     const record = store.getContent(contentId, revisionId)
-    if (record.workspaceId !== workspaceId) throw new Problem(404, 'Content not found in workspace')
+    if (record.workspaceId !== workspaceId) {
+      throw new Problem(404, 'Content not found in workspace')
+    }
     return record
   }
   return {
@@ -54,16 +56,18 @@ export function workspacePublishing(store, workspaceId) {
     update(raw) {
       const { contentId, text, expectedRevision, ...changes } = updateInput.parse(raw)
       const current = document(contentId)
-      if (text === undefined)
+      if (text === undefined) {
         return withLink(store.updateContent({ workspaceId, contentId, ...changes }))
+      }
       if (
         !['markdown', 'text'].includes(current.kind) ||
         store.assetCount(expectedRevision) !== 1
       ) {
         throw new Problem(409, 'Only single-file reading documents can be edited here')
       }
-      if (current.currentRevision !== expectedRevision)
+      if (current.currentRevision !== expectedRevision) {
         throw new Problem(409, 'Read the current revision before updating')
+      }
       const { kind, entry, source, title } = current
       return withLink(
         store.publish({
@@ -82,10 +86,13 @@ export function workspacePublishing(store, workspaceId) {
     read(raw) {
       const { contentId, revisionId } = readInput.parse(raw)
       const record = document(contentId, revisionId)
-      if (!['markdown', 'text'].includes(record.kind) || record.status === 'trashed')
+      if (!['markdown', 'text'].includes(record.kind) || record.status === 'trashed') {
         return withLink(record)
+      }
       const { bytes } = store.asset(record.revisionId, record.entry)
-      if (bytes.length > 24_000) throw new Problem(413, 'Document exceeds the scoped read limit')
+      if (bytes.length > 24_000) {
+        throw new Problem(413, 'Document exceeds the scoped read limit')
+      }
       return { ...withLink(record), text: bytes.toString('utf8') }
     },
   }

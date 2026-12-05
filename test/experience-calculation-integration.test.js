@@ -42,9 +42,9 @@ const artifact = () => ({
   },
 })
 test('computed shapes propagate through Each and Member without invented record IDs', async () => {
-  const a = artifact(),
-    { values } = await executeCalculations(a, { n: 3 }),
-    m = materializeArtifact(a, values)
+  const a = artifact()
+  const { values } = await executeCalculations(a, { n: 3 })
+  const m = materializeArtifact(a, values)
   assert.equal(m.stateSchema, a.stateSchema)
   assert.equal(m.authoredProgram, a.program)
   assert.ok(m.program.includes('$derived_points ='))
@@ -70,15 +70,15 @@ test('computed shapes propagate through Each and Member without invented record 
   assert.equal(validateRuntimeState(c, { n: 3 }).ok, true)
 })
 test('derived declarations, controls, Set and Reset cannot write results', async () => {
-  const a = artifact(),
-    { values } = await executeCalculations(a, { n: 3 }),
-    m = materializeArtifact(a, values)
+  const a = artifact()
+  const { values } = await executeCalculations(a, { n: 3 })
+  const m = materializeArtifact(a, values)
   for (const source of [
     '$derived_points = []\nroot = Col([])',
     'root = KeyedRows($derived_points)',
     'root = Button("Set",@Set($derived_points,[]))',
     'root = Button("Reset",@Reset($derived_points))',
-  ])
+  ]) {
     assert.ok(
       compileProgram(source, {
         stateSchema: a.stateSchema,
@@ -87,6 +87,7 @@ test('derived declarations, controls, Set and Reset cannot write results', async
       }).diagnostics.some((d) => d.code === 'DERIVED_READ_ONLY'),
       source,
     )
+  }
   a.stateSchema.fields.push({
     id: 'derived_fake',
     ...number,
@@ -103,8 +104,8 @@ test('derived declarations, controls, Set and Reset cannot write results', async
 test('worker calculates defaults, preserves authored source and reports invalid computations', async () => {
   const worker = createIsolatedValidator()
   try {
-    const a = artifact(),
-      r = await worker.validate(a)
+    const a = artifact()
+    const r = await worker.validate(a)
     assert.deepEqual(r.diagnostics, [])
     assert.deepEqual(r.artifact, a)
     assert.equal(r.index.length, 2)
@@ -125,8 +126,8 @@ test('worker calculates defaults, preserves authored source and reports invalid 
   }
 })
 test('real draft validation and calculation patch invalidate dependent review', async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'experience-calc-')),
-    store = openStore(dir)
+  const dir = mkdtempSync(join(tmpdir(), 'experience-calc-'))
+  const store = openStore(dir)
   t.after(() => {
     store.close()
     rmSync(dir, { recursive: true, force: true })
@@ -143,7 +144,7 @@ test('real draft validation and calculation patch invalidate dependent review', 
   assert.deepEqual(d.diagnostics, [])
   assert.equal(d.artifact.program, a.program)
   assert.ok(d.challenges.some((c) => c.scope === '$derived_points'))
-  for (const scope of ['root', '$derived_points'])
+  for (const scope of ['root', '$derived_points']) {
     d = await mutate('review', {
       draftId: d.draftId,
       expectedVersion: d.draftVersion,
@@ -151,6 +152,7 @@ test('real draft validation and calculation patch invalidate dependent review', 
       scope,
       reflection: 'Checked actual point coordinates, count, and source formula.',
     })
+  }
   const old = d.sourceHash
   const calculations = structuredClone(a.calculations)
   calculations[0].source = '({n})=>Array.from({length:n},(_,i)=>({x:i+1,y:i+2}))'
@@ -200,8 +202,8 @@ test('nested output bounds and nullable members remain conservative', () => {
   assert.ok(bad.diagnostics.some((d) => d.code === 'UNSAFE_ARITHMETIC'))
 })
 test('filtered and sorted derived collections retain item shapes', () => {
-  const a = artifact(),
-    derivedFields = [{ ...a.calculations[0].output, id: 'derived_points' }]
+  const a = artifact()
+  const derivedFields = [{ ...a.calculations[0].output, id: 'derived_points' }]
   const c = compileProgram(
     'root = Text(@Count(@Each(@Sort(@Filter($derived_points,"x",">",0),"y"),"p",p.x * 2)))',
     { derivedFields, derivedValues: { derived_points: [] } },

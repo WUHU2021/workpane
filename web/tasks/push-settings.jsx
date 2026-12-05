@@ -1,6 +1,6 @@
 import { t } from '../i18n.js'
 import { deviceZone } from './time-ui.jsx'
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { Bell, ChevronDown, Moon, Smartphone } from 'lucide-react'
 import { ErrorLine, useResource, useSubmit, request, stamp } from './common.jsx'
 import { ZoneField, wallTime } from './time-ui.jsx'
@@ -54,12 +54,17 @@ export default function PushSettings({ worker, workerError }) {
   function cacheDevice(id) {
     setDevice(id)
     try {
-      if (id) localStorage.setItem('workpane.push.device', id)
-      else localStorage.removeItem('workpane.push.device')
+      if (id) {
+        localStorage.setItem('workpane.push.device', id)
+      } else {
+        localStorage.removeItem('workpane.push.device')
+      }
     } catch {}
   }
   function enable() {
-    if (!compatible || !key || busy) return
+    if (!compatible || !key || busy) {
+      return
+    }
     setBusy(true)
     setPushError('')
     try {
@@ -163,7 +168,9 @@ export default function PushSettings({ worker, workerError }) {
                 <button
                   disabled={busy}
                   onClick={() => {
-                    if (!confirm(t('push-settings.send-a-regular-level-test-alert-to'))) return
+                    if (!confirm(t('push-settings.send-a-regular-level-test-alert-to'))) {
+                      return
+                    }
                     setBusy(true)
                     request('reminders/save', {
                       requestId: crypto.randomUUID(),

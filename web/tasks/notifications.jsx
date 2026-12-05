@@ -8,7 +8,7 @@ import { AddAction, PageHeading, ViewTabs, EmptyState, Symbol, levelVisuals } fr
 import { NoticeFeed, noticeHandled } from './notice-feed.jsx'
 import { IconAction, MobilePanel, Sections } from '../mobile-ui.jsx'
 import { DictationField } from '../dictation.jsx'
-import React, { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import {
   Bell,
   CalendarDays,
@@ -100,8 +100,8 @@ function ReminderForm({
   const choices = useResource(
     !plan && !taskId ? query('tasks', { view: 'all', offset: taskOffset }) : null,
   )
-  const submit = useSubmit(),
-    set = (field, value) => setSchedule((old) => ({ ...old, [field]: value }))
+  const submit = useSubmit()
+  const set = (field, value) => setSchedule((old) => ({ ...old, [field]: value }))
   const time = timeProblem(schedule.when)
   const titleVisible = !field || field === 'title'
   const timingVisible = !field || field === 'time'
@@ -138,7 +138,9 @@ function ReminderForm({
       className="task-form reminder-compose"
       onSubmit={(e) => {
         e.preventDefault()
-        if (invalid) return
+        if (invalid) {
+          return
+        }
         const submitted = { ...schedule, when: plan && !timeChanged ? originalWhen : schedule.when }
         submit.send(
           'reminders/save',
@@ -554,25 +556,25 @@ export default function Notifications({
   returnToTask,
   workspaces,
 }) {
-  const taskId = params.get('task') || '',
-    selected = params.get('notice') || '',
-    planId = params.get('plan') || '',
-    scope = taskId ? '' : params.get('workspace') || ''
+  const taskId = params.get('task') || ''
+  const selected = params.get('notice') || ''
+  const planId = params.get('plan') || ''
+  const scope = taskId ? '' : params.get('workspace') || ''
   const [source, setSource] = useState('')
-  const [level, setLevel] = useState(''),
-    [offset, setOffset] = useState(0)
+  const [level, setLevel] = useState('')
+  const [offset, setOffset] = useState(0)
   const view = ['inbox', 'upcoming', 'history'].includes(params.get('view'))
     ? params.get('view')
     : 'inbox'
   function setView(value) {
     setParams({ view: value, plan: null })
   }
-  const [editor, setEditor] = useState(null),
-    [detail, setDetail] = useState(selected),
-    [planPreview, setPlanPreview] = useState(null),
-    [deleteConfirm, setDeleteConfirm] = useState(false)
-  const [filter, setFilter] = useState(false),
-    [feedback, setFeedback, dismissFeedback] = useToast()
+  const [editor, setEditor] = useState(null)
+  const [detail, setDetail] = useState(selected)
+  const [planPreview, setPlanPreview] = useState(null)
+  const [deleteConfirm, setDeleteConfirm] = useState(false)
+  const [filter, setFilter] = useState(false)
+  const [feedback, setFeedback, dismissFeedback] = useToast()
   const data = useResource(
     query('notifications', {
       task: taskId,
@@ -595,10 +597,10 @@ export default function Notifications({
       : readPlan
   const [savedPlan, setSavedPlan] = useState(null)
   const receipt = useSubmit()
-  const cancel = useSubmit(),
-    center = data.data,
-    current = taskId && task.data?.selected?.task,
-    blocked = current && ['completed', 'cancelled'].includes(current.state)
+  const cancel = useSubmit()
+  const center = data.data
+  const current = taskId && task.data?.selected?.task
+  const blocked = current && ['completed', 'cancelled'].includes(current.state)
   useEffect(() => {
     setOffset(0)
   }, [taskId, scope, level, view, source])
@@ -612,8 +614,8 @@ export default function Notifications({
       window.dispatchEvent(new PopStateEvent('popstate'))
     }
   }
-  const plans = center?.plans || [],
-    items = center?.history || []
+  const plans = center?.plans || []
+  const items = center?.history || []
   const closeProperty = () => setEditor(null)
   const closePlan = () => {
     closeProperty()
@@ -634,7 +636,9 @@ export default function Notifications({
     setFeedback(message)
   }
   function editPlanProperty(field, label, render) {
-    if (blocked || planDetail.runState !== 'scheduled') return render({})
+    if (blocked || planDetail.runState !== 'scheduled') {
+      return render({})
+    }
     return (
       <PropertyPopover
         label={label}
@@ -753,7 +757,9 @@ export default function Notifications({
                   view: 'upcoming',
                   plan: savedPlan.id,
                 })
-              } else openPlan(savedPlan)
+              } else {
+                openPlan(savedPlan)
+              }
               closeFeedback()
             }}
           >
@@ -854,8 +860,11 @@ export default function Notifications({
                 result.nextOccurrence?.scheduledAt ?? timeProblem(saved.schedule.when).instant,
               workspaceId: saved.workspaceId || null,
             }
-            if (editor.plan) setPlanPreview(plan)
-            else setSavedPlan(plan)
+            if (editor.plan) {
+              setPlanPreview(plan)
+            } else {
+              setSavedPlan(plan)
+            }
             setFeedback(t('notifications.reminder-saved'))
             data.load()
           }}

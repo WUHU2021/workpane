@@ -1,5 +1,5 @@
 import { t } from './i18n.js'
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Activity } from 'lucide-react'
 import { MobilePanel } from './mobile-ui.jsx'
 
@@ -59,10 +59,14 @@ export function WorkspaceActivity({ workspaceId, api, onClose, onContent }) {
         setMore(result.nextOffset)
       })
       .catch((error) => {
-        if (!controller.signal.aborted) setError(error.message)
+        if (!controller.signal.aborted) {
+          setError(error.message)
+        }
       })
       .finally(() => {
-        if (!controller.signal.aborted) setBusy(false)
+        if (!controller.signal.aborted) {
+          setBusy(false)
+        }
       })
     return () => controller.abort()
   }, [api, workspaceId, filter, objectId, cursor])

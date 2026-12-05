@@ -67,12 +67,14 @@ const cases = [
 ]
 
 test('TaskRef production capture converts authoritative instants to device zone, preserving date-only deadlines', async () => {
-  const report = [],
-    out = process.env.TASKREF_TIME_EVIDENCE
-  if (out) mkdirSync(out, { recursive: true })
+  const report = []
+  const out = process.env.TASKREF_TIME_EVIDENCE
+  if (out) {
+    mkdirSync(out, { recursive: true })
+  }
   for (const browserName of (process.env.TASKREF_TIME_BROWSERS || 'chromium').split(',')) {
-    let zone = 'UTC',
-      text = ''
+    let zone = 'UTC'
+    let text = ''
     const renderer = experienceCaptureRenderer(process.env.EXPERIENCE_CAPTURE_DIST || 'dist', {
       launch: async () => {
         const browser = await (browserName === 'webkit'
@@ -84,11 +86,11 @@ test('TaskRef production capture converts authoritative instants to device zone,
           : chromium.launch())
         const newContext = browser.newContext.bind(browser)
         browser.newContext = async (options) => {
-          const context = await newContext({ ...options, timezoneId: zone }),
-            newPage = context.newPage.bind(context)
+          const context = await newContext({ ...options, timezoneId: zone })
+          const newPage = context.newPage.bind(context)
           context.newPage = async () => {
-            const page = await newPage(),
-              screenshot = page.screenshot.bind(page)
+            const page = await newPage()
+            const screenshot = page.screenshot.bind(page)
             page.screenshot = async (options) => {
               text = await page.locator('.experience-task-ref').innerText()
               return screenshot(options)
@@ -129,13 +131,16 @@ test('TaskRef production capture converts authoritative instants to device zone,
             actions: [],
           },
         })
-        for (const expected of c.expected)
+        for (const expected of c.expected) {
           assert(text.includes(expected), `${browserName}/${c.id}: ${text} missing ${expected}`)
+        }
         assert(
           !text.includes('America/') && !text.includes('Asia/') && !text.includes('Pacific/'),
           text,
         )
-        if (c.id.startsWith('date-only')) assert(!/PST|PDT|GMT|UTC/.test(text), text)
+        if (c.id.startsWith('date-only')) {
+          assert(!/PST|PDT|GMT|UTC/.test(text), text)
+        }
         assert.equal(result.captures[0].horizontalOverflow, false)
         assert.equal(result.diagnostics.blockedRequests, 0)
         report.push({
@@ -146,15 +151,18 @@ test('TaskRef production capture converts authoritative instants to device zone,
           build: result.build,
           passed: true,
         })
-        if (out)
+        if (out) {
           writeFileSync(
             `${out}/${browserName}-${c.id}.jpg`,
             Buffer.from(result.captures[0].data, 'base64'),
           )
+        }
       }
     } finally {
       await renderer.close()
     }
   }
-  if (out) writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 2))
+  if (out) {
+    writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 2))
+  }
 })

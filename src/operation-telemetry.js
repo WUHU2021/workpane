@@ -14,8 +14,9 @@ export function openOperationCounters(stateDir) {
   let day
   let reportedFailure = false
   return (res, operation, surface) => {
-    if (!governanceOperations.has(operation) || !['local-http', 'scoped-http'].includes(surface))
+    if (!governanceOperations.has(operation) || !['local-http', 'scoped-http'].includes(surface)) {
       return
+    }
     res.once('finish', () => {
       try {
         const today = new Date().toISOString().slice(0, 10)

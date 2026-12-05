@@ -1,5 +1,5 @@
 import { t } from './i18n.js'
-import React, { useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import hljs from 'highlight.js/lib/common'
 import 'highlight.js/styles/github.css'
 

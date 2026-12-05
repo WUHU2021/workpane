@@ -5,8 +5,9 @@ import { randomUUID } from 'node:crypto'
 import { resolve } from 'node:path'
 import { experienceServer } from './experience-server.js'
 const manifestPath = process.argv[2]
-if (!manifestPath)
+if (!manifestPath) {
   throw Error('Supply a manifest output path; it contains only synthetic credentials.')
+}
 const cleanups = []
 const fixture = await experienceServer({ after: (fn) => cleanups.push(fn) }, { capture: true })
 const manifest = {
@@ -31,9 +32,13 @@ console.log(
 )
 let stopping = false
 async function stop() {
-  if (stopping) return
+  if (stopping) {
+    return
+  }
   stopping = true
-  for (const cleanup of cleanups.reverse()) await cleanup()
+  for (const cleanup of cleanups.reverse()) {
+    await cleanup()
+  }
   await unlink(resolve(manifestPath)).catch(() => {})
   process.exit(0)
 }

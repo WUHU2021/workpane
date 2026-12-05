@@ -6,7 +6,9 @@ export const zoneInput = z
   .string()
   .max(100)
   .refine((value) => {
-    if (!/^[A-Za-z][A-Za-z0-9_+/-]*$/.test(value)) return false
+    if (!/^[A-Za-z][A-Za-z0-9_+/-]*$/.test(value)) {
+      return false
+    }
     try {
       new Intl.DateTimeFormat('en', { timeZone: value })
       return true
@@ -61,23 +63,28 @@ export function instant({ local, zone, fold }, path = 'schedule.when') {
       'Choose an existing local time in this zone.',
     )
   }
-  if (!earlier.equals(later) && !fold)
+  if (!earlier.equals(later) && !fold) {
     throw timeProblem(
       'LOCAL_TIME_AMBIGUOUS',
       path + '.fold',
       '这个当地时间出现两次，请选择第一次或第二次。',
       'Set fold to earlier or later based on the user’s intent.',
     )
+  }
   return (fold === 'later' ? later : earlier).epochMilliseconds
 }
 
 export function quietEnd(now, prefs) {
-  if (!prefs.quietStart || !prefs.quietEnd) return now
+  if (!prefs.quietStart || !prefs.quietEnd) {
+    return now
+  }
   const local = Temporal.Instant.fromEpochMilliseconds(now).toZonedDateTimeISO(prefs.zone)
   const time = local.toPlainTime().toString().slice(0, 5)
   const { quietStart: start, quietEnd: end } = prefs
   const wraps = start > end
-  if (!(wraps ? time >= start || time < end : time >= start && time < end)) return now
+  if (!(wraps ? time >= start || time < end : time >= start && time < end)) {
+    return now
+  }
   const date = wraps && time >= start ? local.toPlainDate().add({ days: 1 }) : local.toPlainDate()
   // On a short day, release at the next valid wall time. On a long day, defer through the second occurrence.
   return date

@@ -40,7 +40,9 @@ async function lab(t) {
     await Promise.race([
       new Promise((resolve) =>
         child.stdout.on('data', (v) => {
-          if (v.toString().includes('Workpane ready')) resolve()
+          if (v.toString().includes('Workpane ready')) {
+            resolve()
+          }
         }),
       ),
       once(child, 'exit').then(() => {
@@ -49,7 +51,9 @@ async function lab(t) {
     ])
   }
   async function stop() {
-    if (!child || child.exitCode !== null) return
+    if (!child || child.exitCode !== null) {
+      return
+    }
     const exit = once(child, 'exit')
     child.kill()
     const kill = setTimeout(() => child.kill('SIGKILL'), 1500)
@@ -108,8 +112,8 @@ test(
     await document(fixture.other, 'Independent pane document')
     const page = await fixture.browser.newPage({ viewport: { width: 1024, height: 780 } })
     page.setDefaultTimeout(6500)
-    const pane1 = page.getByRole('region', { name: '窗格 1' }),
-      pane2 = page.getByRole('region', { name: '窗格 2' })
+    const pane1 = page.getByRole('region', { name: '窗格 1' })
+    const pane2 = page.getByRole('region', { name: '窗格 2' })
     await page.goto(new URL(original.link, fixture.origin).href)
     await page.getByRole('button', { name: '工作台菜单' }).click()
     await page.getByRole('menuitem', { name: '左右双窗格' }).click()

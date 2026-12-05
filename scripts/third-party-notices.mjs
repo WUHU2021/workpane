@@ -12,7 +12,9 @@ const section = [
 const manifest = []
 
 for (const [location, lock] of Object.entries(graph).sort(([a], [b]) => a.localeCompare(b))) {
-  if (!location.startsWith('node_modules/') || !existsSync(join(location, 'package.json'))) continue
+  if (!location.startsWith('node_modules/') || !existsSync(join(location, 'package.json'))) {
+    continue
+  }
   const info = JSON.parse(readFileSync(join(location, 'package.json'), 'utf8'))
   const paths = readdirSync(location, { withFileTypes: true })
     .filter((entry) => entry.isFile() && noticeName.test(entry.name))
@@ -20,7 +22,9 @@ for (const [location, lock] of Object.entries(graph).sort(([a], [b]) => a.locale
   if (info.name === 'pdfjs-dist') {
     for (const folder of ['cmaps', 'iccs', 'standard_fonts', 'wasm']) {
       for (const entry of readdirSync(join(location, folder), { withFileTypes: true })) {
-        if (entry.isFile() && noticeName.test(entry.name)) paths.push(join(folder, entry.name))
+        if (entry.isFile() && noticeName.test(entry.name)) {
+          paths.push(join(folder, entry.name))
+        }
       }
     }
   }
@@ -28,7 +32,9 @@ for (const [location, lock] of Object.entries(graph).sort(([a], [b]) => a.locale
     typeof info.license === 'string'
       ? info.license
       : info.license?.type || info.licenses?.map((value) => value.type).join(' OR ') || lock.license
-  if (!license) throw new Error('Missing license declaration for ' + info.name + '@' + info.version)
+  if (!license) {
+    throw new Error('Missing license declaration for ' + info.name + '@' + info.version)
+  }
   manifest.push({
     name: info.name,
     version: info.version,
@@ -38,8 +44,9 @@ for (const [location, lock] of Object.entries(graph).sort(([a], [b]) => a.locale
     noticeFiles: paths.sort(),
   })
   section.push(`\n${info.name}@${info.version} — ${license}\n${lock.resolved}`)
-  for (const file of paths)
+  for (const file of paths) {
     section.push('\n' + file + '\n' + readFileSync(join(location, file), 'utf8').trimEnd())
+  }
   if (info.name === 'format' && info.version === '0.2.2') {
     const mit = readFileSync('LICENSE', 'utf8').replace(
       /^Copyright .+$/m,
@@ -59,8 +66,9 @@ for (const packageName of [
   '@jitl/quickjs-wasmfile-release-sync',
   '@openuidev/lang-core',
 ]) {
-  if (!includedPackages.has(packageName))
+  if (!includedPackages.has(packageName)) {
     throw new Error('Distribution notice inventory is incomplete: ' + packageName)
+  }
 }
 mkdirSync(target, { recursive: true })
 writeFileSync(join(target, 'WORKPANE-LICENSE.txt'), readFileSync('LICENSE'))

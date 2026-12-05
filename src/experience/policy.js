@@ -12,24 +12,26 @@ const calculationPrompt =
   'Independently derive one normal result and meaningful boundary, then trace numbers and decision text together. State relevant units, rounding, ties, model scope and approximation. Explicitly guard nullable operands: JavaScript may coerce null to zero. Null, real zero and invalid input must not leave a recommendation or balance from an old fallback. When changed inputs exceed the evidence’s scope, withdraw complete/confirmed totals and dependent conclusions; label any remaining estimate accordingly. Do not invent mandatory costs or erase another supported option. Related outputs share one input generation; saved user facts remain inputs. Runtime checks cannot prove business formulas or update static prose.'
 
 export function reconcilePolicy(draft, report) {
-  const index = report.index ?? [],
-    byId = new Map(index.map((statement) => [statement.id, statement]))
+  const index = report.index ?? []
+  const byId = new Map(index.map((statement) => [statement.id, statement]))
   const fields = draft.artifact.stateSchema.fields
   // A closure includes state references even without a source declaration. Both
   // a field's schema and its initial value can change what a region means.
   function closure(ids) {
-    const seen = new Set(),
-      pending = [...ids]
+    const seen = new Set()
+    const pending = [...ids]
     while (pending.length) {
       const id = pending.pop()
-      if (seen.has(id)) continue
+      if (seen.has(id)) {
+        continue
+      }
       seen.add(id)
       pending.push(...(byId.get(id)?.dependencies ?? []))
     }
     return seen
   }
-  const rootClosure = closure(['root']),
-    allIds = new Set([...index.map((s) => s.id), ...fields.map((f) => '$' + f.id)])
+  const rootClosure = closure(['root'])
+  const allIds = new Set([...index.map((s) => s.id), ...fields.map((f) => '$' + f.id)])
   const ordered = (ids) => [...ids].sort()
   const groupScope = (id) => (['design', 'final'].includes(id) ? 'statement:' + id : id)
   const groups = index.filter(
@@ -37,14 +39,20 @@ export function reconcilePolicy(draft, report) {
   )
   const groupIds = new Set(groups.map((s) => s.id))
   function context(ids, document = false) {
-    const assets = new Set(),
-      actions = new Set(),
-      sources = new Set()
+    const assets = new Set()
+    const actions = new Set()
+    const sources = new Set()
     for (const id of ids) {
       const resources = byId.get(id)?.resources
-      for (const key of resources?.assets ?? []) assets.add(key)
-      for (const key of resources?.actions ?? []) actions.add(key)
-      for (const key of resources?.sources ?? []) sources.add(key)
+      for (const key of resources?.assets ?? []) {
+        assets.add(key)
+      }
+      for (const key of resources?.actions ?? []) {
+        actions.add(key)
+      }
+      for (const key of resources?.sources ?? []) {
+        sources.add(key)
+      }
     }
     return [
       ordered(ids)
@@ -90,8 +98,8 @@ export function reconcilePolicy(draft, report) {
     },
   ]
   for (const statement of groups) {
-    const document = statement.id === 'root',
-      calculation = statement.kind === 'calculation'
+    const document = statement.id === 'root'
+    const calculation = statement.kind === 'calculation'
     // The document owns declarations not reachable from the rendered root too:
     // unused state, detached source and resources never disappear from review.
     const ids = closure(document ? allIds : [statement.id])
@@ -117,8 +125,8 @@ export function reconcilePolicy(draft, report) {
   }
   const controls = index.filter((s) => s.interaction)
   if (controls.length) {
-    const inputs = closure(controls.map((s) => s.id)),
-      stateInputs = new Set(fields.filter((f) => inputs.has('$' + f.id)).map((f) => '$' + f.id))
+    const inputs = closure(controls.map((s) => s.id))
+    const stateInputs = new Set(fields.filter((f) => inputs.has('$' + f.id)).map((f) => '$' + f.id))
     // Follow data dependencies into output statements, not mere visual parent
     // references: editing a static sibling label must not reopen interaction.
     const affected = index.filter((statement) =>
@@ -157,6 +165,7 @@ export function reconcilePolicy(draft, report) {
   if (
     draft.final?.sourceHash !== draft.sourceHash ||
     draft.challenges.some((challenge) => !challenge.reflection)
-  )
+  ) {
     draft.final = null
+  }
 }

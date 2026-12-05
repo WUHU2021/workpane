@@ -80,8 +80,9 @@ async function fetchEntry(parts, signal, params = {}) {
     { signal },
   )
   const data = await response.json()
-  if (!response.ok)
+  if (!response.ok) {
     throw new Error(localizeError(data.error) ?? t('file-browser.could-not-open-file'))
+  }
   return data
 }
 
@@ -127,7 +128,9 @@ export default function FileBrowser() {
     fetchEntry([], controller.signal)
       .then((data) => setRoots(data.roots))
       .catch((error) => {
-        if (error.name !== 'AbortError') setError(error.message)
+        if (error.name !== 'AbortError') {
+          setError(error.message)
+        }
       })
     return () => controller.abort()
   }, [])
@@ -151,24 +154,35 @@ export default function FileBrowser() {
             setEntry(null)
           }
         })
-    } else setEntry(null)
+    } else {
+      setEntry(null)
+    }
     return () => controller.abort()
   }, [pathname, reload, offset])
   useEffect(() => {
-    if (!parts.length || !entry) return
+    if (!parts.length || !entry) {
+      return
+    }
     let pending = false
     const controller = new AbortController()
     async function check() {
-      if (pending || document.hidden) return
+      if (pending || document.hidden) {
+        return
+      }
       pending = true
       try {
         const current = await fetchEntry(parts, controller.signal, { meta: 1 })
         if (!controller.signal.aborted && current.stamp !== entry.stamp) {
-          if (live) setReload((value) => value + 1)
-          else setChanged(true)
+          if (live) {
+            setReload((value) => value + 1)
+          } else {
+            setChanged(true)
+          }
         }
       } catch (error) {
-        if (!controller.signal.aborted) setError(error.message)
+        if (!controller.signal.aborted) {
+          setError(error.message)
+        }
       } finally {
         pending = false
       }
@@ -183,10 +197,13 @@ export default function FileBrowser() {
   }, [pathname, entry?.stamp, live])
 
   function navigate(event, target) {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return
+    }
     event.preventDefault()
-    if (target === pathname) return
+    if (target === pathname) {
+      return
+    }
     history.pushState(null, '', target)
     setEntry(null)
     setSource(false)
@@ -195,7 +212,9 @@ export default function FileBrowser() {
     setOffset(0)
     setPathname(target)
     main.current?.scrollTo(0, 0)
-    if (!matchMedia('(min-width: 761px)').matches) setSidebar(false)
+    if (!matchMedia('(min-width: 761px)').matches) {
+      setSidebar(false)
+    }
   }
   const link = (target, content, attributes = {}) => (
     <a href={target} onClick={(event) => navigate(event, target)} {...attributes}>

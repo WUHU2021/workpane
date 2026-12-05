@@ -28,8 +28,8 @@ export function experienceCaptureRenderer(
       chromium.launch({ timeout: 5000, args: ['--host-resolver-rules=MAP * ~NOTFOUND'] }),
   } = {},
 ) {
-  let promise,
-    active = 0
+  let promise
+  let active = 0
   const browser = () =>
     (promise ??= launch()
       .then((instance) => {
@@ -44,10 +44,12 @@ export function experienceCaptureRenderer(
       }))
   return {
     async render({ document, input, resources = [] }) {
-      if (active >= 2) throw new CaptureFailure(429, 'PREVIEW_BUSY', 'Preview is busy.')
+      if (active >= 2) {
+        throw new CaptureFailure(429, 'PREVIEW_BUSY', 'Preview is busy.')
+      }
       active++
-      let context,
-        timedOut = false
+      let context
+      let timedOut = false
       const timer = setTimeout(() => {
         timedOut = true
         context?.close().catch(() => {})
@@ -67,25 +69,29 @@ export function experienceCaptureRenderer(
         const assets = new Map(resources.map((resource) => [resource.path, resource]))
         let blockedRequests = 0
         await context.route('**/*', async (route) => {
-          const req = route.request(),
-            url = new URL(req.url())
+          const req = route.request()
+          const url = new URL(req.url())
           if (url.origin !== origin || req.method() !== 'GET') {
             blockedRequests++
             return route.abort()
           }
-          if (url.pathname === '/api' + path) return route.fulfill({ json: document })
-          if (url.pathname === path)
+          if (url.pathname === '/api' + path) {
+            return route.fulfill({ json: document })
+          }
+          if (url.pathname === path) {
             return route.fulfill({
               body: await readFile(join(dist, 'index.html')),
               contentType: 'text/html',
               headers: { 'Content-Security-Policy': csp },
             })
+          }
           const asset = assets.get(url.pathname)
-          if (asset)
+          if (asset) {
             return route.fulfill({
               body: Buffer.from(asset.data, 'base64'),
               contentType: asset.mimeType,
             })
+          }
           if (
             !/^\/(?:appearance\.js|manifest\.webmanifest|workpane-180\.png|static\/[\w.-]+\.(?:js|css|woff2|wasm))$/.test(
               url.pathname,
@@ -116,8 +122,8 @@ export function experienceCaptureRenderer(
         await calculationsSettled(page)
         await page.evaluate(() => document.fonts.ready)
         const captures = [await frame(page, input, 'initial')]
-        const applied = [],
-          calculationSteps = []
+        const applied = []
+        const calculationSteps = []
         for (const [index, action] of input.actions.entries()) {
           try {
             const wrapper = page
@@ -148,9 +154,9 @@ export function experienceCaptureRenderer(
                 await control.fill(action.value)
                 await control.blur()
               } else if (action.type === 'select') {
-                if (await control.evaluate((el) => el.tagName === 'SELECT'))
+                if (await control.evaluate((el) => el.tagName === 'SELECT')) {
                   await control.selectOption(action.value)
-                else {
+                } else {
                   const options = JSON.parse(
                     (await wrapper.getAttribute('data-experience-options')) || '[]',
                   )
@@ -158,14 +164,19 @@ export function experienceCaptureRenderer(
                     (option) =>
                       (typeof option === 'string' ? option : option.value) === action.value,
                   )
-                  if (!choice) throw Error('Unknown option value')
+                  if (!choice) {
+                    throw Error('Unknown option value')
+                  }
                   const label = typeof choice === 'string' ? choice : choice.label
                   const radio = wrapper.getByRole('radio').nth(options.indexOf(choice))
-                  if (await radio.count()) await radio.click()
-                  else if (await wrapper.getByRole('combobox').count()) {
+                  if (await radio.count()) {
+                    await radio.click()
+                  } else if (await wrapper.getByRole('combobox').count()) {
                     await wrapper.getByRole('combobox').click()
                     await page.getByRole('option', { name: label, exact: true }).click()
-                  } else await wrapper.getByRole('button', { name: label, exact: true }).click()
+                  } else {
+                    await wrapper.getByRole('button', { name: label, exact: true }).click()
+                  }
                 }
               } else if (action.type === 'slide') {
                 const slider = (await wrapper.evaluate((el) =>
@@ -187,11 +198,12 @@ export function experienceCaptureRenderer(
                   action.value < bounds.min ||
                   action.value > bounds.max ||
                   Math.abs(steps - Math.round(steps)) > 1e-7
-                )
+                ) {
                   throw Error('Slider value outside declared range or step')
+                }
                 await slider.scrollIntoViewIfNeeded()
-                const box = await slider.boundingBox(),
-                  ratio = (action.value - bounds.min) / (bounds.max - bounds.min)
+                const box = await slider.boundingBox()
+                const ratio = (action.value - bounds.min) / (bounds.max - bounds.min)
                 await slider.click({
                   position: { x: 10 + ratio * (box.width - 20), y: box.height / 2 },
                 })
@@ -199,19 +211,25 @@ export function experienceCaptureRenderer(
                   (await slider.getAttribute('aria-valuenow')) ?? (await slider.inputValue()),
                 )
                 const correction = Math.round((action.value - at) / bounds.step)
-                if (Math.abs(correction) > 20)
+                if (Math.abs(correction) > 20) {
                   throw Error('Slider precision needs a narrower range for this viewport')
-                for (let n = 0; n < Math.abs(correction); n++)
+                }
+                for (let n = 0; n < Math.abs(correction); n++) {
                   await slider.press(correction > 0 ? 'ArrowRight' : 'ArrowLeft', { delay: 40 })
+                }
                 const actual = Number(
                   (await slider.getAttribute('aria-valuenow')) ?? (await slider.inputValue()),
                 )
-                if (Math.abs(actual - action.value) > 1e-7)
+                if (Math.abs(actual - action.value) > 1e-7) {
                   throw Error('Slider did not reach requested value')
+                }
               } else if (await control.evaluate((el) => el.getAttribute('role') === 'checkbox')) {
-                if (((await control.getAttribute('aria-checked')) === 'true') !== action.value)
+                if (((await control.getAttribute('aria-checked')) === 'true') !== action.value) {
                   await control.click()
-              } else await control.setChecked(action.value)
+                }
+              } else {
+                await control.setChecked(action.value)
+              }
             }
             applied.push(action)
           } catch {
@@ -234,9 +252,12 @@ export function experienceCaptureRenderer(
             ...(await calculationsSettled(page, { allowInputBlocked: true })),
           })
         }
-        if (applied.length) captures.push(await frame(page, input, 'after'))
-        if (errors.length)
+        if (applied.length) {
+          captures.push(await frame(page, input, 'after'))
+        }
+        if (errors.length) {
           throw new CaptureFailure(503, 'PREVIEW_RENDER_FAILED', 'Renderer reported a page error.')
+        }
         const diagnostics = await page.evaluate(() => window.__workpaneExperiencePreview ?? {})
         return {
           captures,
@@ -248,7 +269,9 @@ export function experienceCaptureRenderer(
           build: await buildHash(dist),
         }
       } catch (error) {
-        if (error instanceof CaptureFailure) throw error
+        if (error instanceof CaptureFailure) {
+          throw error
+        }
         throw new CaptureFailure(
           503,
           timedOut ? 'PREVIEW_RENDER_TIMEOUT' : 'PREVIEW_RENDER_FAILED',
@@ -282,12 +305,19 @@ async function calculationsSettled(page, { allowInputBlocked = false } = {}) {
     status: window.__workpaneExperiencePreview?.calculationStatus,
     error: window.__workpaneExperiencePreview?.calculationError ?? null,
   }))
-  if (state.status === 'ready' && !state.error) return state
+  if (state.status === 'ready' && !state.error) {
+    return state
+  }
   // Only an action on an initially valid model may produce this expected input
   // validation state. Keep the blocked/error evidence; it is not a successful
   // calculation. VM/output failures and initially invalid models still fail.
-  if (allowInputBlocked && state.status === 'blocked' && state.error?.code === 'CALCULATION_INPUT')
+  if (
+    allowInputBlocked &&
+    state.status === 'blocked' &&
+    state.error?.code === 'CALCULATION_INPUT'
+  ) {
     return state
+  }
   const error = state.error || {}
   throw new CaptureFailure(
     422,
@@ -303,18 +333,20 @@ async function frame(page, input, phase) {
       .locator('[data-experience-id=' + JSON.stringify(input.sectionId) + ']')
       .filter({ visible: true })
       .first()
-    if (!(await target.isVisible()))
+    if (!(await target.isVisible())) {
       throw new CaptureFailure(
         400,
         'PREVIEW_SECTION_HIDDEN',
         'Section is not visible.',
         'sectionId',
       )
+    }
     await target.scrollIntoViewIfNeeded()
-  } else
+  } else {
     await page.locator('.experience-preview').evaluate((el, y) => {
       el.scrollTop = y
     }, input.scrollY)
+  }
   const measures = await page.locator('.experience-preview').evaluate((el) => ({
     scrollY: el.scrollTop,
     contentHeight: el.scrollHeight,
@@ -330,10 +362,13 @@ async function frame(page, input, phase) {
   let bytes
   for (const quality of [76, 58, 42]) {
     bytes = await page.screenshot({ type: 'jpeg', quality, animations: 'disabled', timeout: 3200 })
-    if (bytes.length <= 150000) break
+    if (bytes.length <= 150000) {
+      break
+    }
   }
-  if (bytes.length > 150000)
+  if (bytes.length > 150000) {
     throw new CaptureFailure(400, 'PREVIEW_IMAGE_TOO_LARGE', 'Choose a smaller viewport.', 'width')
+  }
   return {
     phase,
     mimeType: 'image/jpeg',

@@ -1,4 +1,3 @@
-import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { ExperienceDocument } from '../../web/experience.jsx'
 import { FORMAT, RUNTIME, CATALOG } from '../../src/experience/catalog.js'

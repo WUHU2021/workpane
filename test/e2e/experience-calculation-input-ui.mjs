@@ -26,10 +26,10 @@ const server = await preview({
 })
 const browser = await chromium.launch()
 try {
-  for (const width of [390, 1280])
+  for (const width of [390, 1280]) {
     for (const colorScheme of ['light', 'dark']) {
-      const page = await browser.newPage({ viewport: { width, height: 844 }, colorScheme }),
-        errors = []
+      const page = await browser.newPage({ viewport: { width, height: 844 }, colorScheme })
+      const errors = []
       page.on('pageerror', (e) => errors.push(e.message))
       await page.goto(server.resolvedUrls.local[0] + 'test/e2e/experience-calculation-input.html')
       await page
@@ -80,6 +80,7 @@ try {
       await page.screenshot({ path: `${out}/${width}-${colorScheme}-restored.png` })
       await page.close()
     }
+  }
   console.log(
     'Passed required blank/invalid, stale display suppression, zero and nullable recovery in four viewport/theme configurations.',
   )

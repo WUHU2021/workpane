@@ -18,7 +18,7 @@ async function closeReview(f, d) {
   })
   assert.equal(capture.sourceHash, d.sourceHash)
   assert.ok(capture.captures[0].targets.length)
-  for (const challenge of d.challenges.filter((c) => !c.reflection))
+  for (const challenge of d.challenges.filter((c) => !c.reflection)) {
     d = await f.mutate('experience-review', {
       draftId: d.draftId,
       expectedVersion: d.draftVersion,
@@ -26,6 +26,7 @@ async function closeReview(f, d) {
       scope: challenge.scope,
       reflection: 'HTTP synthetic test reviews unknown values and a simpler arrangement.',
     })
+  }
   return f.mutate('experience-review', {
     draftId: d.draftId,
     expectedVersion: d.draftVersion,
@@ -42,8 +43,8 @@ async function closeReview(f, d) {
 }
 
 test('actual isolated HTTP Experience lifecycle, persistent state, host task actions and authorization', async (t) => {
-  const f = await experienceServer(t, { capture: true }),
-    artifact = structuredClone(feeEditor)
+  const f = await experienceServer(t, { capture: true })
+  const artifact = structuredClone(feeEditor)
   artifact.metadata.title = 'HTTP synthetic fees'
   artifact.actions = [{ id: 'complete-check', type: 'task.complete', taskId: f.task.id }]
   artifact.sources = [{ id: 'check-source', type: 'task', taskId: f.task.id, version: 1 }]
@@ -89,8 +90,8 @@ test('actual isolated HTTP Experience lifecycle, persistent state, host task act
   assert.deepEqual(d.artifact.actions, artifact.actions)
   assert.deepEqual(d.artifact.sources, artifact.sources)
   d = await closeReview(f, d)
-  const commit = { draftId: d.draftId, expectedVersion: d.draftVersion, requestId: 'publish-once' },
-    p = await f.mutate('experience-commit', commit)
+  const commit = { draftId: d.draftId, expectedVersion: d.draftVersion, requestId: 'publish-once' }
+  const p = await f.mutate('experience-commit', commit)
   assert.deepEqual(await f.mutate('experience-commit', commit), p)
   const read = await f.run('experience-read', { contentId: p.contentId, revisionId: p.revisionId })
   assert.equal(read.artifact.metadata.title, 'Patched HTTP fees')
@@ -251,20 +252,23 @@ test('metadata patch contract preserves omitted resource declarations and accept
     metadata: { title: 'A new title' },
   }
   const parsed = experienceSchemas['experience-patch'].parse(base)
-  for (const key of ['sources', 'assets', 'actions'])
+  for (const key of ['sources', 'assets', 'actions']) {
     assert.equal(Object.hasOwn(parsed, key), false)
+  }
   const cleared = experienceSchemas['experience-patch'].parse({
     ...base,
     sources: [],
     assets: [],
     actions: [],
   })
-  for (const key of ['sources', 'assets', 'actions']) assert.deepEqual(cleared[key], [])
+  for (const key of ['sources', 'assets', 'actions']) {
+    assert.deepEqual(cleared[key], [])
+  }
 })
 
 test('capture operates radio, segmented choices and slider via actual controls, without persisting', async (t) => {
-  const f = await experienceServer(t, { capture: true }),
-    artifact = structuredClone(feeEditor)
+  const f = await experienceServer(t, { capture: true })
+  const artifact = structuredClone(feeEditor)
   artifact.metadata.title = 'Control preview coverage'
   artifact.program =
     'heading = Title("Choose and adjust", "lg")\nchoice = RadioGroup($choice, [{value: "a", label: "Alpha"}, {value: "b", label: "Beta"}], "Candidate", "cards")\nmode = SegmentedControl($mode, [{value: "one", label: "One"}, {value: "two", label: "Two"}])\nvolume = Slider($volume, 0, 10, 0.5, "Volume")\nroot = Col([heading, choice, mode, volume])\n$choice = "a"\n$mode = "one"\n$volume = 2'

@@ -18,8 +18,8 @@ test('Standards indexes and pages are derived from one versioned source', async 
     assert.equal(first.changedTopics, null)
     assert.equal(get({ knownVersion: first.revision }).unchanged, true)
     assert.equal(get({ knownVersion: first.revision }).guide, undefined)
-    let body = '',
-      offset = 0
+    let body = ''
+    let offset = 0
     while (offset !== null) {
       const part = get({ topic: 'context', revision: first.revision, offset, limit: 1 })
       body += part.guide

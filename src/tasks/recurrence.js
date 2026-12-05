@@ -42,7 +42,9 @@ export function nextOccurrence(schedule, after) {
   const { when, recurrence: rule } = schedule
   // Existing saved anchors are validated at write time.
   const anchor = instant(when)
-  if (!rule) return anchor > after ? anchor : null
+  if (!rule) {
+    return anchor > after ? anchor : null
+  }
   const { zone } = when
   const end = rule.until && Temporal.PlainDate.from(rule.until)
   const withinEnd = (date) => !end || Temporal.PlainDate.compare(date, end) <= 0
@@ -60,13 +62,18 @@ export function nextOccurrence(schedule, after) {
     if (
       (rule.frequency === 'weekly' && !rule.weekdays.includes(day.dayOfWeek)) ||
       (rule.frequency === 'monthly' && day.day !== rule.day)
-    )
+    ) {
       continue
+    }
     const wall = day.toPlainDateTime(anchorWall.toPlainTime())
     const candidate = wall.toZonedDateTime(zone, { disambiguation: when.fold ?? 'earlier' })
-    if (!candidate.toPlainDateTime().equals(wall)) continue
+    if (!candidate.toPlainDateTime().equals(wall)) {
+      continue
+    }
     const at = candidate.epochMilliseconds
-    if (at >= anchor && at > after) return at
+    if (at >= anchor && at > after) {
+      return at
+    }
   }
   return null
 }

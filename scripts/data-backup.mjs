@@ -21,14 +21,22 @@ if (
 }
 
 async function verify(root) {
-  if (!(await lstat(root)).isDirectory()) throw new Error('Expected a data directory.')
+  if (!(await lstat(root)).isDirectory()) {
+    throw new Error('Expected a data directory.')
+  }
   for (const name of ['workpane.sqlite', 'tasks.sqlite']) {
     const file = join(root, name)
     const record = await lstat(file).catch((error) => {
-      if (error.code !== 'ENOENT') throw error
+      if (error.code !== 'ENOENT') {
+        throw error
+      }
     })
-    if (!record && name === 'tasks.sqlite') continue
-    if (!record?.isFile()) throw new Error('Missing or invalid database: ' + name)
+    if (!record && name === 'tasks.sqlite') {
+      continue
+    }
+    if (!record?.isFile()) {
+      throw new Error('Missing or invalid database: ' + name)
+    }
     const db = new DatabaseSync(file, { readOnly: true })
     try {
       if (Object.values(db.prepare('PRAGMA quick_check').get())[0] !== 'ok') {
@@ -42,9 +50,11 @@ async function verify(root) {
 
 async function validateContents(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
-    if (entry.isDirectory()) await validateContents(join(dir, entry.name))
-    else if (!entry.isFile() && !entry.isSocket())
+    if (entry.isDirectory()) {
+      await validateContents(join(dir, entry.name))
+    } else if (!entry.isFile() && !entry.isSocket()) {
       throw new Error('The backup contains a non-regular entry.')
+    }
   }
 }
 

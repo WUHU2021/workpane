@@ -1,5 +1,5 @@
 import { t } from './i18n.js'
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Archive,
   BookOpen,
@@ -86,7 +86,9 @@ function ManageDialog({ action, item, home, folders, save, close }) {
   }, [])
   async function submit(event) {
     event.preventDefault()
-    if (busy) return
+    if (busy) {
+      return
+    }
     setBusy(true)
     setError('')
     try {
@@ -110,7 +112,9 @@ function ManageDialog({ action, item, home, folders, save, close }) {
       className="organization-dialog"
       aria-labelledby="organization-dialog-title"
       onCancel={(event) => {
-        if (busy) event.preventDefault()
+        if (busy) {
+          event.preventDefault()
+        }
       }}
       onClose={close}
     >
@@ -229,7 +233,9 @@ export function Explorer({
       ...matching.filter((item) => item.id !== home?.id),
     ].sort(bySort)) {
       const parent = item.name ? item.parentId : item.folderId
-      if (!groups.has(parent)) groups.set(parent, [])
+      if (!groups.has(parent)) {
+        groups.set(parent, [])
+      }
       groups.get(parent).push(item)
     }
     rows = []
@@ -239,8 +245,9 @@ export function Explorer({
       rows.push(row)
       if (expandedIds.has(row.item.id)) {
         const children = groups.get(row.item.id) ?? []
-        for (let i = children.length - 1; i >= 0; i--)
+        for (let i = children.length - 1; i >= 0; i--) {
           stack.push({ item: children[i], depth: row.depth + 1 })
+        }
       }
     }
   } else if (view === 'recent') {
@@ -248,7 +255,9 @@ export function Explorer({
     rows = recent
       .filter((visit) => matches.has(visit.id))
       .map((visit) => ({ item: byId.get(visit.id), depth: 0 }))
-  } else rows = matching.sort(bySort).map((item) => ({ item, depth: 0 }))
+  } else {
+    rows = matching.sort(bySort).map((item) => ({ item, depth: 0 }))
+  }
 
   function setView(view) {
     setPreferences((prefs) => ({ ...prefs, view }))
@@ -268,16 +277,24 @@ export function Explorer({
   async function save({ action, item, name, destination, clearHome }) {
     if (action === 'create') {
       await mutate('folder', { action, name, parentId: destination })
-      if (destination) expand(destination, true)
+      if (destination) {
+        expand(destination, true)
+      }
       setView('folders')
       return
     }
     if (item.name) {
       const input = { folderId: item.id, action }
-      if (action === 'rename') input.name = name
-      if (action === 'move') input.parentId = destination
+      if (action === 'rename') {
+        input.name = name
+      }
+      if (action === 'move') {
+        input.parentId = destination
+      }
       await mutate('folder', input)
-      if (action === 'move' && destination) expand(destination, true)
+      if (action === 'move' && destination) {
+        expand(destination, true)
+      }
       return
     }
     if (action === 'rename' || action === 'move') {
@@ -285,12 +302,15 @@ export function Explorer({
         contentId: item.id,
         ...(action === 'rename' ? { title: name } : { folderId: destination }),
       })
-      if (action === 'move' && destination) expand(destination, true)
+      if (action === 'move' && destination) {
+        expand(destination, true)
+      }
       return
     }
     const result = await mutate('lifecycle', { contentId: item.id, action, clearHome })
-    if (result.restoredToRoot)
+    if (result.restoredToRoot) {
       announce(t('explorer.recovered'), t('explorer.the-original-folder-does-not-exist-and'))
+    }
   }
   function settings(homeContentId) {
     mutate('workspace', { homeContentId }).catch((error) =>

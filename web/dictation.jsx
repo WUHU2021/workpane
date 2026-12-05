@@ -1,5 +1,5 @@
 import { localizeError, t } from './i18n.js'
-import React, {
+import {
   createContext,
   useCallback,
   useContext,
@@ -25,7 +25,9 @@ export function DictationProvider({ children }) {
   const [config, setConfig] = useState(null)
   const active = useRef(null)
   useEffect(() => {
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      return
+    }
     const controller = new AbortController()
     fetch('/api/dictation', { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
@@ -65,20 +67,28 @@ export function DictationField({
   const bind = useCallback(
     (element) => {
       field.current = element
-      if (inputRef) inputRef.current = element
+      if (inputRef) {
+        inputRef.current = element
+      }
     },
     [inputRef],
   )
 
   function discard(update = true) {
     const run = current.current
-    if (!run) return
+    if (!run) {
+      return
+    }
     current.current = null
     clearTimeout(run.timer)
     run.request?.abort()
-    if (run.recorder && run.recorder.state !== 'inactive') run.recorder.stop()
+    if (run.recorder && run.recorder.state !== 'inactive') {
+      run.recorder.stop()
+    }
     stopTracks(run.stream)
-    if (run.active.current === run.cancel) run.active.current = null
+    if (run.active.current === run.cancel) {
+      run.active.current = null
+    }
     if (update) {
       setPhase('idle')
       setNotice('')
@@ -97,14 +107,18 @@ export function DictationField({
     }
   }, [])
   useLayoutEffect(() => {
-    if (restoreCaret.current === null || busy) return
+    if (restoreCaret.current === null || busy) {
+      return
+    }
     field.current.focus()
     field.current.setSelectionRange(...restoreCaret.current)
     restoreCaret.current = null
   }, [value, busy])
 
   async function insertRecording(run) {
-    if (current.current !== run) return
+    if (current.current !== run) {
+      return
+    }
     clearTimeout(run.timer)
     stopTracks(run.stream)
     run.stream = null
@@ -114,7 +128,9 @@ export function DictationField({
     run.request = new AbortController()
     setPhase('transcribing')
     try {
-      if (!clip.size) throw new Error(t('dictation.no-audio-please-record-again'))
+      if (!clip.size) {
+        throw new Error(t('dictation.no-audio-please-record-again'))
+      }
       const response = await fetch('/api/dictation', {
         method: 'POST',
         signal: run.request.signal,
@@ -122,17 +138,24 @@ export function DictationField({
         body: clip,
       })
       const result = await response.json()
-      if (!response.ok)
+      if (!response.ok) {
         throw new Error(
           localizeError(result.error) || t('dictation.transliter-failed-please-record-again'),
         )
-      if (current.current !== run) return
+      }
+      if (current.current !== run) {
+        return
+      }
       const text = field.current.value
       const before = text.slice(0, run.start)
       const after = text.slice(run.end)
       let spoken = multiline ? result.text : result.text.replace(/\s+/g, ' ')
-      if (/[a-zA-Z0-9]$/.test(before) && /^[a-zA-Z0-9]/.test(spoken)) spoken = ' ' + spoken
-      if (/^[a-zA-Z0-9]/.test(after) && /[a-zA-Z0-9]$/.test(spoken)) spoken += ' '
+      if (/[a-zA-Z0-9]$/.test(before) && /^[a-zA-Z0-9]/.test(spoken)) {
+        spoken = ' ' + spoken
+      }
+      if (/^[a-zA-Z0-9]/.test(after) && /[a-zA-Z0-9]$/.test(spoken)) {
+        spoken += ' '
+      }
       const room =
         maxLength === undefined
           ? spoken.length
@@ -143,11 +166,13 @@ export function DictationField({
         restoreCaret.current = [caret, caret]
         onValueChange(before + inserted + after)
       }
-      if (inserted.length < spoken.length)
+      if (inserted.length < spoken.length) {
         setNotice(t('dictation.the-input-box-has-reached-the-maximum'))
+      }
     } catch (error) {
-      if (current.current === run)
+      if (current.current === run) {
         setNotice(error.message || t('dictation.transliter-failed-please-record-again'))
+      }
     } finally {
       if (current.current === run) {
         run.request = null
@@ -161,7 +186,9 @@ export function DictationField({
     return [input.selectionStart ?? input.value.length, input.selectionEnd ?? input.value.length]
   }
   async function start(event) {
-    if (current.current || !config || readOnly || disabled) return
+    if (current.current || !config || readOnly || disabled) {
+      return
+    }
     config.active.current?.()
     const [start, end] = (event.detail && gestureRange.current) || selection()
     gestureRange.current = null
@@ -188,11 +215,15 @@ export function DictationField({
         ? new MediaRecorder(stream, { mimeType: run.recordedType })
         : new MediaRecorder(stream)
       run.recorder.ondataavailable = (event) => {
-        if (current.current === run && event.data.size) run.chunks.push(event.data)
+        if (current.current === run && event.data.size) {
+          run.chunks.push(event.data)
+        }
       }
       run.recorder.onstop = () => insertRecording(run)
       run.recorder.onerror = () => {
-        if (current.current !== run) return
+        if (current.current !== run) {
+          return
+        }
         discard()
         setNotice(t('dictation.the-recording-has-been-interrupted-please-try'))
       }
@@ -200,7 +231,9 @@ export function DictationField({
       run.timer = setTimeout(stop, config.maxSeconds * 1000)
       setPhase('recording')
     } catch (error) {
-      if (current.current !== run) return
+      if (current.current !== run) {
+        return
+      }
       discard()
       setNotice(
         error.name === 'NotAllowedError'
@@ -211,7 +244,9 @@ export function DictationField({
   }
   function stop() {
     const run = current.current
-    if (run?.recorder?.state !== 'recording') return
+    if (run?.recorder?.state !== 'recording') {
+      return
+    }
     setPhase('transcribing')
     clearTimeout(run.timer)
     run.recorder.stop()
@@ -219,7 +254,9 @@ export function DictationField({
 
   function cancelRecording() {
     const run = current.current
-    if (run) restoreCaret.current = [run.start, run.end]
+    if (run) {
+      restoreCaret.current = [run.start, run.end]
+    }
     discard()
   }
 

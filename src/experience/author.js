@@ -117,7 +117,7 @@ export const authorSchemas = {
 export function experienceAuthor(store, workspace, principal, operation, raw) {
   const input = authorSchemas[operation].parse(raw)
   if (operation === 'experience-catalog') {
-    if (input.example)
+    if (input.example) {
       return {
         runtime: RUNTIME,
         catalog: CATALOG,
@@ -130,13 +130,15 @@ export function experienceAuthor(store, workspace, principal, operation, raw) {
           theme: 'light',
         },
       }
+    }
     if (input.component) {
       const c = library.toJSONSchema().$defs[input.component]
-      if (!c)
+      if (!c) {
         throw Object.assign(new Problem(404, 'Component is unavailable. Use available groups.'), {
           operationCode: 'COMPONENT_NOT_FOUND',
           retryable: false,
         })
+      }
       return {
         runtime: RUNTIME,
         catalog: CATALOG,

@@ -1,7 +1,7 @@
 import { t } from '../i18n.js'
 import { repeatLabel } from './repeat.jsx'
 import { SwipeRow } from './swipe-row.jsx'
-import React from 'react'
+
 import { Trash2, CheckCheck, ChevronRight, Link2 } from 'lucide-react'
 import { dayLabel, levelVisuals, Symbol } from './design.jsx'
 import { dateKey, relativeTime, timeLabel, zoneCode } from './time-ui.jsx'
@@ -20,11 +20,15 @@ export function NoticeFeed({
 }) {
   const groups = new Map()
   function add(name, item, plan = false) {
-    if (!groups.has(name)) groups.set(name, [])
+    if (!groups.has(name)) {
+      groups.set(name, [])
+    }
     groups.get(name).push({ item, plan })
   }
-  for (const item of items) add(dayLabel(dateKey(item.scheduledAt, timeZone), timeZone), item)
-  for (const item of plans)
+  for (const item of items) {
+    add(dayLabel(dateKey(item.scheduledAt, timeZone), timeZone), item)
+  }
+  for (const item of plans) {
     add(
       item.state === 'paused'
         ? t('notice-feed.paused')
@@ -32,14 +36,15 @@ export function NoticeFeed({
       item,
       true,
     )
+  }
   return [...groups].map(([name, rows]) => (
     <div className="ux-feed-group" key={name}>
       <h2>{name}</h2>
       <ul className={'notice-list' + (view === 'upcoming' ? ' ux-upcoming-timeline' : '')}>
         {rows.map(({ item, plan }) => {
-          const level = plan ? item.schedule.level : item.level,
-            title = plan ? item.schedule.title : item.title,
-            done = !plan && noticeHandled(item)
+          const level = plan ? item.schedule.level : item.level
+          const title = plan ? item.schedule.title : item.title
+          const done = !plan && noticeHandled(item)
           const { icon: Icon, tone } = levelVisuals[level]
           return (
             <SwipeRow

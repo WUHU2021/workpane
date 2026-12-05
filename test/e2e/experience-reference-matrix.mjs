@@ -9,20 +9,20 @@ import assert from 'node:assert/strict'
 const out = process.env.MATRIX_OUT || '/tmp/workpane-reference-matrix'
 await mkdir(out, { recursive: true })
 const profiles = (process.env.MATRIX_PROFILES || '320:light,320:dark,390:light,390:dark')
-    .split(',')
-    .map((p) => {
-      const [width, theme] = p.split(':')
-      return { width: Number(width), theme }
-    }),
-  reports = []
-const fixtureHash = createHash('sha256').update(JSON.stringify(referenceFixtures)).digest('hex'),
-  commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+  .split(',')
+  .map((p) => {
+    const [width, theme] = p.split(':')
+    return { width: Number(width), theme }
+  })
+const reports = []
+const fixtureHash = createHash('sha256').update(JSON.stringify(referenceFixtures)).digest('hex')
+const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
 for (const browserName of (process.env.MATRIX_BROWSERS || 'chromium,webkit').split(',')) {
-  let snapshots = [],
-    performanceReport = null,
-    recoveryReport = null,
-    currentFixture = null,
-    browserVersion = null
+  let snapshots = []
+  let performanceReport = null
+  let recoveryReport = null
+  let currentFixture = null
+  let browserVersion = null
   const renderer = experienceCaptureRenderer('dist', {
     launch: async () => {
       const browser = await (browserName === 'webkit'
@@ -34,18 +34,19 @@ for (const browserName of (process.env.MATRIX_BROWSERS || 'chromium,webkit').spl
       const newContext = browser.newContext.bind(browser)
       browser.newContext = async (options) => {
         const context = await newContext({
-            ...options,
-            timezoneId: process.env.MATRIX_TIMEZONE || 'UTC',
-            ...(process.env.MATRIX_VIDEO
-              ? { recordVideo: { dir: out + '/video', size: { width: 390, height: 844 } } }
-              : {}),
-          }),
-          newPage = context.newPage.bind(context)
+          ...options,
+          timezoneId: process.env.MATRIX_TIMEZONE || 'UTC',
+          ...(process.env.MATRIX_VIDEO
+            ? { recordVideo: { dir: out + '/video', size: { width: 390, height: 844 } } }
+            : {}),
+        })
+        const newPage = context.newPage.bind(context)
         context.newPage = async () => {
-          const page = await newPage(),
-            screenshot = page.screenshot.bind(page)
-          if (process.env.MATRIX_DATE)
+          const page = await newPage()
+          const screenshot = page.screenshot.bind(page)
+          if (process.env.MATRIX_DATE) {
             await page.clock.setFixedTime(new Date(process.env.MATRIX_DATE))
+          }
           if (process.env.MATRIX_TIMEOUT) {
             const pattern = '**/experience-calculation-worker-*.js'
             await page.route(pattern, (route) =>
@@ -106,8 +107,8 @@ for (const browserName of (process.env.MATRIX_BROWSERS || 'chromium,webkit').spl
               snapshots.length === 1 &&
               ['household', 'room'].includes(currentFixture.id)
             ) {
-              const target = currentFixture.id === 'room' ? 'roomY' : 'host',
-                control = page.locator('[data-experience-id="' + target + '"] input').first()
+              const target = currentFixture.id === 'room' ? 'roomY' : 'host'
+              const control = page.locator('[data-experience-id="' + target + '"] input').first()
               await page.evaluate(() => {
                 window.__perf = { start: 0, gaps: [], running: true, last: performance.now() }
                 document.addEventListener(
@@ -118,7 +119,9 @@ for (const browserName of (process.env.MATRIX_BROWSERS || 'chromium,webkit').spl
                   { capture: true },
                 )
                 const frame = (t) => {
-                  if (!window.__perf.running) return
+                  if (!window.__perf.running) {
+                    return
+                  }
                   window.__perf.gaps.push(t - window.__perf.last)
                   window.__perf.last = t
                   requestAnimationFrame(frame)
@@ -132,8 +135,8 @@ for (const browserName of (process.env.MATRIX_BROWSERS || 'chromium,webkit').spl
                 await control.blur()
                 await page.waitForFunction(
                   ({ target, value }) => {
-                    const x = window.__workpaneExperiencePreview,
-                      s = x?.state
+                    const x = window.__workpaneExperiencePreview
+                    const s = x?.state
                     return (
                       x?.calculationStatus === 'ready' &&
                       (target === 'roomY'
@@ -203,10 +206,11 @@ for (const browserName of (process.env.MATRIX_BROWSERS || 'chromium,webkit').spl
     },
   })
   try {
-    for (const { width, theme } of profiles)
+    for (const { width, theme } of profiles) {
       for (const fixture of referenceFixtures) {
-        if (process.env.MATRIX_CASE && !process.env.MATRIX_CASE.split(',').includes(fixture.id))
+        if (process.env.MATRIX_CASE && !process.env.MATRIX_CASE.split(',').includes(fixture.id)) {
           continue
+        }
         snapshots = []
         performanceReport = null
         recoveryReport = null
@@ -245,17 +249,21 @@ for (const browserName of (process.env.MATRIX_BROWSERS || 'chromium,webkit').spl
               action.type === 'click' ||
               action.target === 'roomY' ||
               (process.env.MATRIX_PERFORMANCE && action.target === 'host')
-            )
+            ) {
               continue
+            }
             const f = artifact.stateSchema.fields.find((f) => f.id === action.target)
-            if (f)
+            if (f) {
               assert.deepEqual(
                 state[f.id],
                 f.type === 'number' ? Number(action.value) : action.value,
                 action.target,
               )
+            }
           }
-          if (id === 'queue') assert.equal(state.clock, 6)
+          if (id === 'queue') {
+            assert.equal(state.clock, 6)
+          }
           if (id === 'room') {
             assert.equal(state.furnitureB.find((f) => f.id === 'sofa').y, 1.15)
             assert.equal(state.plan, 'B')
@@ -269,17 +277,20 @@ for (const browserName of (process.env.MATRIX_BROWSERS || 'chromium,webkit').spl
           const computed = (await executeCalculations(artifact, state)).values[
             'derived_' + expectedCheck.derived
           ]
-          for (const [key, value] of Object.entries(expectedCheck.expected))
+          for (const [key, value] of Object.entries(expectedCheck.expected)) {
             assert.deepEqual(computed[key], value, key)
+          }
           const canvasId = {
             launch: 'gantt',
             probability: 'matrix',
             queue: 'hall',
             room: 'layout',
           }[id]
-          if (canvasId)
+          if (canvasId) {
             for (const [shotIndex, shot] of snapshots.entries()) {
-              if (id === 'probability' && shotIndex === 0) continue
+              if (id === 'probability' && shotIndex === 0) {
+                continue
+              }
               const canvases = shot.svg.filter(
                 (s) =>
                   s.id === canvasId ||
@@ -289,8 +300,8 @@ for (const browserName of (process.env.MATRIX_BROWSERS || 'chromium,webkit').spl
               assert.equal(canvases[0].htmlChildren, false)
               assert.ok(canvases[0].rects > 0)
               assert.ok(canvases[0].box.width > 0 && canvases[0].box.height > 0)
-              const [vx, vy, vw, vh] = canvases[0].viewBox.split(/\s+/).map(Number),
-                b = canvases[0].box
+              const [vx, vy, vw, vh] = canvases[0].viewBox.split(/\s+/).map(Number)
+              const b = canvases[0].box
               assert.ok(
                 b.x >= vx - 2 &&
                   b.y >= vy - 2 &&
@@ -299,6 +310,7 @@ for (const browserName of (process.env.MATRIX_BROWSERS || 'chromium,webkit').spl
                 canvasId + ' geometry exceeds viewBox',
               )
             }
+          }
           const cue = {
             household: '按预约完成上门检查',
             travel: 'Meadow Coast',
@@ -352,6 +364,7 @@ for (const browserName of (process.env.MATRIX_BROWSERS || 'chromium,webkit').spl
         console.log(`${browserName} ${id} ${width} ${theme}: ${row.ok ? 'PASS' : 'FAIL'}`)
         await writeFile(out + '/matrix.json', JSON.stringify(reports, null, 2))
       }
+    }
   } finally {
     await renderer.close()
   }

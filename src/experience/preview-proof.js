@@ -22,7 +22,7 @@ export function previewProof(directory, Problem, build) {
             'SELECT 1 FROM proof WHERE workspace=? AND principal=? AND hash=? AND build=? AND at>=?',
           )
           .get(workspace, principal, draftId + ':' + hash, build, Date.now() - proofLifetime)
-      )
+      ) {
         throw Object.assign(
           new Problem(
             409,
@@ -34,6 +34,7 @@ export function previewProof(directory, Problem, build) {
             operationPath: 'previewEvidence.sourceHash',
           },
         )
+      }
     },
     close() {
       db.close()

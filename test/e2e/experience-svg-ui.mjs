@@ -9,8 +9,8 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Renderer } from '@openuidev/react-lang'
 import { library } from '@openuidev/intelligent-ui-library'
-const root = new URL('../../', import.meta.url).pathname,
-  cache = await mkdtemp(join(tmpdir(), 'wp-svg-vite-'))
+const root = new URL('../../', import.meta.url).pathname
+const cache = await mkdtemp(join(tmpdir(), 'wp-svg-vite-'))
 await symlink(join(root, 'node_modules'), join(cache, 'node_modules'), 'dir')
 const namedProgram =
   'circle = Circle(10,10,3)\ngroup = G([circle],"translate(5 5)")\nroot = Col([Svg([group],"0 0 100 100","Named primitives")])'
@@ -38,8 +38,8 @@ try {
     () => window.__workpaneExperiencePreview?.calculationStatus === 'ready',
   )
   const gantt = await page.locator('[data-experience-id="gantt"]').evaluate((el) => {
-    const svg = el.querySelector('svg'),
-      box = svg.getBBox()
+    const svg = el.querySelector('svg')
+    const box = svg.getBBox()
     return {
       canvases: el.querySelectorAll('svg').length,
       rects: svg.querySelectorAll('rect').length,

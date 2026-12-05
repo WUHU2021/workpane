@@ -1,4 +1,3 @@
-import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { ExperienceDocument } from '../../web/experience.jsx'
 import { referenceFixtures } from '../../docs/examples/experience-reference-fixtures.js'

@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { artifactSchema } from './catalog.js'
-const requestId = z.string().min(1).max(128),
-  version = z.number().int().positive(),
-  uuid = z.uuid()
+const requestId = z.string().min(1).max(128)
+const version = z.number().int().positive()
+const uuid = z.uuid()
 const draft = { draftId: uuid, expectedVersion: version, requestId }
 const reference = { contentId: uuid, revisionId: uuid.optional() }
 const state = { contentId: uuid, revisionId: uuid, scope: z.enum(['workspace', 'personal']) }

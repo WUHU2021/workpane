@@ -1,5 +1,5 @@
 import { t, locale } from './i18n.js'
-import React, { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Crosshair, List, Scan, X } from 'lucide-react'
 import { referenceFor } from './collaboration.jsx'
 import { DictationField } from './dictation.jsx'
@@ -83,18 +83,24 @@ export function ImageAnnotations({ content, api }) {
         setNext(result.next)
       })
       .catch((error) => {
-        if (!controller.signal.aborted) setLoadError(error.message)
+        if (!controller.signal.aborted) {
+          setLoadError(error.message)
+        }
       })
     return () => controller.abort()
   }, [content.revisionId])
   useEffect(() => {
     if (dialogMode && !modal.current.open) {
       modal.current.showModal()
-      if (dialogMode === 'compose') input.current.focus()
+      if (dialogMode === 'compose') {
+        input.current.focus()
+      }
     }
   }, [dialogMode])
   useEffect(() => {
-    if (mode && !dialogMode) canvas.current?.focus()
+    if (mode && !dialogMode) {
+      canvas.current?.focus()
+    }
   }, [mode, dialogMode])
 
   const scale =
@@ -131,7 +137,9 @@ export function ImageAnnotations({ content, api }) {
   }
 
   function pointerDown(event) {
-    if (!mode || !size || event.button !== 0 || drag.current) return
+    if (!mode || !size || event.button !== 0 || drag.current) {
+      return
+    }
     event.preventDefault()
     keyboardAnchor.current = null
     setCursor(null)
@@ -140,16 +148,22 @@ export function ImageAnnotations({ content, api }) {
     canvas.current.setPointerCapture(event.pointerId)
   }
   function pointerMove(event) {
-    if (drag.current?.id !== event.pointerId || mode !== 'rectangle') return
+    if (drag.current?.id !== event.pointerId || mode !== 'rectangle') {
+      return
+    }
     setRegionPreview(rectangle(drag.current.start, position(event, canvas.current)))
   }
   function resetDrag(event) {
-    if (drag.current?.id !== event.pointerId) return
+    if (drag.current?.id !== event.pointerId) {
+      return
+    }
     drag.current = null
     setRegionPreview(null)
   }
   function pointerUp(event) {
-    if (drag.current?.id !== event.pointerId) return
+    if (drag.current?.id !== event.pointerId) {
+      return
+    }
     const { start } = drag.current
     resetDrag(event)
     const end = position(event, canvas.current)
@@ -161,13 +175,18 @@ export function ImageAnnotations({ content, api }) {
     }
     if (mode === 'rectangle') {
       const region = rectangle(start, end)
-      if (region.width * size.width >= 6 && region.height * size.height >= 6) startNote(region)
-      else setInstruction(t('image-annotations.please-drag-out-a-bigger-box'))
+      if (region.width * size.width >= 6 && region.height * size.height >= 6) {
+        startNote(region)
+      } else {
+        setInstruction(t('image-annotations.please-drag-out-a-bigger-box'))
+      }
     }
   }
 
   function keyboard(event) {
-    if (!mode || !size) return
+    if (!mode || !size) {
+      return
+    }
     if (event.key === 'Escape') {
       event.preventDefault()
       activate(mode)
@@ -182,10 +201,14 @@ export function ImageAnnotations({ content, api }) {
       const step = event.shiftKey ? 0.08 : 0.02
       const nextPoint = { x: clamp(point.x + step * delta[0]), y: clamp(point.y + step * delta[1]) }
       setCursor(nextPoint)
-      if (keyboardAnchor.current) setRegionPreview(rectangle(keyboardAnchor.current, nextPoint))
+      if (keyboardAnchor.current) {
+        setRegionPreview(rectangle(keyboardAnchor.current, nextPoint))
+      }
       return
     }
-    if (event.key !== 'Enter' && event.key !== ' ') return
+    if (event.key !== 'Enter' && event.key !== ' ') {
+      return
+    }
     event.preventDefault()
     if (mode === 'point') {
       startNote({ kind: 'point', ...point })
@@ -195,17 +218,22 @@ export function ImageAnnotations({ content, api }) {
       setInstruction(t('image-annotations.move-it-to-the-diagonal-and-then'))
     } else {
       const region = rectangle(keyboardAnchor.current, point)
-      if (region.width > 0 && region.height > 0) startNote(region)
+      if (region.width > 0 && region.height > 0) {
+        startNote(region)
+      }
     }
   }
 
   async function save(event) {
     event.preventDefault()
-    if (!draft || !note.trim() || saving) return
+    if (!draft || !note.trim() || saving) {
+      return
+    }
     setSaving(true)
     setSaveError('')
-    if (pendingSave.current?.note !== note.trim())
+    if (pendingSave.current?.note !== note.trim()) {
       pendingSave.current = { note: note.trim(), requestId: crypto.randomUUID() }
+    }
     try {
       const annotation = await api('/api/annotations', {
         reference,
@@ -227,7 +255,9 @@ export function ImageAnnotations({ content, api }) {
   }
 
   async function more() {
-    if (paging || !next) return
+    if (paging || !next) {
+      return
+    }
     setPaging(true)
     setLoadError('')
     try {
@@ -310,8 +340,9 @@ export function ImageAnnotations({ content, api }) {
             onError={() => setImageError(true)}
             onLoad={(event) => {
               const { naturalWidth, naturalHeight } = event.currentTarget
-              if (naturalWidth && naturalHeight)
+              if (naturalWidth && naturalHeight) {
                 setImage({ width: naturalWidth, height: naturalHeight })
+              }
             }}
           />
           {size &&
@@ -361,7 +392,9 @@ export function ImageAnnotations({ content, api }) {
         ref={modal}
         className="annotation-dialog"
         onCancel={(event) => {
-          if (saving) event.preventDefault()
+          if (saving) {
+            event.preventDefault()
+          }
         }}
         onClose={() => {
           setDialogMode(null)

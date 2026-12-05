@@ -1,20 +1,17 @@
 import { t, locale } from '../i18n.js'
-import React from 'react'
+
 import {
   AlarmClock,
   Bell,
   BellRing,
   CalendarDays,
-  Check,
   CheckCheck,
   ChevronDown,
   Clock3,
   Flag,
   Inbox,
   Info,
-  Layers3,
   MessageSquare,
-  Moon,
   Plus,
   Sparkles,
 } from 'lucide-react'
@@ -82,10 +79,13 @@ export function ViewTabs({ items, value, onChange, label }) {
           aria-pressed={key === value}
           onClick={() => onChange(key)}
           onKeyDown={(event) => {
-            if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+            if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+              return
+            }
             event.preventDefault()
-            const index = items.findIndex((item) => item[0] === key),
-              next = (index + (event.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length
+            const index = items.findIndex((item) => item[0] === key)
+            const next =
+              (index + (event.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length
             event.currentTarget.parentElement.children[next]?.focus()
             onChange(items[next][0])
           }}
@@ -140,8 +140,12 @@ export function dayLabel(date, timeZone = deviceZone()) {
   const today = dateKey(Date.now(), timeZone)
   const [year, month, day] = today.split('-').map(Number)
   const tomorrow = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10)
-  if (date === today) return t('design.today')
-  if (date === tomorrow) return t('design.tomorrow')
+  if (date === today) {
+    return t('design.today')
+  }
+  if (date === tomorrow) {
+    return t('design.tomorrow')
+  }
   const parsed = new Date(date + 'T12:00:00Z')
   return Number.isNaN(+parsed)
     ? date
@@ -153,8 +157,12 @@ export function dayLabel(date, timeZone = deviceZone()) {
       })
 }
 export function dueLabel(task) {
-  if (!task.due) return ''
-  if (task.due.type === 'date') return dayLabel(task.due.date)
+  if (!task.due) {
+    return ''
+  }
+  if (task.due.type === 'date') {
+    return dayLabel(task.due.date)
+  }
   return localStamp(task.dueAt) || task.due.when.local.replace('T', ' ')
 }
 export function TaskSignals({ task, locationName, retained }) {
@@ -216,10 +224,17 @@ export const taskGroupOrder = [
   t('design.history'),
 ]
 export function taskGroup(task) {
-  if (['completed', 'cancelled'].includes(task.state)) return t('design.history')
-  if (task.state === 'waiting_user') return t('experience-components.needs-my-decision')
-  if (task.state === 'waiting_external') return t('experience-components.waiting-on-others')
-  if (task.state === 'deferred' && task.deferUntil > Date.now())
+  if (['completed', 'cancelled'].includes(task.state)) {
+    return t('design.history')
+  }
+  if (task.state === 'waiting_user') {
+    return t('experience-components.needs-my-decision')
+  }
+  if (task.state === 'waiting_external') {
+    return t('experience-components.waiting-on-others')
+  }
+  if (task.state === 'deferred' && task.deferUntil > Date.now()) {
     return t('experience-components.deferred')
+  }
   return task.due ? t('design.there-s-a-deadline') : t('experience-components.to-do')
 }

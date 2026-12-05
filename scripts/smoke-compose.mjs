@@ -44,8 +44,12 @@ function run(args, capture = false) {
     encoding: 'utf8',
     stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
   })
-  if (result.error) throw result.error
-  if (result.status !== 0) throw new Error('Docker step failed: ' + args.slice(0, 3).join(' '))
+  if (result.error) {
+    throw result.error
+  }
+  if (result.status !== 0) {
+    throw new Error('Docker step failed: ' + args.slice(0, 3).join(' '))
+  }
   return result.stdout?.trim()
 }
 const quiet = (args) => {
@@ -72,7 +76,9 @@ async function connect() {
 }
 async function waitHealthy(url) {
   for (let i = 0; i < 30; i++) {
-    if ((await fetch(url + '/api/version').catch(() => null))?.ok) return
+    if ((await fetch(url + '/api/version').catch(() => null))?.ok) {
+      return
+    }
     await new Promise((resolve) => setTimeout(resolve, 750))
   }
   throw new Error('App did not become reachable.')
@@ -80,7 +86,11 @@ async function waitHealthy(url) {
 const fixture = await readFile('public/workpane-192.png')
 const dataMount = project + '_data:/data:ro'
 const scratchMount = scratch + ':/review'
-let receipt, workspaceId, task, plan, uploaded
+let receipt
+let workspaceId
+let task
+let plan
+let uploaded
 let restoredContainerStarted = false
 
 try {
@@ -123,10 +133,14 @@ try {
       input: { intent: 'Compare invented lab assembly costs' },
     })
     const tools = new Set((await client.listTools()).tools.map((tool) => tool.name))
-    for (const name of Object.values(start.tools)) assert.ok(tools.has(name), name)
+    for (const name of Object.values(start.tools)) {
+      assert.ok(tools.has(name), name)
+    }
     const index = await json('list_operations', { workspaceId, domain: 'experience' })
     assert.ok(index.operations.length >= 8)
-    for (const entry of index.operations) assert.ok(tools.has(entry.typedFacade), entry.operation)
+    for (const entry of index.operations) {
+      assert.ok(tools.has(entry.typedFacade), entry.operation)
+    }
 
     const requestId = () => randomUUID()
     const runExperience = (operation, input) =>
@@ -153,7 +167,9 @@ try {
       sourceHash: draft.sourceHash,
       requestId: requestId(),
     })
-    if (review.length) draft = await runExperience('review', { ...base(), reviews: review })
+    if (review.length) {
+      draft = await runExperience('review', { ...base(), reviews: review })
+    }
     draft = await runExperience('review', {
       ...base(),
       scope: 'final',
@@ -316,9 +332,11 @@ try {
     'Stopped backup and fresh restore: retained Experience state, original asset, task and one future reminder. Device push disabled throughout.',
   )
 } finally {
-  if (restoredContainerStarted) quiet(['rm', '-f', restoredName])
+  if (restoredContainerStarted) {
+    quiet(['rm', '-f', restoredName])
+  }
   quiet(composeArgs(['down', '--volumes']))
-  if (process.getuid)
+  if (process.getuid) {
     quiet([
       'run',
       '--rm',
@@ -334,5 +352,6 @@ try {
       process.getuid() + ':' + process.getgid(),
       '/review',
     ])
+  }
   await rm(scratch, { recursive: true, force: true })
 }

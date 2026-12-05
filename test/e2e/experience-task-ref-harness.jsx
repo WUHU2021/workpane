@@ -1,11 +1,10 @@
-import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { ExperienceDocument } from '../../web/experience.jsx'
 import { FORMAT, RUNTIME, CATALOG } from '../../src/experience/catalog.js'
 import '../../web/style.css'
-const params = new URLSearchParams(location.search),
-  preview = params.has('preview'),
-  rootOnly = params.has('root')
+const params = new URLSearchParams(location.search)
+const preview = params.has('preview')
+const rootOnly = params.has('root')
 const amountNode = params.has('editor') ? 'editor' : 'amount'
 const artifact = {
   format: FORMAT,
@@ -72,19 +71,27 @@ const api = async (path, input) => {
   const c = window.control
   c.requests.push({ path, input: structuredClone(input) })
   if (path.endsWith('/context')) {
-    const task = structuredClone(c.task),
-      error = c.error
-    if (c.delay) await new Promise((r) => setTimeout(r, c.delay))
-    if (error) throw Error('无法读取授权任务')
+    const task = structuredClone(c.task)
+    const error = c.error
+    if (c.delay) {
+      await new Promise((r) => setTimeout(r, c.delay))
+    }
+    if (error) {
+      throw Error('无法读取授权任务')
+    }
     return { tasks: task ? { [task.id]: task } : {}, resources: [], historical: c.historical }
   }
-  if (path.endsWith('/state-read')) return { values: structuredClone(c.saved), version: 1 }
+  if (path.endsWith('/state-read')) {
+    return { values: structuredClone(c.saved), version: 1 }
+  }
   if (path.endsWith('/action')) {
     if (c.conflict) {
       c.task = { ...c.task, state: 'completed', version: c.task.version + 1 }
       throw Object.assign(Error('任务版本冲突，请核对最新状态'), { status: 409 })
     }
-    if (c.task.version !== input.expectedVersion) throw Error('任务版本冲突')
+    if (c.task.version !== input.expectedVersion) {
+      throw Error('任务版本冲突')
+    }
     c.task = { ...c.task, state: 'completed', version: c.task.version + 1 }
     return { task: structuredClone(c.task) }
   }

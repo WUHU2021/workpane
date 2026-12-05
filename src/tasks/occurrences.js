@@ -10,10 +10,14 @@ export function migrateOccurrences(db) {
     db.prepare('SELECT 1 FROM pragma_table_info(?) WHERE name=?').get(table, name)
   transaction(db, () => {
     for (const table of ['reminder', 'occurrence']) {
-      if (column(table, 'generation')) continue
+      if (column(table, 'generation')) {
+        continue
+      }
       db.exec('ALTER TABLE ' + table + ' ADD COLUMN generation INTEGER')
       // Do not emit a new change-feed event for old reminder rows during migration.
-      if (table === 'reminder') db.exec('DROP TRIGGER IF EXISTS wp_event_reminder_update')
+      if (table === 'reminder') {
+        db.exec('DROP TRIGGER IF EXISTS wp_event_reminder_update')
+      }
       db.exec('UPDATE ' + table + ' SET generation=version')
     }
     db.exec(
@@ -24,7 +28,9 @@ export function migrateOccurrences(db) {
 
 export function scheduleAfter(db, reminder, schedule, cutoff) {
   const scheduledAt = nextOccurrence(schedule, cutoff)
-  if (scheduledAt === null) return null
+  if (scheduledAt === null) {
+    return null
+  }
   const id = randomUUID()
   const sequence =
     db.prepare('SELECT max(version) AS seq FROM occurrence WHERE reminderId=?').get(reminder.id)

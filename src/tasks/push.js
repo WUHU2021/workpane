@@ -53,7 +53,9 @@ export function pushTransport(vapidDetails) {
       return { state: 'accepted', status: response.statusCode }
     } catch (error) {
       const { statusCode: status } = error
-      if (status === 404 || status === 410) return { state: 'failed', status, deactivate: true }
+      if (status === 404 || status === 410) {
+        return { state: 'failed', status, deactivate: true }
+      }
       if (status === 429) {
         const header = error.headers?.['retry-after']
         const delay = /^\d{1,8}$/.test(header)
@@ -65,7 +67,9 @@ export function pushTransport(vapidDetails) {
           delay: Math.max(1000, Number.isFinite(delay) ? delay : 2000),
         }
       }
-      if (status >= 400 && status < 500) return { state: 'failed', status }
+      if (status >= 400 && status < 500) {
+        return { state: 'failed', status }
+      }
       // Network and server failures can be ambiguous once the request has started.
       return { state: 'uncertain', status }
     }

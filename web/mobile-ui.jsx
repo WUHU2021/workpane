@@ -1,5 +1,5 @@
 import { t } from './i18n.js'
-import React, { useLayoutEffect, useId, useRef, useState } from 'react'
+import { useLayoutEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   Bell,
@@ -37,7 +37,9 @@ export function Sections({ items, value, onChange, label }) {
           aria-pressed={value === key}
           onClick={() => onChange(key)}
           onKeyDown={(event) => {
-            if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+            if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+              return
+            }
             event.preventDefault()
             const next =
               items[
@@ -149,7 +151,9 @@ export function MobilePanel({
     viewport?.addEventListener('resize', position)
     viewport?.addEventListener('scroll', position)
     window.addEventListener('resize', position)
-    if (!element.contains(document.activeElement)) element.focus({ preventScroll: true })
+    if (!element.contains(document.activeElement)) {
+      element.focus({ preventScroll: true })
+    }
     return () => {
       viewport?.removeEventListener('resize', position)
       viewport?.removeEventListener('scroll', position)
@@ -160,19 +164,22 @@ export function MobilePanel({
           target?.isConnected &&
           !target.closest('iframe,[inert]') &&
           !document.activeElement?.closest('.mobile-panel')
-        )
+        ) {
           target.focus({ preventScroll: true })
-        else if (
+        } else if (
           target?.isConnected &&
           target.closest('.mobile-panel') &&
           !target.closest('[inert]')
-        )
+        ) {
           target.focus({ preventScroll: true })
+        }
       })
     }
   }, [])
   useLayoutEffect(() => {
-    if (!overlay) return
+    if (!overlay) {
+      return
+    }
     const shell = layer.current
     const restore = [
       document.getElementById('root'),
@@ -210,7 +217,9 @@ export function MobilePanel({
             onClose()
             return
           }
-          if (!overlay || event.key !== 'Tab') return
+          if (!overlay || event.key !== 'Tab') {
+            return
+          }
           const controls = [
             ...panel.current.querySelectorAll(
               'button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),a[href],summary,[tabindex="0"]',
@@ -245,10 +254,14 @@ export function MobilePanel({
               if (drag.current !== null && Math.abs(drag.current - event.clientY) > 24) {
                 setExpanded(drag.current > event.clientY)
                 drag.current = 'dragged'
-              } else drag.current = null
+              } else {
+                drag.current = null
+              }
             }}
             onClick={() => {
-              if (drag.current !== 'dragged') setExpanded((value) => !value)
+              if (drag.current !== 'dragged') {
+                setExpanded((value) => !value)
+              }
               drag.current = null
             }}
           >

@@ -16,19 +16,19 @@ const browser = await { chromium, webkit }[browserName].launch(
 )
 const report = []
 try {
-  for (const width of [320, 390, 1280])
+  for (const width of [320, 390, 1280]) {
     for (const colorScheme of ['light', 'dark']) {
-      const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme }),
-        errors = []
+      const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme })
+      const errors = []
       page.on('pageerror', (error) => errors.push(error.message))
       await page.goto(base)
       const input = (id) =>
         page.locator(`.experience-numeric-field[data-experience-id="${id}"] input`)
       await input('quantity').waitFor()
       for (const id of ['quantity', 'budget', 'events']) {
-        const field = page.locator(`.experience-numeric-field[data-experience-id="${id}"]`),
-          label = await field.locator('label').boundingBox(),
-          control = await input(id).boundingBox()
+        const field = page.locator(`.experience-numeric-field[data-experience-id="${id}"]`)
+        const label = await field.locator('label').boundingBox()
+        const control = await input(id).boundingBox()
         assert(
           label.x + label.width <= control.x,
           'Full-width short field label and input should share a row',
@@ -39,16 +39,16 @@ try {
         const labelFor = await field.locator('label').getAttribute('for')
         assert.equal(await input(id).getAttribute('id'), labelFor)
       }
-      const firstBox = await input('quantity').boundingBox(),
-        lastBox = await input('events').boundingBox()
+      const firstBox = await input('quantity').boundingBox()
+      const lastBox = await input('events').boundingBox()
       assert(
         lastBox.y + lastBox.height - firstBox.y < 180,
         'Three short parameters should not consume three stacked field blocks',
       )
       for (const id of ['narrowA', 'narrowB']) {
-        const field = page.locator(`.experience-numeric-field[data-experience-id="${id}"]`),
-          label = await field.locator('label').boundingBox(),
-          control = await input(id).boundingBox()
+        const field = page.locator(`.experience-numeric-field[data-experience-id="${id}"]`)
+        const label = await field.locator('label').boundingBox()
+        const control = await input(id).boundingBox()
         assert((await field.boundingBox()).width < 180)
         assert(control.y >= label.y + label.height)
         assert(control.height >= 44)
@@ -62,8 +62,8 @@ try {
       assert.equal(await amount.inputValue(), '123456.78901')
       assert(
         await amount.evaluate((el) => {
-          const c = document.createElement('canvas').getContext('2d'),
-            s = getComputedStyle(el)
+          const c = document.createElement('canvas').getContext('2d')
+          const s = getComputedStyle(el)
           c.font = s.font
           return (
             c.measureText(el.value).width <=
@@ -103,8 +103,8 @@ try {
       await page.waitForFunction(() => window.currentState?.budget === -0.125)
       assert.equal(await amount.getAttribute('aria-invalid'), null)
       // An editor is still the same mounted input; opening/closing retains invalid drafts.
-      const trigger = page.locator('[data-experience-id="edit:edit"]'),
-        editAmount = input('editAmount')
+      const trigger = page.locator('[data-experience-id="edit:edit"]')
+      const editAmount = input('editAmount')
       await trigger.click()
       assert(await editAmount.evaluate((el) => el === document.activeElement))
       await page.evaluate(
@@ -164,6 +164,7 @@ try {
       })
       await page.close()
     }
+  }
   writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 2))
   console.log(`${browserName}: ${report.length} numeric layout scenarios passed`)
 } finally {

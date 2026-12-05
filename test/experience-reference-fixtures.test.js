@@ -42,14 +42,17 @@ test('seven reference artifacts pass actual isolated validation with calculation
   }
 })
 
-for (const f of referenceFixtures)
+for (const f of referenceFixtures) {
   test(`${f.id}: declared key changes calculate, and validate with typed outputs`, async () => {
     for (const check of f.checks) {
-      const values = await result(f, check.state),
-        value = values['derived_' + check.derived]
+      const values = await result(f, check.state)
+      const value = values['derived_' + check.derived]
       for (const [key, expected] of Object.entries(check.expected)) {
-        if (typeof expected === 'number') near(value[key], expected)
-        else assert.deepEqual(value[key], expected, `${f.id}/${check.name}/${key}`)
+        if (typeof expected === 'number') {
+          near(value[key], expected)
+        } else {
+          assert.deepEqual(value[key], expected, `${f.id}/${check.name}/${key}`)
+        }
       }
       assert.deepEqual(
         validateArtifact(f.artifact, { derivedValues: values }).diagnostics,
@@ -58,6 +61,7 @@ for (const f of referenceFixtures)
       )
     }
   })
+}
 
 test('household confirmation never advances the actual inspection stage', async () => {
   const { derived_visit: v } = await result(household, {
@@ -156,8 +160,8 @@ test('room uses metric geometry, preserves A and distinguishes blocked paths fro
   const original = initial(room).furnitureB
   const changed = (patch) =>
     original.map((row) => (row.id === 'sofa' ? { ...row, ...patch } : { ...row }))
-  const { derived_room: a } = await result(room),
-    { derived_room: b } = await result(room, { plan: 'B' })
+  const { derived_room: a } = await result(room)
+  const { derived_room: b } = await result(room, { plan: 'B' })
   near(b.area - a.area, 0.54)
   assert.equal(a.route, true)
   assert.equal(b.route, true)
@@ -191,8 +195,8 @@ test('room uses metric geometry, preserves A and distinguishes blocked paths fro
     near(points[0][0], 3.5)
     near(points[0][1], 0.3)
     for (let i = 1; i < points.length; i++) {
-      const [x, y] = points[i - 1],
-        [nx, ny] = points[i]
+      const [x, y] = points[i - 1]
+      const [nx, ny] = points[i]
       assert.ok(x === nx || y === ny)
       const sweep = {
         x: Math.min(x, nx) - 0.3,
@@ -206,7 +210,7 @@ test('room uses metric geometry, preserves A and distinguishes blocked paths fro
           sweep.x + sweep.w <= 4 + 1e-8 &&
           sweep.y + sweep.h <= 3 + 1e-8,
       )
-      for (const obstacle of [...rows, { x: 1, y: 2.8, w: 2, h: 0.2 }])
+      for (const obstacle of [...rows, { x: 1, y: 2.8, w: 2, h: 0.2 }]) {
         assert.equal(
           sweep.x < obstacle.x + obstacle.w - 1e-8 &&
             sweep.x + sweep.w > obstacle.x + 1e-8 &&
@@ -214,6 +218,7 @@ test('room uses metric geometry, preserves A and distinguishes blocked paths fro
             sweep.y + sweep.h > obstacle.y + 1e-8,
           false,
         )
+      }
     }
   }
 })

@@ -12,7 +12,9 @@ export function materializeArtifact(artifact, values = {}) {
   const derivedFields = calculationDerivedFields(artifact)
   const declarations = derivedFields
     .map((f) => {
-      if (!Object.hasOwn(values, f.id)) throw new Error('Missing calculation result ' + f.id)
+      if (!Object.hasOwn(values, f.id)) {
+        throw new Error('Missing calculation result ' + f.id)
+      }
       return '$' + f.id + ' = ' + JSON.stringify(values[f.id])
     })
     .join('\n')

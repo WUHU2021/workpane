@@ -17,12 +17,9 @@ import {
   Archive,
   ArchiveRestore,
   ArrowLeft,
-  Bell,
   BookOpen,
-  Check,
   ChevronDown,
   CircleHelp,
-  ClipboardList,
   Code2,
   Copy,
   FileCode2,
@@ -238,8 +235,9 @@ function Pane({
     const controller = new AbortController()
     setError('')
     setFeedback('')
-    if (!id) reveal(null)
-    else {
+    if (!id) {
+      reveal(null)
+    } else {
       setLoading(true)
       const request = {
         result: null,
@@ -250,14 +248,20 @@ function Pane({
       }
       frameLoad.current = request
       const params = new URLSearchParams({ workspaceId })
-      if (rev) params.set('revision', rev)
+      if (rev) {
+        params.set('revision', rev)
+      }
       api('/api/content/' + encodeURIComponent(id) + '?' + params, null, controller.signal)
         .then((result) => {
-          if (controller.signal.aborted) return
+          if (controller.signal.aborted) {
+            return
+          }
           reveal(result)
         })
         .catch((error) => {
-          if (!controller.signal.aborted) reveal(null, error.message)
+          if (!controller.signal.aborted) {
+            reveal(null, error.message)
+          }
         })
     }
     return () => {
@@ -282,7 +286,9 @@ function Pane({
       Boolean(data && ['markdown', 'experience'].includes(data.kind)),
   })
   useEffect(() => {
-    if (!active && review.open) review.setOpen(false)
+    if (!active && review.open) {
+      review.setOpen(false)
+    }
   }, [active, review.open])
   const visitKey = reference?.visit ?? id
   useEffect(() => {
@@ -329,21 +335,26 @@ function Pane({
       }
       await saveSelection(index + 1, referenceFor(data), quote ? { kind: 'text', quote } : null)
       setSelectionSaved(Boolean(quote))
-      if (quote) window.getSelection()?.removeAllRanges()
+      if (quote) {
+        window.getSelection()?.removeAllRanges()
+      }
       announce(quote ? t('main.shared-selection') : t('main.cleared-shared-selection'))
     } catch (error) {
       report(t('main.select-save-failed'), error.message)
     }
   }
   function navigateContent(contentId, revisionId, targetSpace) {
-    if (suspended) return
+    if (suspended) {
+      return
+    }
     const target = targetSpace === workspaceId ? (contentId ?? homeContentId) : contentId
-    if (target || targetSpace !== workspaceId)
+    if (target || targetSpace !== workspaceId) {
       setReference(
         index,
         target ? { id: target, rev: revisionId ?? undefined, follow: !revisionId } : null,
         targetSpace,
       )
+    }
   }
   const hasBody = !trashed && data && ['html', 'markdown', 'text', 'experience'].includes(data.kind)
   async function copyBody() {
@@ -352,7 +363,9 @@ function Pane({
     setBodyCopy('busy')
     try {
       const fallback = await copyContentBody(data, api, controller.signal)
-      if (controller.signal.aborted) return
+      if (controller.signal.aborted) {
+        return
+      }
       if (fallback === null) {
         setBodyCopy('idle')
         announce(t('main.text-copied'))
@@ -695,17 +708,25 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => {
       const nextWidth = entry.contentRect.width
-      if (nextWidth > 0) setWidth(nextWidth)
+      if (nextWidth > 0) {
+        setWidth(nextWidth)
+      }
     })
     observer.observe(workbench.current)
     return () => observer.disconnect()
   }, [])
   useEffect(() => {
-    if (!directory) writeLocal(shellKey, shell)
+    if (!directory) {
+      writeLocal(shellKey, shell)
+    }
   }, [directory, shell])
   useEffect(() => {
-    if (!suspended) return
-    for (const dialog of workbench.current?.querySelectorAll('dialog[open]') || []) dialog.close()
+    if (!suspended) {
+      return
+    }
+    for (const dialog of workbench.current?.querySelectorAll('dialog[open]') || []) {
+      dialog.close()
+    }
     setActivityOpen(false)
   }, [suspended])
   useEffect(() => {
@@ -748,7 +769,9 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
   useEffect(() => {
     const changed = () => {
       setOnline(navigator.onLine)
-      if (navigator.onLine) setRefresh((x) => x + 1)
+      if (navigator.onLine) {
+        setRefresh((x) => x + 1)
+      }
     }
     window.addEventListener('online', changed)
     window.addEventListener('offline', changed)
@@ -830,8 +853,8 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
     )
   const viewsFor = (id) =>
     views.filter((view) => view.workspaceId === id).map(({ workspaceId, ...view }) => view)
-  const primaryViews = viewsFor(spaceIds[0]),
-    secondaryViews = spaceIds[0] !== spaceIds[1] ? viewsFor(spaceIds[1]) : []
+  const primaryViews = viewsFor(spaceIds[0])
+  const secondaryViews = spaceIds[0] !== spaceIds[1] ? viewsFor(spaceIds[1]) : []
   const primaryDisplay = useDisplaySession(
     api,
     !suspended && primaryViews.length ? spaceIds[0] : null,
@@ -851,10 +874,14 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
     setNotice({ title, value, clipboard })
   }
   useEffect(() => {
-    if (notice && !noticeDialog.current.open) noticeDialog.current.showModal()
+    if (notice && !noticeDialog.current.open) {
+      noticeDialog.current.showModal()
+    }
   }, [notice])
   function selectWorkspace(id) {
-    if (!id) return
+    if (!id) {
+      return
+    }
     if (directory) {
       navigate('/w/' + id)
       return
@@ -892,14 +919,20 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
         setHasNext(rows.length === pageSize)
         if (!initialized.current) {
           initialized.current = true
-          if (!directory && !layoutId && rows.length) selectWorkspace(rows[0].id)
+          if (!directory && !layoutId && rows.length) {
+            selectWorkspace(rows[0].id)
+          }
         }
       })
       .catch((error) => {
-        if (error.name !== 'AbortError') setError(error.message)
+        if (error.name !== 'AbortError') {
+          setError(error.message)
+        }
       })
       .finally(() => {
-        if (!controller.signal.aborted) setSpacesLoading(false)
+        if (!controller.signal.aborted) {
+          setSpacesLoading(false)
+        }
       })
     return () => controller.abort()
   }, [filter, page, creating, archivedWorkspaces, mode, refresh])
@@ -908,12 +941,18 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
     setLayout((previous) => {
       let changed = false
       const panes = previous.panes.map((pane, index) => {
-        if (pane || (index === 1 && !previous.split)) return pane
+        if (pane || (index === 1 && !previous.split)) {
+          return pane
+        }
         const space = paneSpaces[index].data
-        if (!space || space.id !== (previous.spaces[index] || layoutId)) return pane
+        if (!space || space.id !== (previous.spaces[index] || layoutId)) {
+          return pane
+        }
         const initial =
           space.homeContentId || space.content.find((item) => item.status === 'active')?.id
-        if (!initial) return pane
+        if (!initial) {
+          return pane
+        }
         changed = true
         return { id: initial, follow: true, visit: crypto.randomUUID() }
       })
@@ -921,7 +960,9 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
     })
   }, [firstSpace.data, secondSpace.data, layout.spaces, layout.split, layout.panes, layoutId])
   useEffect(() => {
-    if (layoutId) writeLocal('workpane.layout.' + layoutId, { ...layout, active })
+    if (layoutId) {
+      writeLocal('workpane.layout.' + layoutId, { ...layout, active })
+    }
   }, [layoutId, layout, active])
   useEffect(() => {
     setRecent(readRecent(workspaceId))
@@ -931,12 +972,16 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
   }, [layout.ratio, workspaceId])
 
   function setReference(index, reference, nextWorkspace) {
-    if (suspended) return
-    if (layoutId && location.search) history.replaceState(history.state, '', '/w/' + layoutId)
+    if (suspended) {
+      return
+    }
+    if (layoutId && location.search) {
+      history.replaceState(history.state, '', '/w/' + layoutId)
+    }
     setLayout((previous) => {
-      const panes = [...previous.panes],
-        spaces = [...previous.spaces],
-        trails = [...previous.trails]
+      const panes = [...previous.panes]
+      const spaces = [...previous.spaces]
+      const trails = [...previous.trails]
       const incoming = nextWorkspace || spaces[index] || layoutId
       const former = spaces[index] || layoutId
       if (
@@ -944,13 +989,15 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
         reference?.id === panes[index]?.id &&
         reference?.rev === panes[index]?.rev &&
         reference?.follow === panes[index]?.follow
-      )
+      ) {
         return previous
-      if (panes[index] || incoming !== former)
+      }
+      if (panes[index] || incoming !== former) {
         trails[index] = [
           ...trails[index].slice(-39),
           { workspaceId: former, reference: panes[index] },
         ]
+      }
       spaces[index] = incoming
       panes[index] = reference && { ...reference, visit: crypto.randomUUID() }
       return { ...previous, panes, spaces, trails }
@@ -959,11 +1006,13 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
   }
   function goBack(index) {
     setLayout((previous) => {
-      const panes = [...previous.panes],
-        spaces = [...previous.spaces],
-        trails = [...previous.trails]
+      const panes = [...previous.panes]
+      const spaces = [...previous.spaces]
+      const trails = [...previous.trails]
       const prior = trails[index].at(-1)
-      if (!prior) return previous
+      if (!prior) {
+        return previous
+      }
       trails[index] = trails[index].slice(0, -1)
       spaces[index] = prior.workspaceId
       panes[index] = prior.reference
@@ -977,14 +1026,18 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
         ...readRecent(id).filter((visit) => visit.id !== contentId),
       ].slice(0, 50)
       writeLocal('workpane.recent.' + id, entries)
-      if (id === workspaceId) setRecent(entries)
+      if (id === workspaceId) {
+        setRecent(entries)
+      }
     },
     [workspaceId],
   )
   useEffect(() => {
     const key = 'workpane.recent.' + workspaceId
     const sync = (event) => {
-      if (event.key === key) setRecent(readRecent(workspaceId))
+      if (event.key === key) {
+        setRecent(readRecent(workspaceId))
+      }
     }
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
@@ -1010,8 +1063,9 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
         contentId,
         action: 'restore',
       })
-      if (result.restoredToRoot)
+      if (result.restoredToRoot) {
         report(t('explorer.recovered'), t('explorer.the-original-folder-does-not-exist-and'))
+      }
     } catch (error) {
       report(t('main.restore-failed'), error.message)
     }
@@ -1035,16 +1089,22 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
   function toggleSplit(value, axis = layout.axis || 'vertical') {
     setLayout((previous) => {
       const spaces = [...previous.spaces]
-      if (value && !spaces[1]) spaces[1] = spaces[active] || layoutId
+      if (value && !spaces[1]) {
+        spaces[1] = spaces[active] || layoutId
+      }
       return { ...previous, spaces, split: value, axis }
     })
     setMax(null)
-    if (!value) setActive(0)
+    if (!value) {
+      setActive(0)
+    }
   }
   const horizontal = layout.axis === 'horizontal' && width >= 680
   async function createWorkspace(event) {
     event.preventDefault()
-    if (creating) return
+    if (creating) {
+      return
+    }
     setCreating(true)
     try {
       const created = await api('/api/workspaces', { title: newTitle })
@@ -1061,7 +1121,9 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
     }
   }
   async function changeWorkspaceStatus(item) {
-    if (changingWorkspaceStatus) return
+    if (changingWorkspaceStatus) {
+      return
+    }
     setChangingWorkspaceStatus(true)
     const action = item.status === 'archived' ? 'restore' : 'archive'
     try {
@@ -1079,12 +1141,16 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
     }
   }
   function resize(event) {
-    if (event.button !== 0) return
+    if (event.button !== 0) {
+      return
+    }
     const grip = event.currentTarget
     grip.setPointerCapture(event.pointerId)
   }
   function resizeMove(event) {
-    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
+      return
+    }
     const bounds = panels.current.getBoundingClientRect()
     const ratio = Math.round(
       (horizontal
@@ -1103,8 +1169,9 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
       className={`workbench ${directory ? 'directory-workbench craft-theme ' : ''}density-${density}${floatingLibrary ? ' library-floating' : ''}${shell.focused ? ' shell-focused' : ''}`}
       data-density={shell.focused ? 'focus' : density}
       onKeyDown={(event) => {
-        if (shell.focused && event.key === 'Escape' && !document.querySelector('dialog[open]'))
+        if (shell.focused && event.key === 'Escape' && !document.querySelector('dialog[open]')) {
           changeFocus(false)
+        }
       }}
     >
       <ShellBar
@@ -1261,7 +1328,9 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
             }
           }}
           onDrop={(event) => {
-            if (mode !== 'content' || !workspace || !event.dataTransfer.files.length) return
+            if (mode !== 'content' || !workspace || !event.dataTransfer.files.length) {
+              return
+            }
             event.preventDefault()
             const folderId =
               event.target.closest('[data-upload-folder]')?.dataset.uploadFolder ?? null
@@ -1510,8 +1579,9 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
                             !(
                               horizontal ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown']
                             ).includes(event.key)
-                          )
+                          ) {
                             return
+                          }
                           event.preventDefault()
                           setLayout((previous) => ({
                             ...previous,
@@ -1697,7 +1767,9 @@ function CoreRouter() {
   const settings = route.path === '/settings'
   const appearance = useAppearance()
   const taskPortal = ['/tasks', '/notifications'].includes(route.path)
-  if (home) homeVisited.current = true
+  if (home) {
+    homeVisited.current = true
+  }
   if (
     isWorkspace &&
     (!mounted.current ||
@@ -1707,7 +1779,9 @@ function CoreRouter() {
     mounted.current = { path: route.path, search: route.search, key: crypto.randomUUID() }
   }
   const navigate = useCallback((path, link) => {
-    if (mounted.current?.path === location.pathname) mounted.current.search = location.search
+    if (mounted.current?.path === location.pathname) {
+      mounted.current.search = location.search
+    }
     const prior = {
       ...history.state,
       workpaneReturn: { scroll: window.scrollY, focus: link?.dataset.coreFocus },
@@ -1717,11 +1791,13 @@ function CoreRouter() {
     window.dispatchEvent(new PopStateEvent('popstate'))
   }, [])
   useEffect(() => {
-    let active = true,
-      registration,
-      update
+    let active = true
+    let registration
+    let update
     const refreshWorker = () => {
-      if (!registration || update || document.visibilityState !== 'visible') return
+      if (!registration || update || document.visibilityState !== 'visible') {
+        return
+      }
       // A resumed home-screen app can keep its existing document and active worker.
       update = registration
         .update()
@@ -1732,13 +1808,17 @@ function CoreRouter() {
     }
     registerWorker()
       .then((value) => {
-        if (!active) return
+        if (!active) {
+          return
+        }
         registration = value
         setWorker(value)
         refreshWorker()
       })
       .catch((error) => {
-        if (active) setWorkerError(error.message)
+        if (active) {
+          setWorkerError(error.message)
+        }
       })
     document.addEventListener('visibilitychange', refreshWorker)
     return () => {
@@ -1756,11 +1836,16 @@ function CoreRouter() {
         event.ctrlKey ||
         event.shiftKey ||
         event.altKey
-      )
+      ) {
         return
+      }
       const link = event.target.closest?.('a[href]')
-      if (!link || link.target || link.hasAttribute('download')) return
-      if (!link.closest('.mobile-shell-links,.global-home,.task-portal,.task-panel')) return
+      if (!link || link.target || link.hasAttribute('download')) {
+        return
+      }
+      if (!link.closest('.mobile-shell-links,.global-home,.task-portal,.task-panel')) {
+        return
+      }
       const url = new URL(link.href, location.href)
       if (
         url.origin !== location.origin ||
@@ -1768,10 +1853,13 @@ function CoreRouter() {
           ['/', '/tasks', '/notifications', '/workspaces', '/settings'].includes(url.pathname) ||
           workspacePath(url.pathname)
         )
-      )
+      ) {
         return
+      }
       event.preventDefault()
-      if (link.getAttribute('aria-current') === 'page') return
+      if (link.getAttribute('aria-current') === 'page') {
+        return
+      }
       navigate(url.pathname + url.search + url.hash, link)
     }
     const previous = history.scrollRestoration
@@ -1785,7 +1873,9 @@ function CoreRouter() {
     }
   }, [navigate])
   useLayoutEffect(() => {
-    if (lastPath.current === route.path) return
+    if (lastPath.current === route.path) {
+      return
+    }
     lastPath.current = route.path
     const link =
       route.restore?.focus &&
@@ -1799,7 +1889,9 @@ function CoreRouter() {
         : null
     const target = link || heading
     target?.focus({ preventScroll: true })
-    if (!isWorkspace) window.scrollTo(0, route.restore?.scroll || 0)
+    if (!isWorkspace) {
+      window.scrollTo(0, route.restore?.scroll || 0)
+    }
   }, [route, isWorkspace, home, settings])
   return (
     <DictationProvider>
@@ -1833,8 +1925,8 @@ function CoreRouter() {
   )
 }
 function ExperiencePreview({ example = false }) {
-  const [preview, setPreview] = useState(null),
-    [error, setError] = useState('')
+  const [preview, setPreview] = useState(null)
+  const [error, setError] = useState('')
   useAppearance()
   useEffect(() => {
     const controller = new AbortController()
@@ -1842,7 +1934,9 @@ function ExperiencePreview({ example = false }) {
     api('/api' + location.pathname + search, null, controller.signal)
       .then(setPreview)
       .catch((error) => {
-        if (!controller.signal.aborted) setError(error.message)
+        if (!controller.signal.aborted) {
+          setError(error.message)
+        }
       })
     return () => controller.abort()
   }, [example])

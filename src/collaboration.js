@@ -86,8 +86,9 @@ export function addCollaboration(db, workspace, getContent, Problem) {
   `)
   const checkReference = (reference) => {
     const content = getContent(reference.contentId, reference.revisionId)
-    if (content.workspaceId !== reference.workspaceId)
+    if (content.workspaceId !== reference.workspaceId) {
       throw new Problem(404, 'Content revision does not belong to this workspace')
+    }
     return content
   }
   const scope = (workspaceId, contentId) => {
@@ -147,25 +148,33 @@ export function addCollaboration(db, workspace, getContent, Problem) {
       const nested = [[raw?.value, 0]]
       while (nested.length) {
         const [part, depth] = nested.pop()
-        if (depth > 24) throw new Problem(400, 'State JSON exceeds 24 levels of nesting')
+        if (depth > 24) {
+          throw new Problem(400, 'State JSON exceeds 24 levels of nesting')
+        }
         if (part && typeof part === 'object') {
-          for (const child of Object.values(part)) nested.push([child, depth + 1])
+          for (const child of Object.values(part)) {
+            nested.push([child, depth + 1])
+          }
         }
       }
       const { workspaceId, contentId, key, value, expectedVersion } = stateInput.parse(raw)
-      if ((key === 'composition.saved' || key === 'experience.saved') && !composition)
+      if ((key === 'composition.saved' || key === 'experience.saved') && !composition) {
         throw new Problem(403, 'Use the typed content state command.')
+      }
       const scopeId = scope(workspaceId, contentId)
       const encoded = JSON.stringify(value)
-      if (Buffer.byteLength(encoded) > 16_384) throw new Problem(413, 'State value exceeds 16 KiB')
+      if (Buffer.byteLength(encoded) > 16_384) {
+        throw new Problem(413, 'State value exceeds 16 KiB')
+      }
       const now = new Date().toISOString()
       let changes
       if (expectedVersion === 0) {
         const count = db
           .prepare('SELECT count(*) AS count FROM shared_state WHERE workspaceId=? AND scopeId=?')
           .get(workspaceId, scopeId).count
-        if (count >= 200 && getState(workspaceId, scopeId, key).version === 0)
+        if (count >= 200 && getState(workspaceId, scopeId, key).version === 0) {
           throw new Problem(409, 'State scope has reached the key limit')
+        }
         changes = db
           .prepare(
             `INSERT INTO shared_state VALUES (?, ?, ?, ?, 1, ?)
@@ -180,8 +189,9 @@ export function addCollaboration(db, workspace, getContent, Problem) {
           )
           .run(encoded, now, workspaceId, scopeId, key, expectedVersion).changes
       }
-      if (!changes)
+      if (!changes) {
         throw new Problem(409, 'State changed. Read its current version before saving again.')
+      }
       return getState(workspaceId, scopeId, key)
     },
     saveSelection({ clientId, pane, reference, selection }) {
@@ -209,7 +219,9 @@ export function addCollaboration(db, workspace, getContent, Problem) {
     sendMessage(raw) {
       const { workspaceId, sender, summary, refs, replyTo, dedupeId } = messageInput.parse(raw)
       workspace(workspaceId)
-      for (const reference of refs) checkReference(reference)
+      for (const reference of refs) {
+        checkReference(reference)
+      }
       if (
         replyTo &&
         !db
@@ -269,7 +281,9 @@ export function createSessions(store, Problem) {
   const clients = new Map()
   function get(clientId) {
     const client = clients.get(clientId)
-    if (client && client.lastSeen + sessionTTL > Date.now()) return client
+    if (client && client.lastSeen + sessionTTL > Date.now()) {
+      return client
+    }
     clients.delete(clientId)
     return null
   }
@@ -285,8 +299,12 @@ export function createSessions(store, Problem) {
   }
   return {
     start(principal) {
-      for (const id of clients.keys()) get(id)
-      if (clients.size >= 200) throw new Problem(429, 'Too many live display sessions')
+      for (const id of clients.keys()) {
+        get(id)
+      }
+      if (clients.size >= 200) {
+        throw new Problem(429, 'Too many live display sessions')
+      }
       const clientId = randomUUID()
       const secret = randomUUID()
       clients.set(clientId, { clientId, secret, principal, lastSeen: Date.now(), views: [] })
@@ -296,12 +314,16 @@ export function createSessions(store, Problem) {
       const input = sessionInput.parse(raw)
       const client = verify(input, principal)
       store.getWorkspace(input.workspaceId, 0)
-      if (new Set(input.views.map((view) => view.pane)).size !== input.views.length)
+      if (new Set(input.views.map((view) => view.pane)).size !== input.views.length) {
         throw new Problem(400, 'Duplicate display pane')
+      }
       for (const { reference } of input.views) {
-        if (!reference) continue
-        if (reference.workspaceId !== input.workspaceId)
+        if (!reference) {
+          continue
+        }
+        if (reference.workspaceId !== input.workspaceId) {
           throw new Problem(400, 'View is in another workspace')
+        }
         store.checkReference(reference)
       }
       if (
@@ -323,8 +345,9 @@ export function createSessions(store, Problem) {
       const input = selectionInput.parse(raw)
       const client = verify(input, principal)
       const view = client.views.find((view) => view.pane === input.pane)
-      if (!sameReference(view?.reference, input.reference))
+      if (!sameReference(view?.reference, input.reference)) {
         throw new Problem(409, 'Selection does not match the displayed revision')
+      }
       return store.saveSelection(input)
     },
     context(workspaceId, principal) {
@@ -344,8 +367,9 @@ export function createSessions(store, Problem) {
       ) {
         return { status: 'link', link: link(content) }
       }
-      if (client.command?.expiresAt > Date.now())
+      if (client.command?.expiresAt > Date.now()) {
         throw new Problem(409, 'The target browser has a pending display request')
+      }
       client.command = {
         id: randomUUID(),
         reference: input.reference,

@@ -1,5 +1,5 @@
 import { t, locale } from './i18n.js'
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bell, CheckSquare, ChevronRight, LayoutTemplate } from 'lucide-react'
 import { WorkspaceIcon } from './workspace-icon.jsx'
 import { ShellBar } from './mobile-ui.jsx'
@@ -19,7 +19,7 @@ async function readShell(path, signal) {
   return response.json()
 }
 function ReadStatus({ resource }) {
-  if (resource.error)
+  if (resource.error) {
     return (
       <div className="home-read-status" role="status">
         <span>
@@ -32,17 +32,20 @@ function ReadStatus({ resource }) {
         </button>
       </div>
     )
-  if (!resource.data)
+  }
+  if (!resource.data) {
     return (
       <p className="home-read-status" role="status">
         {t('global-home.loading')}
       </p>
     )
+  }
   return null
 }
 function taskHint(item, timeZone) {
-  if (taskGroup(item) === t('experience-components.needs-my-decision'))
+  if (taskGroup(item) === t('experience-components.needs-my-decision')) {
     return t('experience-components.needs-my-decision')
+  }
   const label = dueLabel(item)
   const overdue = item.dueAt
     ? item.dueAt < Date.now()

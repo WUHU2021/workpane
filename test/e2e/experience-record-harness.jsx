@@ -1,4 +1,3 @@
-import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Renderer } from '@openuidev/react-lang'
 import { createLibrary, defineComponent } from '@openuidev/lang-core'

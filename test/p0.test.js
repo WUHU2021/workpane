@@ -13,7 +13,13 @@ import { chromium, webkit } from '@playwright/test'
 
 const token = randomBytes(36).toString('hex')
 const workspaceInput = { title: 'P0 Integration Workspace', summary: 'Release integration fixture' }
-let dir, origin, processHandle, mcp, env, workspace, release
+let dir
+let origin
+let processHandle
+let mcp
+let env
+let workspace
+let release
 const file = (path, data) => ({ path, data })
 const makePackage = (workspaceId, title) => ({
   workspaceId,
@@ -77,7 +83,9 @@ async function start() {
   )
   const startup = new Promise((resolve, reject) => {
     processHandle.stdout.on('data', (value) => {
-      if (value.toString().includes('Workpane ready')) resolve()
+      if (value.toString().includes('Workpane ready')) {
+        resolve()
+      }
     })
     processHandle.once('exit', (code) => reject(new Error('Server exited during startup: ' + code)))
   })
@@ -119,7 +127,9 @@ before(async () => {
 after(async () => {
   await mcp?.close()
   await stop()
-  if (dir) await rm(dir, { recursive: true, force: true })
+  if (dir) {
+    await rm(dir, { recursive: true, force: true })
+  }
 })
 async function call(name, args) {
   const result = await mcp.callTool({ name, arguments: args })
@@ -143,8 +153,9 @@ test('MCP publishes two workspaces and reads immutable revisions with conflict c
     'get_workspace',
     'publish_content',
     'get_content',
-  ])
+  ]) {
     assert.ok(names.has(name))
+  }
   workspace = await call('create_workspace', workspaceInput)
   const other = await call('create_workspace', { title: 'Other Workspace' })
   assert.notEqual(workspace.id, other.id)
@@ -523,7 +534,9 @@ test('dictation inserts at the selected text, can repeat, and discards a cancell
     const cancel = dialog.getByRole('button', { name: '取消语音输入' })
     let posts = 0
     page.on('request', (request) => {
-      if (request.method() === 'POST' && request.url().endsWith('/api/dictation')) posts++
+      if (request.method() === 'POST' && request.url().endsWith('/api/dictation')) {
+        posts++
+      }
     })
     await field.fill('前占位后')
     await field.evaluate((input) => input.setSelectionRange(1, 3))
@@ -719,7 +732,7 @@ test('Organization tools validate workspace, folder cycles and lifecycle without
       env: { ...env, WORKPANE_MCP_WORKSPACE: workspaceId },
     }),
   )
-  async function use(name, args, errorPattern) {
+  async function callScopedTool(name, args, errorPattern) {
     const result = await scope.callTool({ name, arguments: args })
     if (errorPattern) {
       assert.equal(result.isError, true)
@@ -729,7 +742,7 @@ test('Organization tools validate workspace, folder cycles and lifecycle without
     assert.ok(!result.isError, result.content[0].text)
     return JSON.parse(result.content[0].text)
   }
-  const op = (name, args, error) => use(name, { workspaceId, ...args }, error)
+  const op = (name, args, error) => callScopedTool(name, { workspaceId, ...args }, error)
   try {
     const { id: root } = await op('manage_folder', { action: 'create', name: 'Guides' })
     const { id: child } = await op('manage_folder', {
@@ -739,8 +752,8 @@ test('Organization tools validate workspace, folder cycles and lifecycle without
     })
     await op('manage_folder', { action: 'create', name: 'guides' }, /同名/)
     await op('manage_folder', { action: 'move', folderId: root, parentId: child }, /下级/)
-    await use('list_contents', { workspaceId: workspace.id }, /outside/)
-    await use('get_content', { contentId: release.id, excerpt: true }, /outside/)
+    await callScopedTool('list_contents', { workspaceId: workspace.id }, /outside/)
+    await callScopedTool('get_content', { contentId: release.id, excerpt: true }, /outside/)
     const doc = await op('publish_content', {
       title: 'Example',
       kind: 'markdown',
@@ -778,12 +791,17 @@ test('Organization tools validate workspace, folder cycles and lifecycle without
     assert.equal((await op('get_workspace', {})).homeContentId, null)
     assert.deepEqual((await op('list_contents', { search: 'Updated' })).content, [])
     assert.equal(
-      (await use('get_content', { contentId: doc.id, revisionId: doc.revisionId, excerpt: true }))
-        .text,
+      (
+        await callScopedTool('get_content', {
+          contentId: doc.id,
+          revisionId: doc.revisionId,
+          excerpt: true,
+        })
+      ).text,
       '# Body unchanged',
     )
     await op('set_content_lifecycle', { contentId: doc.id, action: 'trash' })
-    const trash = await use('get_content', {
+    const trash = await callScopedTool('get_content', {
       contentId: doc.id,
       revisionId: doc.revisionId,
       excerpt: true,

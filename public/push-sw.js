@@ -14,8 +14,9 @@ self.addEventListener('message', (event) => {
     typeof fallbackTitle !== 'string' ||
     fallbackTitle.length > 100 ||
     !fallbackTitle.trim()
-  )
+  ) {
     return
+  }
   event.waitUntil(
     caches.open(localeCache).then((cache) => cache.put(localePath, new Response(fallbackTitle))),
   )
@@ -28,8 +29,12 @@ self.addEventListener('push', (event) => {
   let body
   try {
     const payload = event.data?.json()
-    if (typeof payload?.title === 'string' && payload.title.trim()) title = payload.title
-    if (typeof payload?.body === 'string' && payload.body.trim()) body = payload.body
+    if (typeof payload?.title === 'string' && payload.title.trim()) {
+      title = payload.title
+    }
+    if (typeof payload?.body === 'string' && payload.body.trim()) {
+      body = payload.body
+    }
     if (typeof payload?.url === 'string' && taskRoute.test(payload.url)) {
       target = payload.url
       id = new URL(target, self.location.origin).searchParams.get('notice')
@@ -38,7 +43,9 @@ self.addEventListener('push', (event) => {
     /* Always show a user-visible notification even if its payload is unavailable. */
   }
   const options = { icon: '/workpane-192.png', tag: id || undefined, data: target }
-  if (body) options.body = body
+  if (body) {
+    options.body = body
+  }
   event.waitUntil(
     (async () => {
       if (!title) {

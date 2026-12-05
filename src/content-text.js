@@ -1,4 +1,3 @@
-import { Buffer } from 'node:buffer'
 import sanitizeHtml from 'sanitize-html'
 import Turndown from 'turndown'
 import gfm from 'turndown-plugin-gfm'
@@ -36,7 +35,9 @@ converter.addRule('plainTableHeader', {
   replacement(_content, node) {
     for (const cell of Array.from(node.rows[0].cells)) {
       const header = node.ownerDocument.createElement('th')
-      while (cell.firstChild) header.appendChild(cell.firstChild)
+      while (cell.firstChild) {
+        header.appendChild(cell.firstChild)
+      }
       cell.parentNode.replaceChild(header, cell)
     }
     return '\n\n' + converter.turndown(node.outerHTML) + '\n\n'
@@ -67,25 +68,36 @@ function htmlToMarkdown(source) {
 }
 
 export function copyBody(store, content) {
-  if (!readableKinds.has(content.kind)) throw new Problem(415, '此内容没有可复制的正文')
+  if (!readableKinds.has(content.kind)) {
+    throw new Problem(415, '此内容没有可复制的正文')
+  }
   const { bytes } = store.asset(content.revisionId, content.entry)
-  if (bytes.length > maxCopyBytes) throw new Problem(413, '正文超过 2 MiB，可在源码模式分段查看。')
+  if (bytes.length > maxCopyBytes) {
+    throw new Problem(413, '正文超过 2 MiB，可在源码模式分段查看。')
+  }
   const source = bytes.toString('utf8')
   const text = content.kind === 'html' ? htmlToMarkdown(source) : source
-  if (!text.trim())
+  if (!text.trim()) {
     throw new Problem(422, '此版本没有可复制的正文。动态生成内容可在预览中选择复制。')
+  }
   return { text, format: ['text', 'experience'].includes(content.kind) ? 'text' : 'markdown' }
 }
 
 export function readSource(store, content, path, offset) {
-  if (!readableKinds.has(content.kind)) throw new Problem(415, '此内容没有文本源码')
+  if (!readableKinds.has(content.kind)) {
+    throw new Problem(415, '此内容没有文本源码')
+  }
   const files = store.listTextAssets(content.revisionId)
   const file = files.find((item) => item.path === (path ?? content.entry))
-  if (!file) throw new Problem(404, '此版本不存在该源文件')
+  if (!file) {
+    throw new Problem(404, '此版本不存在该源文件')
+  }
   const { bytes } = store.asset(content.revisionId, file.path)
   const text = bytes.toString('utf8')
   let end = Math.min(offset + sourceChunkLength, text.length)
-  if (end < text.length && /[\uD800-\uDBFF]/.test(text[end - 1])) end--
+  if (end < text.length && /[\uD800-\uDBFF]/.test(text[end - 1])) {
+    end--
+  }
   return {
     files,
     path: file.path,

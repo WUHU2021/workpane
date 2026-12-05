@@ -1,5 +1,5 @@
 import { t } from './i18n.js'
-import React, { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react'
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
@@ -22,7 +22,9 @@ function loadPdf(url) {
 }
 
 export async function pdfThumbnail(url, signal) {
-  if (signal.aborted) throw new DOMException('Aborted', 'AbortError')
+  if (signal.aborted) {
+    throw new DOMException('Aborted', 'AbortError')
+  }
   const loading = loadPdf(url)
   const stop = () => loading.destroy().catch(() => {})
   signal.addEventListener('abort', stop, { once: true })
@@ -83,7 +85,9 @@ export default function FilePdf({ url }) {
     }
   }, [url])
   useEffect(() => {
-    if (!pdf || !width) return
+    if (!pdf || !width) {
+      return
+    }
     let open = true
     let task
     setDrawing(true)
@@ -91,7 +95,9 @@ export default function FilePdf({ url }) {
     pdf
       .getPage(page)
       .then((value) => {
-        if (!open) return
+        if (!open) {
+          return
+        }
         const base = value.getViewport({ scale: 1 })
         const scale = Math.min(1.35, Math.max(0.1, (width - 24) / base.width)) * zoom
         const view = value.getViewport({ scale })

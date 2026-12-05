@@ -4,8 +4,8 @@ import { randomUUID } from 'node:crypto'
 import { validateArtifact } from '../src/experience/engine.js'
 import { getAuthorPackage, FORMAT, RUNTIME, CATALOG } from '../src/experience/catalog.js'
 import { reconcilePolicy } from '../src/experience/policy.js'
-const taskId = randomUUID(),
-  otherId = randomUUID()
+const taskId = randomUUID()
+const otherId = randomUUID()
 export const taskArtifact = () => ({
   format: FORMAT,
   runtime: RUNTIME,
@@ -37,12 +37,13 @@ test('TaskRef declares a task source and an optional completion of the same task
     [],
     [{ id: 'complete', type: 'task.complete', taskId: otherId }],
     [{ id: 'complete', type: 'content.navigate', contentId: otherId }],
-  ])
+  ]) {
     assert(
       validateArtifact({ ...taskArtifact(), actions }).diagnostics.some(
         (d) => d.code === 'TASK_ACTION_MISMATCH',
       ),
     )
+  }
   const dynamic = {
     ...a,
     program: 'root = TaskRef($source)\n$source = "check"',
@@ -64,9 +65,9 @@ test('TaskRef declares a task source and an optional completion of the same task
   assert(getAuthorPackage(['data']).prompt.includes('never copy task status into page State'))
 })
 test('TaskRef source and action are tracked in local review fingerprints', () => {
-  const a = taskArtifact(),
-    report = validateArtifact(a),
-    entry = report.index.find((s) => s.id === 'task')
+  const a = taskArtifact()
+  const report = validateArtifact(a)
+  const entry = report.index.find((s) => s.id === 'task')
   assert.deepEqual(entry.resources.sources, ['check'])
   assert.deepEqual(entry.resources.actions, ['complete'])
   const draft = { artifact: a }

@@ -18,19 +18,21 @@ const respond = (res, status, payload) => {
   }
 }
 const server = createServer(async (req, res) => {
-  if (req.method !== 'POST' || req.url !== '/render')
+  if (req.method !== 'POST' || req.url !== '/render') {
     return respond(res, 404, { code: 'PREVIEW_ROUTE_UNKNOWN', error: 'Unknown route.' })
+  }
   try {
     const chunks = []
     let bytes = 0
     for await (const chunk of req) {
       bytes += chunk.length
-      if (bytes > 8 * 1024 * 1024)
+      if (bytes > 8 * 1024 * 1024) {
         throw new CaptureFailure(
           400,
           'PREVIEW_INPUT_TOO_LARGE',
           'Authorized snapshot exceeds 8 MiB.',
         )
+      }
       chunks.push(chunk)
     }
     respond(res, 200, await renderer.render(JSON.parse(Buffer.concat(chunks))))
@@ -47,25 +49,33 @@ const server = createServer(async (req, res) => {
 if (!activated) {
   try {
     const entry = await lstat(socket)
-    if (!entry.isSocket()) throw new Error('Preview socket path is occupied by a file.')
+    if (!entry.isSocket()) {
+      throw new Error('Preview socket path is occupied by a file.')
+    }
     const existing = connect(socket)
     try {
       await once(existing, 'connect')
       throw new Error('A preview worker is already listening.')
     } catch (error) {
-      if (error.code !== 'ECONNREFUSED') throw error
+      if (error.code !== 'ECONNREFUSED') {
+        throw error
+      }
       await unlink(socket)
     } finally {
       existing.destroy()
     }
   } catch (error) {
-    if (error.code !== 'ENOENT') throw error
+    if (error.code !== 'ENOENT') {
+      throw error
+    }
   }
   process.umask(0o077)
 }
 server.listen(activated ? { fd: 3 } : socket)
 await once(server, 'listening')
-if (!activated) await chmod(socket, 0o600)
+if (!activated) {
+  await chmod(socket, 0o600)
+}
 async function stop() {
   server.close()
   await renderer.close()

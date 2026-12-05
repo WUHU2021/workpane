@@ -71,14 +71,20 @@ export function organization(db, workspace, getContent, Problem) {
   const findFolder = (workspaceId, id) =>
     db.prepare('SELECT * FROM folder WHERE workspaceId=? AND id=?').get(workspaceId, id)
   const requireFolder = (workspaceId, id) => {
-    if (id === null) return null
+    if (id === null) {
+      return null
+    }
     const target = findFolder(workspaceId, id)
-    if (!target) throw new Problem(404, '目标文件夹不在此工作空间。')
+    if (!target) {
+      throw new Problem(404, '目标文件夹不在此工作空间。')
+    }
     return target
   }
   const requireContent = (workspaceId, id) => {
     const row = getContent(id)
-    if (row.workspaceId !== workspaceId) throw new Problem(404, '此工作空间没有该内容。')
+    if (row.workspaceId !== workspaceId) {
+      throw new Problem(404, '此工作空间没有该内容。')
+    }
     return row
   }
   function requireName(workspaceId, parentId, name, id) {
@@ -94,7 +100,9 @@ export function organization(db, workspace, getContent, Problem) {
       AND folded(title)=? AND id IS NOT ?`,
       )
       .get(workspaceId, parentId, folded(name), id)
-    if (otherFolder || otherContent) throw new Problem(409, '此位置已有同名项目。')
+    if (otherFolder || otherContent) {
+      throw new Problem(409, '此位置已有同名项目。')
+    }
   }
   function listContents(raw) {
     const input = listContentsInput.parse(raw)
@@ -131,8 +139,9 @@ export function organization(db, workspace, getContent, Problem) {
     const index = new Map(folders(input.workspaceId).map((folder) => [folder.id, folder]))
     const content = rows.slice(0, input.limit).map((item) => {
       const path = []
-      for (let parent = index.get(item.folderId); parent; parent = index.get(parent.parentId))
+      for (let parent = index.get(item.folderId); parent; parent = index.get(parent.parentId)) {
         path.unshift(parent.name)
+      }
       return { ...item, path }
     })
     return { content, nextOffset }
@@ -164,21 +173,26 @@ export function organization(db, workspace, getContent, Problem) {
         const item = db
           .prepare("SELECT 1 FROM content WHERE folderId=? AND status='active'")
           .get(folderId)
-        if (child || item)
+        if (child || item) {
           throw new Problem(409, '文件夹非空。请先移出内容或归档其中的文档，并处理子文件夹。')
+        }
         db.prepare('DELETE FROM folder WHERE id=?').run(folderId)
         touch(workspaceId, now)
         return { id: folderId, deleted: true }
       }
       const parentId = action === 'move' ? input.parentId : folder.parentId
       const name = action === 'rename' ? input.name : folder.name
-      if (parentId === folder.parentId && name === folder.name) return folder
+      if (parentId === folder.parentId && name === folder.name) {
+        return folder
+      }
       for (
         let parent = requireFolder(workspaceId, parentId);
         parent;
         parent = findFolder(workspaceId, parent.parentId)
       ) {
-        if (parent.id === folderId) throw new Problem(409, '不能将文件夹移入自己或下级文件夹。')
+        if (parent.id === folderId) {
+          throw new Problem(409, '不能将文件夹移入自己或下级文件夹。')
+        }
       }
       requireName(workspaceId, parentId, name, folderId)
       db.prepare('UPDATE folder SET name=?,parentId=?,updatedAt=? WHERE id=?').run(
@@ -195,10 +209,14 @@ export function organization(db, workspace, getContent, Problem) {
     const input = updateContentInput.parse(raw)
     return transaction(db, () => {
       const row = requireContent(input.workspaceId, input.contentId)
-      if (row.status !== 'active') throw new Problem(409, '先恢复内容，再重命名或移动。')
+      if (row.status !== 'active') {
+        throw new Problem(409, '先恢复内容，再重命名或移动。')
+      }
       const folderId = input.folderId === undefined ? row.folderId : input.folderId
       const title = input.title ?? row.title
-      if (folderId === row.folderId && title === row.title) return row
+      if (folderId === row.folderId && title === row.title) {
+        return row
+      }
       requireFolder(row.workspaceId, folderId)
       requireName(row.workspaceId, folderId, title, row.id)
       const now = new Date().toISOString()
@@ -220,10 +238,14 @@ export function organization(db, workspace, getContent, Problem) {
         input.homeContentId === undefined ? current.homeContentId : input.homeContentId
       const icon = input.icon === undefined ? current.icon : input.icon
       const sameHome = current.homeContentId === homeContentId
-      if (sameHome && JSON.stringify(icon) === JSON.stringify(current.icon)) return current
+      if (sameHome && JSON.stringify(icon) === JSON.stringify(current.icon)) {
+        return current
+      }
       if (!sameHome && homeContentId) {
         const row = requireContent(input.workspaceId, homeContentId)
-        if (row.status !== 'active') throw new Problem(409, '请选择可用的内容作为主页。')
+        if (row.status !== 'active') {
+          throw new Problem(409, '请选择可用的内容作为主页。')
+        }
       }
       db.prepare('UPDATE workspace SET homeContentId=?,icon=?,updatedAt=? WHERE id=?').run(
         homeContentId,
@@ -239,14 +261,18 @@ export function organization(db, workspace, getContent, Problem) {
     return transaction(db, () => {
       const row = requireContent(input.workspaceId, input.contentId)
       const status = { archive: 'archived', trash: 'trashed', restore: 'active' }[input.action]
-      if (row.status === status) return { ...row, restoredToRoot: false }
-      if (row.status === 'trashed' && status === 'archived')
+      if (row.status === status) {
+        return { ...row, restoredToRoot: false }
+      }
+      if (row.status === 'trashed' && status === 'archived') {
         throw new Problem(409, '先从废纸篓恢复内容，再归档。')
+      }
       const now = new Date().toISOString()
       const home = workspace(row.workspaceId).homeContentId === row.id
       if (home && status !== 'active') {
-        if (!input.clearHome)
+        if (!input.clearHome) {
           throw new Problem(409, '这是当前工作空间主页。请确认清除主页后再继续。')
+        }
         db.prepare('UPDATE workspace SET homeContentId=NULL WHERE id=?').run(row.workspaceId)
       }
       const restoredToRoot =
@@ -256,7 +282,9 @@ export function organization(db, workspace, getContent, Problem) {
         try {
           requireName(row.workspaceId, destination, row.title, row.id)
         } catch (error) {
-          if (error.status !== 409) throw error
+          if (error.status !== 409) {
+            throw error
+          }
           throw new Problem(409, '恢复位置已有同名项目。请先重命名或移走当前项目。')
         }
       }

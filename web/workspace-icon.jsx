@@ -1,5 +1,5 @@
 import { t } from './i18n.js'
-import React, { useId, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import {
   BookOpen,
   Briefcase,
@@ -27,12 +27,13 @@ const presets = {
 }
 
 export function WorkspaceIcon({ icon, size = 19 }) {
-  if (icon?.kind === 'emoji')
+  if (icon?.kind === 'emoji') {
     return (
       <span className="workspace-emoji" aria-hidden="true">
         {icon.value}
       </span>
     )
+  }
   const Glyph = icon?.kind === 'preset' ? (presets[icon.value]?.[0] ?? Layers3) : Layers3
   return <Glyph size={size} aria-hidden="true" />
 }
@@ -53,7 +54,9 @@ export function WorkspaceIconEditor({ workspace, save, onClose }) {
     <MobilePanel
       title={t('workspace-icon.workspace-icon')}
       onClose={() => {
-        if (!lock.current) onClose()
+        if (!lock.current) {
+          onClose()
+        }
       }}
       variant="mobile-modal"
       overlay
@@ -73,7 +76,9 @@ export function WorkspaceIconEditor({ workspace, save, onClose }) {
         className="workspace-icon-editor"
         onSubmit={async (event) => {
           event.preventDefault()
-          if (!valid || lock.current) return
+          if (!valid || lock.current) {
+            return
+          }
           lock.current = true
           setBusy(true)
           setError('')

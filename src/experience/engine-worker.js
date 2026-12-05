@@ -16,13 +16,14 @@ if (!isMainThread) {
     try {
       const candidate = structuredClone(artifact)
       if (patch) {
-        if (patch.edits)
+        if (patch.edits) {
           try {
             candidate.program = mergeStatementEdits(candidate.program, patch.edits)
           } catch (error) {
             parentPort.postMessage({ id, error: issue('STATEMENT_EDIT', error.message) })
             return
           }
+        }
         for (const key of [
           'metadata',
           'stateSchema',
@@ -31,8 +32,11 @@ if (!isMainThread) {
           'assets',
           'actions',
           'calculations',
-        ])
-          if (patch[key] !== undefined) candidate[key] = patch[key]
+        ]) {
+          if (patch[key] !== undefined) {
+            candidate[key] = patch[key]
+          }
+        }
       }
       if (
         Buffer.byteLength(candidate.program ?? '') > LIMITS.programBytes ||
@@ -44,8 +48,8 @@ if (!isMainThread) {
         })
         return
       }
-      let derivedValues,
-        calculationDiagnostics = []
+      let derivedValues
+      let calculationDiagnostics = []
       if (candidate.calculations?.length && artifactSchema.safeParse(candidate).success) {
         try {
           const initial = Object.fromEntries(
@@ -81,18 +85,18 @@ export function createIsolatedValidator({
   timeoutMs = 1500,
   maxPending = 8,
 } = {}) {
-  let worker = null,
-    ready = null,
-    readyReject = null,
-    queue = [],
-    active = null,
-    nextId = 0,
-    startupTimer,
-    reserved = 0
+  let worker = null
+  let ready = null
+  let readyReject = null
+  let queue = []
+  let active = null
+  let nextId = 0
+  let startupTimer
+  let reserved = 0
   const error = (details) => Object.assign(new Error(details.message), details)
   function shutdown(details) {
-    const err = error(details),
-      old = worker
+    const err = error(details)
+    const old = worker
     worker = null
     ready = null
     clearTimeout(startupTimer)
@@ -103,7 +107,9 @@ export function createIsolatedValidator({
       active.reject(err)
       active = null
     }
-    for (const job of queue) job.reject(err)
+    for (const job of queue) {
+      job.reject(err)
+    }
     queue = []
     if (old) {
       old.removeAllListeners()
@@ -111,7 +117,9 @@ export function createIsolatedValidator({
     }
   }
   function pump() {
-    if (!worker || active || !queue.length) return
+    if (!worker || active || !queue.length) {
+      return
+    }
     active = queue.shift()
     worker.ref()
     active.timer = setTimeout(
@@ -122,7 +130,9 @@ export function createIsolatedValidator({
     worker.postMessage({ id: active.id, artifact: active.artifact, patch: active.patch })
   }
   function start() {
-    if (worker) return ready
+    if (worker) {
+      return ready
+    }
     const current = new Worker(workerUrl, {
       execArgv: [],
       resourceLimits: { maxOldGenerationSizeMb: 128, maxYoungGenerationSizeMb: 32, stackSizeMb: 4 },
@@ -138,7 +148,9 @@ export function createIsolatedValidator({
         startupMs,
       )
       current.on('message', (message) => {
-        if (worker !== current) return
+        if (worker !== current) {
+          return
+        }
         if (message.ready) {
           clearTimeout(startupTimer)
           readyReject = null
@@ -146,29 +158,38 @@ export function createIsolatedValidator({
           resolve()
           return
         }
-        if (!active || message.id !== active.id) return
+        if (!active || message.id !== active.id) {
+          return
+        }
         const job = active
         active = null
         clearTimeout(job.timer)
-        if (message.error) job.reject(error(message.error))
-        else job.resolve(message.result)
+        if (message.error) {
+          job.reject(error(message.error))
+        } else {
+          job.resolve(message.result)
+        }
         pump()
-        if (!active) current.unref()
+        if (!active) {
+          current.unref()
+        }
       })
       current.on('error', () =>
         shutdown(issue('VALIDATION_WORKER', 'Isolated validator failed or exhausted memory', true)),
       )
       current.on('exit', (code) => {
-        if (worker === current)
+        if (worker === current) {
           shutdown(issue('VALIDATION_WORKER', `Isolated validator exited (${code})`, true))
+        }
       })
     })
     return ready
   }
   return {
     async validate(artifact, { patch, timeoutMs: budget = timeoutMs } = {}) {
-      if (reserved >= maxPending)
+      if (reserved >= maxPending) {
         throw error(issue('VALIDATION_BUSY', 'Validator is busy; retry shortly', true))
+      }
       reserved++
       try {
         await start()
