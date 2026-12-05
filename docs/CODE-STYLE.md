@@ -10,4 +10,6 @@ Review functions over 40 lines, modules over 300 lines and React components over
 
 Keep domain rules close to their callers and state independently testable decisions as pure functions. Share a rule when both callers must change with it. Use one authority for a contract and derive static types from runtime schemas where possible. Explain invariants, external effects, units and ordering constraints in short English comments or JSDoc.
 
-Commit by concept. Each commit should introduce one coherent engineering change with its own verification. Mechanical formatting, behavior fixes and domain refactoring deserve separate commits. Use synthetic data in examples, test artifacts and commit metadata.
+Commit by concept. Each commit should introduce one coherent engineering change with its own verification. Mechanical formatting, behavior fixes and domain refactoring deserve separate commits. Use synthetic or publication-approved data in examples and test artifacts. Keep commit metadata free of private information.
+
+Put product UI copy, accessibility labels and user-facing status messages in both locale catalogs. Keep contract identifiers and authored content stable across locales. Add matching English and Simplified Chinese documentation when changing a public workflow or authoring capability. See [Localization](LOCALIZATION.md).
