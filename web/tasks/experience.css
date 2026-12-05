@@ -1,0 +1,266 @@
+/* Task and notification surfaces share one mobile hierarchy: scope, view, objects, actions. */
+.task-portal {--ux-blue:#2879c9;--ux-amber:#aa650b;--ux-red:#c34642;--ux-divider:color-mix(in srgb,var(--line) 60%,transparent)}
+.task-portal .task-content {width:100%;max-width:780px;padding:22px 24px 130px;gap:22px;align-content:start}
+.task-portal .ux-page-heading {display:grid;gap:8px}
+.task-portal button.ux-scope {border:0;background:none;padding:0;min-height:44px;max-width:100%;justify-self:start;display:inline-flex;align-items:center;color:var(--muted);gap:6px;font-size:13px;justify-content:flex-start}
+.ux-scope span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ux-scope svg {flex:none}
+.ux-title {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.task-portal .ux-title h1 {font-size:24px;font-weight:650;letter-spacing:-.02em;line-height:1.2}
+.ux-heading-actions {display:flex;gap:2px}
+.task-portal .ux-heading-actions button {background:transparent;border:0;color:var(--muted);min-height:44px;min-width:44px;padding:10px}
+.task-portal .ux-view-tabs {display:flex;gap:3px;padding:4px;background:color-mix(in srgb,var(--line) 38%,transparent);border-radius:12px}
+.task-portal .ux-view-tabs button {flex:1;border:0;gap:6px;background:transparent;color:var(--muted);padding:8px 5px;white-space:nowrap;min-width:0;min-height:40px;font-size:13px;border-radius:9px}
+.task-portal .ux-view-tabs button[aria-pressed=true] {background:var(--accent-soft);color:var(--accent-ink);box-shadow:none;font-weight:600}
+.ux-view-tabs small {font-size:11px;padding:1px 5px;border-radius:6px;background:var(--accent-soft);color:var(--accent-ink);font-variant-numeric:tabular-nums}
+.task-portal button.ux-add {position:fixed;right:max(24px,calc((100vw - 1100px)/2));bottom:28px;z-index:12;width:56px;height:56px;border-radius:19px;padding:0;background:var(--accent);color:var(--craft-on-accent,#fff);border:0;box-shadow:0 4px 15px #30227630}
+.task-portal button.ux-add:disabled {opacity:.4}
+.task-portal .task-group h2,.ux-feed-group h2 {display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:600;margin:0 0 9px;padding-inline:3px}
+.task-group h2 small {font-size:11px;font-weight:400;color:var(--muted)}
+.task-portal .task-group .task-list {background:transparent;border:0;border-radius:0;overflow:visible}
+.task-portal .unified-task-row {padding:0;background:transparent}
+.task-portal .unified-task-row+.unified-task-row {border-top:1px solid var(--ux-divider)}
+.task-portal .task-row-main {gap:8px;min-height:66px;padding-block:8px}
+.task-portal .task-row-main .task-check {width:36px;min-width:36px;min-height:44px}
+.task-portal .task-row-main .task-check svg {width:23px;height:23px;border-color:color-mix(in srgb,var(--muted) 55%,transparent);padding:4px}
+.task-portal .task-row-main .task-check:active svg {background:var(--accent);border-color:var(--accent);color:var(--craft-on-accent,#fff)}
+.task-portal .task-title-link {font-size:16px;font-weight:520;line-height:1.45;min-height:26px;width:100%;padding:0;border:0;background:transparent}
+.task-portal .task-is-closed .task-title-link {text-decoration:line-through;text-decoration-color:var(--line);color:var(--muted)}
+.task-row-text {padding:0}
+.ux-signals {display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap;font-size:11px;color:var(--muted);line-height:18px;margin-top:3px}
+.ux-signals:empty {display:none}
+.ux-due,.ux-location {display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:130px;white-space:nowrap}
+.ux-location {overflow:hidden;text-overflow:ellipsis;display:block}
+.ux-space-dot {display:inline-block;width:5px;height:5px;border-radius:2px;background:var(--muted);opacity:.5;margin-right:5px;vertical-align:2px}
+.ux-due.overdue {color:var(--ux-red,#c34642)}
+.ux-symbol {display:inline-flex;align-items:center;justify-content:center;color:var(--muted);flex:none}
+.ux-symbol svg {width:14px;height:14px}
+.amber {color:var(--ux-amber,#aa650b)} .red {color:var(--ux-red,#c34642)} .blue {color:var(--ux-blue,#2879c9)}
+.task-portal .task-swipe-actions {padding:6px 0 10px 44px}
+.task-portal .task-swipe-actions button {border:0;color:var(--accent-ink);background:var(--accent-soft);font-size:13px}
+.task-portal .task-status {position:sticky;top:8px;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);box-shadow:0 2px 14px #10243d15;border:1px solid var(--line);border-radius:12px;font-size:13px;padding:8px 12px}
+.task-portal .task-status button {border:0;background:transparent;color:var(--accent-ink);font-size:13px}
+.ux-feed-group+.ux-feed-group {margin-top:24px}
+.task-portal .notice-list {border:1px solid var(--ux-divider);border-radius:16px;background:var(--surface)}
+.task-portal .notice-list li+li {border:0;position:relative}
+.task-portal .notice-list li+li:before {content:'';position:absolute;top:0;left:58px;right:14px;height:1px;background:var(--ux-divider)}
+.ux-notice {display:flex;align-items:center;gap:2px;padding-right:8px}
+.task-portal button.notice-row {display:flex;flex:1;width:auto;align-items:center;gap:12px;min-height:78px;padding:14px 10px 14px 14px;border:0;background:none;text-align:start;min-width:0}
+.ux-notice-icon {display:grid;place-items:center;width:34px;height:34px;border-radius:11px;flex:none;background:var(--canvas)}
+.ux-notice-icon.amber,.ux-detail-emblem.amber {background:color-mix(in srgb,#c78622 12%,var(--surface))}
+.ux-notice-icon.red,.ux-detail-emblem.red {background:color-mix(in srgb,#d0514a 10%,var(--surface))}
+.ux-notice-icon.blue,.ux-detail-emblem.blue {background:color-mix(in srgb,#2879c9 10%,var(--surface))}
+.ux-notice-copy {display:grid;gap:4px;min-width:0;flex:1}
+.task-portal .notice-row-title {font-size:15px;font-weight:550;line-height:1.4;overflow-wrap:anywhere}
+.ux-notice-meta {display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11px;line-height:16px}
+.ux-clock {font-size:19px;font-weight:550;letter-spacing:-.05em;font-variant-numeric:tabular-nums;min-width:50px;color:var(--text)}
+.task-portal .ux-receipt {flex:none;border:0;background:transparent;color:var(--accent-ink);padding:7px;min-width:40px;min-height:44px;display:flex;flex-direction:column;gap:2px;border-radius:9px}
+.task-portal .ux-receipt span {font-size:10px}
+.task-portal .ux-receipt:hover {background:var(--accent-soft)}
+.ux-notice.is-read .notice-row-title {font-weight:450;color:var(--muted)}
+.ux-handled,.ux-row-chevron {margin-inline:8px;color:var(--muted);opacity:.65;flex:none}
+.ux-empty {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:64px 12px;text-align:center;color:var(--muted)}
+.task-portal .ux-empty h2 {font-size:17px;color:var(--text);font-weight:550;margin:0}
+.ux-empty p {font-size:13px;max-width:240px;line-height:1.6}
+.ux-linked-task {display:flex;gap:6px;align-items:center;font-size:13px}
+.ux-sidebar-label {font-size:12px;color:var(--muted);margin:16px 8px!important}
+.task-portal .task-scope-sidebar {background:var(--surface);padding:16px 12px}
+.task-scope-content .scope-row {border:0;background:transparent;min-height:46px;font-size:14px;padding:10px 12px}
+.task-scope-content .scope-row span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Object sheets: content first, properties second, audit last. */
+body .mobile-panel.task-panel {--ux-blue:#2879c9;--ux-amber:#aa650b;--ux-red:#c34642}
+body .mobile-panel.task-panel .mobile-panel-content {padding:18px 20px 24px}
+body .mobile-panel.task-panel .task-selected {gap:22px}
+.ux-detail-title {display:flex;align-items:flex-start;gap:12px}
+body .mobile-panel.task-panel .ux-detail-title h3,body .mobile-panel.task-panel .ux-notice-detail h3 {font-size:23px;line-height:1.35;font-weight:650;letter-spacing:-.025em}
+body .mobile-panel.task-panel button.ux-complete {border:1.5px solid var(--muted);border-radius:100%;width:27px;min-height:27px;height:27px;padding:3px;flex:none;margin-top:3px;color:transparent;background:transparent}
+body .mobile-panel.task-panel button.ux-complete.is-done {background:var(--accent);border-color:var(--accent);color:var(--craft-on-accent,#fff)}
+.ux-description {font-size:15px;line-height:1.7;color:var(--muted)}
+.ux-detail-properties {border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding-block:4px}
+.ux-property>div,body .mobile-panel.task-panel .ux-property>button {display:flex;align-items:center;gap:10px;padding:12px 0;width:100%;border:0;background:transparent;font-size:13px;min-height:46px;text-align:start}
+.ux-property svg {flex:none;color:var(--muted)}
+.ux-property strong {font-weight:450;margin-left:auto;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.ux-detail-tags {display:flex;gap:8px;padding-bottom:8px;flex-wrap:wrap}
+.ux-detail-tags span {display:flex;align-items:center;gap:4px;background:var(--canvas);border-radius:6px;font-size:11px;color:var(--muted);padding:4px 6px}
+.ux-detail-actions {display:flex;gap:5px;flex-wrap:wrap}
+body .mobile-panel.task-panel .ux-detail-actions button,body .mobile-panel.task-panel .ux-detail-actions a {display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-width:90px;border:0;background:var(--canvas);padding:10px 6px;border-radius:10px;font-size:12px;text-decoration:none;color:var(--text);min-height:44px}
+body .mobile-panel.task-panel .ux-audit {font-size:12px;color:var(--muted)}
+body .mobile-panel.task-panel .ux-audit summary {min-height:40px}
+.ux-comments>h3 {display:flex;align-items:center;gap:6px;font-size:13px!important;color:var(--muted);margin-bottom:12px!important}
+.ux-comments li {padding:12px;border-radius:12px;background:var(--canvas);border:0}
+.ux-comments li p {font-size:14px;line-height:1.6;margin-bottom:6px}
+.ux-comments small {font-size:11px}
+body .mobile-panel.task-panel .ux-note-composer {background:var(--canvas);padding:12px;border-radius:12px}
+body .mobile-panel.task-panel .ux-capture input,body .mobile-panel.task-panel .reminder-compose .dictation-input input {font-size:19px;border:0;background:transparent;padding-inline:0;box-shadow:none}
+body .mobile-panel.task-panel .ux-capture {gap:22px}
+body .mobile-panel.task-panel .ux-options summary {display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;min-height:44px}
+body .mobile-panel.task-panel .ux-options[open] {display:grid;gap:12px}
+body .mobile-panel.task-panel .ux-options[open] summary {margin-bottom:10px}
+body .mobile-panel.task-panel button.ux-save {display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:12px}
+body .mobile-panel.task-panel .reminder-compose {gap:18px}
+body .mobile-panel.task-panel .reminder-compose>.task-row {gap:6px;flex-wrap:nowrap}
+body .mobile-panel.task-panel .reminder-compose>.task-row button {flex:1;font-size:12px;border:0;border-radius:8px;background:var(--canvas);padding:9px 6px}
+body .mobile-panel.task-panel button.ux-time-choice {display:flex;align-items:center;gap:10px;border:0;border-radius:12px;background:var(--canvas);min-height:52px;width:100%;padding:12px}
+.ux-time-choice span {flex:1;text-align:start;font-weight:550}
+body .mobile-panel.task-panel .notice-levels {gap:6px}
+body .mobile-panel.task-panel .notice-levels label {position:relative;border:0;border-radius:12px;min-height:66px;gap:8px;background:var(--canvas);font-size:11px}
+body .mobile-panel.task-panel .notice-levels input {position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+body .mobile-panel.task-panel .notice-levels label:has(:checked) {outline:1.5px solid currentColor;outline-offset:-1.5px;background:var(--accent-soft)}
+body .mobile-panel.task-panel .notice-levels label:has(:focus-visible) {outline:3px solid var(--accent)}
+body .mobile-panel.task-panel .reminder-compose>.task-meta {font-size:12px;line-height:1.5;margin-top:-8px}
+body .mobile-panel.task-panel .reminder-compose .form-actions {background:var(--surface);padding-block:12px;gap:12px}
+body .mobile-panel.task-panel .reminder-compose .form-actions .task-primary {background:var(--accent);color:var(--craft-on-accent,#fff)}
+.ux-detail-emblem {width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--canvas);margin-top:4px}
+.ux-detail-emblem .ux-symbol svg {width:25px;height:25px;color:inherit}
+.ux-notice-detail .ux-detail-status {font-size:13px;color:var(--muted)}
+body .mobile-panel.task-panel .ux-notice-detail>.task-row {padding-block:8px}
+@media(max-width:849px){
+ .task-portal .task-content {padding:18px 18px calc(100px + env(safe-area-inset-bottom));gap:20px}
+ .task-portal button.ux-add {right:20px;bottom:calc(20px + env(safe-area-inset-bottom))}
+}
+@media(prefers-color-scheme:dark){.task-portal,body .mobile-panel.task-panel {--ux-blue:#79aef4;--ux-amber:#e8b56a;--ux-red:#f28b86}}
+@media(prefers-reduced-motion:no-preference){.ux-receipt,.task-check {transition:background .12s ease,transform .12s ease}.ux-receipt:active,.task-check:active{transform:scale(.94)}}
+body .mobile-panel.task-panel .ux-settings-list {gap:14px}
+.ux-setting {background:var(--canvas);border-radius:13px;overflow:hidden}
+.ux-setting summary {display:flex;align-items:center;gap:12px;min-height:60px;padding:14px;font-size:15px;cursor:pointer;list-style:none}
+.ux-setting summary::-webkit-details-marker {display:none}
+.ux-setting summary>svg {flex:none;color:var(--muted)}
+.ux-setting summary small {margin-left:auto;font-size:12px;color:var(--muted)}
+.ux-setting>.task-form {padding:4px 14px 16px;gap:12px}
+.ux-setting .task-fields label {font-size:12px}
+body .mobile-panel.task-panel .ux-setting .task-meta {font-size:12px;line-height:1.6}
+.ux-capture-tools {display:flex;gap:8px}
+body .mobile-panel.task-panel .ux-capture-tools button {display:flex;align-items:center;gap:8px;border:0;background:var(--canvas);color:var(--muted);font-size:13px;border-radius:10px;padding:10px 12px;min-height:44px}
+body .mobile-panel.task-panel .ux-capture-tools button[aria-pressed=true] {color:var(--accent-ink);background:var(--accent-soft)}
+body .mobile-panel.task-panel .ux-capture-scope {display:flex;align-items:center;gap:8px}
+body .mobile-panel.task-panel .ux-capture-scope select {border:0;background:transparent;font-size:13px;color:var(--muted)}
+.ux-detail-emblem .ux-symbol {color:inherit}
+body .mobile-panel.task-panel button.task-primary:not(:disabled) {background:var(--accent);color:var(--craft-on-accent,#fff);border-color:transparent}
+/* Keep small visual marks inside full touch targets. */
+.task-portal .task-row-main .task-check {width:44px;min-width:44px;min-height:44px}
+.task-portal .ux-receipt {min-width:44px}
+.task-portal button.ux-scope,.task-portal .ux-view-tabs button {min-height:44px}
+body .mobile-panel.task-panel button.ux-complete {width:44px;min-width:44px;height:44px;min-height:44px;border:0;background:transparent;padding:9px;margin-top:-5px}
+body .mobile-panel.task-panel button.ux-complete svg {width:26px;height:26px;padding:4px;border:1.5px solid var(--muted);border-radius:50%;box-sizing:border-box}
+body .mobile-panel.task-panel button.ux-complete.is-done {background:transparent}
+body .mobile-panel.task-panel button.ux-complete.is-done svg {background:var(--accent);color:var(--craft-on-accent,#fff);border-color:var(--accent)}
+body .mobile-panel.task-panel .reminder-compose>.task-row button {min-height:44px}
+
+/* Core shell uses the same header, font and theme tokens on every surface. */
+.task-portal.workbench {height:auto;min-height:100dvh}
+.task-portal .task-layout {flex:1}
+.task-portal .task-status {top:64px}
+.task-portal .ux-view-tabs {background:var(--control);border-radius:8px}
+.task-portal .ux-view-tabs button {border-radius:7px}
+
+/* A short list never centers the title. View changes retain their last loaded rows. */
+.task-portal .task-content {margin:0 auto;align-self:start}
+.task-results {display:grid;gap:20px}
+.swipe-row {position:relative;overflow:hidden;isolation:isolate;touch-action:pan-y pinch-zoom}
+.swipe-surface {position:relative;z-index:1;background:var(--canvas);touch-action:pan-y pinch-zoom;transition:transform .18s ease-out}
+.notice-list .swipe-surface {background:var(--surface)}
+.swipe-row.is-dragging .swipe-surface {transition:none}
+.swipe-actions {position:absolute;inset:0;display:flex;justify-content:space-between;background:var(--accent-soft)}
+.task-portal button.swipe-action {position:absolute;top:0;bottom:0;width:88px;min-height:44px;border:0;border-radius:0;flex-direction:column;font-size:12px;background:var(--accent-soft);color:var(--accent-ink)}
+.swipe-action.swipe-right {left:0}
+.swipe-action.swipe-left {right:0}
+@media(prefers-reduced-motion:reduce){.swipe-surface {transition:none}}
+
+.task-portal button.swipe-action.danger {background:var(--ux-red);color:var(--surface)}
+.core-toast {position:fixed;z-index:200;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100vw - 32px));display:flex;align-items:center;gap:10px;padding:10px 12px 13px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);box-shadow:0 6px 28px #0003;font-family:inherit;font-size:14px;line-height:1.5;overflow:hidden}
+.core-toast>svg {flex:none;color:var(--accent-ink)}
+.core-toast [role=status] {min-width:0;overflow-wrap:anywhere}
+.core-toast button {flex:none;min-height:44px;border:0;border-radius:7px;padding:6px 10px;background:var(--accent-soft);color:var(--accent-ink);font:inherit}
+.core-toast button.toast-close {width:44px;min-width:44px;background:transparent;color:var(--muted);padding:6px}
+.toast-track {position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--control)}
+.toast-track>div {height:100%;background:var(--accent);transform-origin:left}
+
+/* Compact object editors use intrinsic columns and an independent action footer. */
+.mobile-panel.task-panel .mobile-panel-content {overflow-x:hidden}
+.mobile-panel.task-panel .task-form,.mobile-panel.task-panel .task-selected {grid-template-columns:minmax(0,1fr)}
+.mobile-panel.task-panel .task-form>* {min-inline-size:0}
+.mobile-panel.task-panel .mobile-panel-footer button {min-height:44px;padding-inline:14px}
+body .mobile-panel.task-panel .quick-choices {display:flex;flex-wrap:wrap;gap:6px}
+body .mobile-panel.task-panel .quick-choices button,
+body .mobile-panel.task-panel button.field-toggle {min-height:44px;padding:7px 10px;border:0;background:var(--canvas);color:var(--text);border-radius:8px}
+body .mobile-panel.task-panel .quick-choices button[aria-pressed=true] {color:var(--accent-ink);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent);font-weight:650}
+body .mobile-panel.task-panel button.field-toggle {display:inline-flex;align-items:center;gap:6px;justify-self:start}
+body .mobile-panel.task-panel .property-disclosure summary {display:list-item;inline-size:auto;max-inline-size:100%;min-height:44px;padding:11px 0;text-align:start;white-space:normal;color:var(--muted)}
+body .mobile-panel.task-panel .property-disclosure[open] summary {margin-bottom:4px}
+body .mobile-panel.task-panel button.object-text {display:block;text-align:start;white-space:pre-wrap;overflow-wrap:anywhere;border:0;background:none;padding:0;min-height:36px;max-width:100%;font:inherit;color:inherit}
+body .mobile-panel.task-panel .ux-time-choice small {display:block;color:var(--muted);font-weight:400}
+body .mobile-panel.task-panel .due-fields label {min-width:0}
+body .mobile-panel.task-panel .due-fields input[type=date],
+body .mobile-panel.task-panel .task-form input[type=datetime-local] {display:block;height:44px;min-width:0;max-width:100%;text-align:start}
+body .mobile-panel.task-panel .ux-capture {gap:10px}
+body .mobile-panel.task-panel .ux-capture textarea {resize:vertical;border:0;background:transparent;font-size:19px;min-height:58px}
+.task-portal .task-is-closed .task-title-link {text-decoration:none}
+
+.property-popover-anchor {min-width:0}
+.property-popover {
+  margin:0; padding:12px; min-width:0; border:1px solid var(--line); border-radius:12px;
+  background:var(--surface); color:var(--text); box-shadow:0 8px 28px #0003;
+}
+.property-popover[data-floating] {position:fixed; inset:auto; overflow:auto; overscroll-behavior:contain}
+.property-popover .property-actions {display:flex;align-items:center;justify-content:flex-end;gap:6px}
+body .mobile-panel.task-panel .property-popover .property-actions button {min-height:44px}
+.inline-workspace {display:flex;align-items:center;gap:10px;min-height:46px;font-size:13px;color:var(--text)}
+.inline-workspace svg {flex:none;color:var(--muted)}
+body .mobile-panel.task-panel .inline-workspace select {
+  margin-inline-start:auto; width:auto; max-width:63%; min-height:44px; border:0; background:transparent;
+  color:var(--muted); text-align:end; font-size:14px; padding-inline:4px;
+}
+.task-filter-choices fieldset {border:0;min-inline-size:0;margin:0;padding:0}
+.task-filter-choices legend {font-weight:600;font-size:13px;margin-bottom:6px}
+.property-popover::backdrop {background:none;pointer-events:none}
+.ux-detail-title .property-popover-anchor {min-width:0}
+.ux-detail-actions .property-popover-anchor {flex:1}
+.ux-detail-actions .property-popover-anchor>div>button {width:100%}
+body .mobile-panel.task-panel .task-filter-priority .mobile-sections {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:3px; background:var(--control); border-radius:9px;
+}
+body .mobile-panel.task-panel .task-filter-priority .mobile-sections button {
+  min-width:0;min-height:44px;padding:5px;border:0;background:transparent;
+}
+body .mobile-panel.task-panel .task-filter-priority .mobile-sections button[aria-pressed=true] {
+  background:var(--accent-soft);color:var(--accent-ink);
+}
+body .mobile-panel.task-panel .task-filter-time .quick-choices button {border-radius:999px}
+
+.task-row-main .task-check[aria-disabled="true"] {cursor:default;}
+.task-is-closed .task-row-main .task-check[aria-disabled="true"] svg {color:var(--accent-ink);background:var(--accent-soft);border-color:var(--accent-ink);}
+.ux-clock small {display:block;font-size:.65rem;letter-spacing:normal;color:var(--muted);}
+.ux-reserved-signal {visibility:hidden;}
+
+/* Product Craft A. Task, reminder and notification share the same surface roles. */
+.task-portal.workbench {background:var(--canvas);color:var(--text)}
+.task-view-container:not([hidden]) {display:contents}
+.task-portal .ux-title h1 {font-size:clamp(1.75rem,8vw,2.18rem);font-weight:680}
+.task-portal .task-row-main {min-height:68px;gap:10px}
+.task-portal .task-title-link,.task-portal .notice-row-title {font-size:1rem;line-height:1.4;overflow-wrap:anywhere}
+.task-portal .ux-signals,.ux-notice-meta {font-size:.8125rem}
+.task-portal .ux-add, body .mobile-panel.task-panel button.task-primary:not(:disabled) {color:var(--craft-on-accent)}
+.task-is-closed .task-row-main .task-check[aria-disabled="true"] svg,
+body .mobile-panel.task-panel button.ux-complete.is-done svg {
+  color:var(--craft-success);background:var(--craft-success-bg);border-color:var(--craft-success);
+}
+.core-toast>svg {color:var(--craft-success)}
+.task-portal :focus-visible,body .mobile-panel.task-panel :focus-visible,.core-toast :focus-visible {
+  outline:2px solid var(--craft-focus);outline-offset:2px
+}
+.ux-next-reminder {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;min-height:68px;padding:12px;
+  border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);text-decoration:none}
+.ux-next-reminder svg,.ux-next-reminder time {color:var(--accent-ink)}
+.ux-next-reminder small,.ux-next-reminder strong {display:block;overflow-wrap:anywhere}
+.ux-next-reminder small {color:var(--muted)}
+.ux-next-reminder time {font-size:.8125rem;font-variant-numeric:tabular-nums}
+.ux-upcoming-timeline .ux-clock {position:relative;min-width:72px;align-self:stretch;display:flex;flex-direction:column;justify-content:center;border-inline-end:1px solid var(--line)}
+.ux-upcoming-timeline .ux-clock::after {content:"";position:absolute;inset-inline-end:-4px;top:calc(50% - 4px);width:7px;height:7px;border-radius:50%;background:var(--accent)}
+body .mobile-panel.task-panel .ux-detail-properties {border-radius:14px;background:var(--canvas);padding:4px 12px}
+@media(max-width:390px){.task-portal .task-content{padding-inline:16px}}
+@media(prefers-reduced-motion:no-preference){
+  body .mobile-panel.task-panel {animation:craft-sheet-in .23s cubic-bezier(.18,.76,.25,1)}
+  @keyframes craft-sheet-in{from{opacity:0}to{opacity:1}}
+}
+.ux-repeat-fields {min-width:0;border:0;padding:0;margin:0}
+.ux-repeat-actions button {min-height:44px}

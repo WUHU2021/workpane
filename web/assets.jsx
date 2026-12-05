@@ -1,0 +1,129 @@
+import { localizeError, t } from './i18n.js'
+import React, { lazy, Suspense, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import './asset.css'
+import './file-browser.css'
+
+const FilePdf = lazy(() => import('./file-pdf.jsx'))
+const loading = <p role="status">{t("assets.reading-pdf")}</p>
+
+export function AssetPdf({ url }) {
+  return <Suspense fallback={loading}><FilePdf url={url} /></Suspense>
+}
+
+function InlineAsset({ asset }) {
+  if (!asset?.url) return <span role="status">{t("assets.file-not-available")}</span>
+  const { kind, filename, link, url } = asset
+  return <>
+    {kind === 'image' && <img loading="lazy" src={url} alt={filename} />}
+    {kind === 'pdf' && <span className="embedded-pdf"><AssetPdf url={url} /></span>}
+    <a href={link} target="_blank" rel="noopener noreferrer">{t("assets.open-original")} {filename}</a>
+  </>
+}
+export function MarkdownDocument({ markup, embeds, navigate }) {
+  const body = useRef(null)
+  const [targets, setTargets] = useState([])
+  const rendered=useMemo(()=>({__html:markup}),[markup])
+  const records = new Map(embeds?.map(asset => [asset.id, asset]))
+  useLayoutEffect(() => {
+    setTargets([...body.current.querySelectorAll('[data-wp-asset]')].slice(0, 24))
+  }, [markup])
+  function openLink(event){
+    if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
+    const link=event.target.closest('a[href]')
+    if(!link||link.target||link.hasAttribute('download'))return
+    const url=new URL(link.href)
+    const workspace=/^\/w\/([0-9a-f-]{36})\/?$/.exec(url.pathname)
+    if(url.origin!==location.origin||!workspace||url.hash||
+      !/^(?:\?content=[0-9a-f-]{36}(?:&revision=[0-9a-f-]{36})?)?$/.test(url.search))return
+    event.preventDefault()
+    navigate(url.searchParams.get('content'),url.searchParams.get('revision'),workspace[1])
+  }
+  return <>
+    <article className="document" ref={body} onClick={openLink} dangerouslySetInnerHTML={rendered} />
+    {targets.map((element, index) => createPortal(<InlineAsset asset={records.get(element.dataset.wpAsset)} />, element, index))}
+  </>
+}
+
+const acceptedFiles = '.pdf,.png,.jpg,.jpeg,.webp,.txt,.csv'
+const uploadLimit = 50 * 1024 * 1024
+const pack = data => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(data))))
+  .replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_')
+
+export function AssetUploader({ controls, onSaved }) {
+  const picker = useRef(null)
+  const dialog = useRef(null)
+  const selected = useRef(null)
+  const ongoing = useRef(null)
+  const [state, setState] = useState(null)
+  useEffect(() => () => ongoing.current?.abort(), [])
+
+  function start(job) {
+    if (ongoing.current) return
+    selected.current = job
+    const { file, workspaceId, folderId, requestId } = job
+    if (!dialog.current.open) dialog.current.showModal()
+    if (!file.size || file.size > uploadLimit) {
+      setState({ file, phase: 'error', error: t("assets.please-upload-the-non-empty-files-within") })
+      return
+    }
+    const request = new XMLHttpRequest()
+    ongoing.current = request
+    const finish = result => {
+      ongoing.current = null
+      setState({ file, ...result })
+    }
+    request.open('POST', '/api/assets/upload')
+    request.setRequestHeader('Content-Type', 'application/octet-stream')
+    request.setRequestHeader('X-Workpane-Upload', pack({ workspaceId, folderId, requestId, filename: file.name, sizeBytes: file.size }))
+    request.responseType = 'json'
+    request.timeout = 300_000
+    request.upload.onprogress = event => {
+      if (event.lengthComputable) setState({ file, phase: 'uploading', progress: Math.floor(event.loaded * 100 / event.total) })
+    }
+    request.onload = () => {
+      if (request.status === 201) {
+        finish({ phase: 'saved', asset: request.response })
+        onSaved(request.response)
+      } else finish({ phase: 'error', error: localizeError(request.response?.error) || t("assets.upload-failed-1") + request.status + '）' })
+    }
+    request.onerror = () => finish({ phase: 'error', error: t("assets.interrupted-network") })
+    request.ontimeout = () => finish({ phase: 'error', error: t("assets.upload-timeout") })
+    request.onabort = () => finish({ phase: 'error', error: t("assets.upload-canceled") })
+    setState({ file, phase: 'uploading', progress: 0 })
+    request.send(file)
+  }
+
+  useImperativeHandle(controls, () => ({
+    pick(workspaceId, folderId = null) {
+      if (ongoing.current) return
+      selected.current = { workspaceId, folderId }
+      picker.current.click()
+    },
+    drop(workspaceId, folderId, file) {
+      if (file) start({ workspaceId, folderId, file, requestId: crypto.randomUUID() })
+    },
+  }))
+
+  return <>
+    <input hidden ref={picker} type="file" aria-label={t("assets.select-the-file-to-upload")} accept={acceptedFiles}
+      onChange={event => {
+        const file = event.target.files[0]
+        event.target.value = ''
+        if (file && selected.current) start({ ...selected.current, file, requestId: crypto.randomUUID() })
+      }} />
+    <dialog ref={dialog} onCancel={event => { if (ongoing.current) { event.preventDefault(); ongoing.current.abort() } }}>
+      <h2>{t("assets.upload-file")}</h2>
+      <p>{state?.file.name}</p>
+      {state?.phase === 'uploading' && <><progress aria-label={t("assets.upload-progress")} max="100" value={state.progress} />
+        <p role="status">{state.progress === 100 ? t("assets.validate-and-save") : state.progress + '%'}</p></>}
+      {state?.phase === 'error' && <p role="alert">{state.error}</p>}
+      {state?.phase === 'saved' && <p role="status"><a href={state.asset.link}>{t("assets.uploaded-open-file")}</a></p>}
+      <div className="dialog-actions">
+        {state?.phase === 'uploading' ? <button className="button" onClick={() => ongoing.current?.abort()}>{t("assets.cancel-upload")}</button> :
+          <button className="button" onClick={() => dialog.current.close()}>{t("assets.close")}</button>}
+        {state?.phase === 'error' && <button className="button primary" onClick={() => start(selected.current)}>{t("assets.try-again")}</button>}
+      </div>
+    </dialog>
+  </>
+}

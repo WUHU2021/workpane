@@ -1,0 +1,30 @@
+name: Image security review
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 10 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: docker build -t workpane-security-review .
+      - run: |
+          mkdir scan
+          docker image inspect workpane-security-review --format '{{.Id}}' > scan/image-id.txt
+          docker save workpane-security-review -o "$RUNNER_TEMP/workpane-image.tar"
+          docker run --rm \
+            -v "$RUNNER_TEMP/workpane-image.tar:/image.tar:ro" \
+            -v "$PWD/scan:/scan" \
+            aquasec/trivy@sha256:029e990b328d149bf0a9ffe355919041e1f86192db2df47e217f8a36dd42ceac \
+            image --input /image.tar --scanners vuln --format json --output /scan/vulnerabilities.json --exit-code 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: image-security-review
+          path: scan
+          retention-days: 14

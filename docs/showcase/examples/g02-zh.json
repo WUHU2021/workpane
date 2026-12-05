@@ -1,0 +1,81 @@
+{
+  "format": "workpane.experience/1",
+  "runtime": "workpane-openui/1.2.1-wp7",
+  "catalog": "workpane.experience-catalog/4",
+  "metadata": {
+    "title": "访问会话",
+    "summary": "访问会话"
+  },
+  "designBrief": {
+    "readerGoal": "访问会话",
+    "firstScreen": "Input, visual model and calculated readout",
+    "consequence": "Changing the input updates the model and its result."
+  },
+  "stateSchema": {
+    "version": 1,
+    "fields": [
+      {
+        "id": "range",
+        "type": "string",
+        "scope": "view",
+        "nullable": false,
+        "initial": "7D",
+        "meaning": "访问会话"
+      }
+    ]
+  },
+  "calculations": [
+    {
+      "id": "result",
+      "source": "({range})=>{\n const days=range==='30D'?30:7;\n const wave=[-31,4,17,43,28,-9,-41,3,17,55,63,26,8,-12,18];\n const daily=Array.from({length:60},(_,i)=>Math.round(178+i*2.9+wave[i%15]+[3,-16,22,5,-7,18,-19][i%7]));\n const now=daily.slice(-days),prior=daily.slice(60-days*2,60-days);\n const rows=now.map((v,i)=>({day:String(i+1),current:v,previous:prior[i]}));\n const current=now.reduce((a,b)=>a+b,0),previous=prior.reduce((a,b)=>a+b,0);\n return {rows,current,previous,percent:Math.round((current/previous-1)*1000)/10};\n}",
+      "inputs": [
+        "range"
+      ],
+      "output": {
+        "type": "object",
+        "nullable": false,
+        "properties": {
+          "rows": {
+            "type": "array",
+            "nullable": false,
+            "items": {
+              "type": "object",
+              "nullable": false,
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "nullable": false
+                },
+                "current": {
+                  "type": "number",
+                  "nullable": false
+                },
+                "previous": {
+                  "type": "number",
+                  "nullable": false
+                }
+              }
+            },
+            "maxItems": 30
+          },
+          "current": {
+            "type": "number",
+            "nullable": false
+          },
+          "previous": {
+            "type": "number",
+            "nullable": false
+          },
+          "percent": {
+            "type": "number",
+            "nullable": false
+          }
+        }
+      }
+    }
+  ],
+  "program": "root = Col([Title(\"访问会话\", \"xl\"), range, kpi, trend], 3)\nrange = RadioGroup($range, [\"7D\", \"30D\"], \"时间范围\", \"pills\")\nkpi = Card([Title($derived_result.current + \"\", \"3xl\"), Badge(\"+\" + $derived_result.percent + \"%\", \"success\"), Caption(\"较前一等长周期\")], \"soft\", 2, 4)\ntrend = Chart(\"line\", @Each($derived_result.rows, \"row\", {day:row.day,\"本期\":row.current,\"上期\":row.previous}), \"day\", [\"本期\", \"上期\"], \"number\", true, 235)\n$range = \"7D\"",
+  "sources": [],
+  "assets": [],
+  "actions": []
+}

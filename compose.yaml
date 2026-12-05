@@ -1,0 +1,58 @@
+services:
+  app:
+    image: workpane-local:${WORKPANE_IMAGE_TAG:-dev}
+    build: .
+    init: true
+    command: ["node", "scripts/local-install.mjs", "server"]
+    # Linux: keep browser and local MCP on the same explicit host loopback.
+    network_mode: host
+    environment:
+      WORKPANE_LOCAL_ORIGIN: ${WORKPANE_LOCAL_ORIGIN:-http://127.0.0.1:18930}
+      WORKPANE_WEB_ORIGIN: ${WORKPANE_WEB_ORIGIN:-}
+      WORKPANE_WEB_HOST: ${WORKPANE_WEB_HOST:-}
+      WORKPANE_WEB_PORT: ${WORKPANE_WEB_PORT:-}
+      WORKPANE_WEB_USER: ${WORKPANE_WEB_USER:-}
+      WORKPANE_WEB_PASSWORD: ${WORKPANE_WEB_PASSWORD:-}
+      WORKPANE_DATA_DIR: /data
+      WORKPANE_PREVIEW_SOCKET: /preview/renderer.sock
+      WORKPANE_PUSH_DISABLED: ${WORKPANE_PUSH_DISABLED:-true}
+      WORKPANE_PUSH_SUBJECT: ${WORKPANE_PUSH_SUBJECT:-}
+      WORKPANE_WORKSPACE_GRANTS_JSON: ${WORKPANE_WORKSPACE_GRANTS_JSON:-}
+      WORKPANE_FILE_ROOTS_JSON: ${WORKPANE_FILE_ROOTS_JSON:-}
+      WORKPANE_FILE_WEB_ENABLED: ${WORKPANE_FILE_WEB_ENABLED:-false}
+      WORKPANE_ASSET_IMPORT_ROOTS_JSON: ${WORKPANE_ASSET_IMPORT_ROOTS_JSON:-}
+      WORKPANE_DICTATION_COMMAND_JSON: ${WORKPANE_DICTATION_COMMAND_JSON:-}
+    volumes:
+      - data:/data
+      - preview-socket:/preview:ro
+    depends_on:
+      preview:
+        condition: service_healthy
+  preview:
+    pull_policy: never
+    image: workpane-local:${WORKPANE_IMAGE_TAG:-dev}
+    init: true
+    command: ["node", "src/experience/preview-worker.js"]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    pids_limit: 192
+    shm_size: 192m
+    tmpfs: ["/tmp:mode=1777"]
+    environment:
+      HOME: /tmp
+      XDG_CACHE_HOME: /tmp/.cache
+      WORKPANE_PREVIEW_DIST: /app/dist
+      WORKPANE_PREVIEW_SOCKET: /preview/renderer.sock
+    volumes:
+      - preview-socket:/preview
+    healthcheck:
+      test: ["CMD", "node", "-e", "const c=require('node:net').connect('/preview/renderer.sock');c.on('connect',()=>c.end());c.on('error',()=>process.exit(1))"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+volumes:
+  data:
+  preview-socket:

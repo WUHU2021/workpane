@@ -1,0 +1,524 @@
+import { spawn } from 'node:child_process'
+import { randomBytes, randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { link, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import assert from 'node:assert/strict'
+import { after, before, test } from 'node:test'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+import { chromium, webkit } from '@playwright/test'
+
+const token = randomBytes(36).toString('hex')
+const workspaceInput = { title: 'P0 Integration Workspace', summary: 'Release integration fixture' }
+let dir, origin, processHandle, mcp, env, workspace, release
+const file = (path, data) => ({ path, data })
+const makePackage = (workspaceId, title) => ({
+  workspaceId, title, kind: 'markdown', entry: 'index.md', files: [file('index.md', '# Published example')],
+})
+
+test('workspace archive is reversible from the switcher and preserves a published Home', async () => {
+  const title = 'Workspace lifecycle fixture'
+  const item = await call('create_workspace', { title })
+  const home = await call('publish_content', { workspaceId: item.id, title: 'Lifecycle Home',
+    kind: 'markdown', entry: 'index.md', files: [file('index.md', '# Original Home')] })
+  await call('update_workspace', { workspaceId: item.id, homeContentId: home.id })
+  const browser = await chromium.launch({ headless: true })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1250, height: 850 } })
+    await page.goto(origin + '/w/' + item.id)
+    await page.getByRole('heading', { name: 'Original Home', exact: true }).waitFor()
+    await menuAction(page, '工作台菜单', '归档工作空间')
+    await page.getByRole('heading', { name: '工作空间已归档' }).waitFor()
+    await page.getByRole('dialog').getByRole('button', { name: '关闭', exact: true }).click()
+    assert.deepEqual(await call('list_workspaces', { query: title }), [])
+    assert.equal((await call('list_workspaces', { query: title, status: 'archived' }))[0].id, item.id)
+    await menuAction(page, '工作台菜单', '切换工作空间')
+    await page.getByRole('button', { name: '查看已归档工作空间' }).click()
+    await page.getByRole('button', { name: title, exact: true }).click()
+    await menuAction(page, '工作台菜单', '恢复工作空间')
+    await page.getByRole('heading', { name: '工作空间已恢复' }).waitFor()
+    assert.equal((await call('get_workspace', { workspaceId: item.id })).homeContentId, home.id)
+    assert.equal((await call('list_workspaces', { query: title }))[0].id, item.id)
+  } finally { await browser.close() }
+})
+async function request(path, data, auth = true, headers = {}) {
+  return fetch(origin + path, {
+    method: data ? 'POST' : 'GET',
+    headers: { ...(auth ? { authorization: 'Bearer ' + token } : {}), 'content-type': 'application/json', ...headers },
+    body: data ? JSON.stringify(data) : undefined,
+  })
+}
+async function start() {
+  processHandle = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'src/server.js'], { env, stdio: ['ignore', 'pipe', 'inherit'] })
+  const startup = new Promise((resolve, reject) => {
+    processHandle.stdout.on('data', value => { if (value.toString().includes('Workpane ready')) resolve() })
+    processHandle.once('exit', code => reject(new Error('Server exited during startup: ' + code)))
+  })
+  await startup
+}
+async function stop() {
+  if (processHandle?.exitCode === null) {
+    const exit = once(processHandle, 'exit')
+    processHandle.kill('SIGTERM')
+    await exit
+  }
+}
+before(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'workpane-test-'))
+  const probe = createServer()
+  probe.listen(0, '127.0.0.1')
+  await once(probe, 'listening')
+  origin = 'http://127.0.0.1:' + probe.address().port
+  probe.close()
+  await once(probe, 'close')
+  env = { ...process.env, WORKPANE_TOKEN: token, WORKPANE_LOCAL_ORIGIN: origin, WORKPANE_DATA_DIR: dir,
+    WORKPANE_DICTATION_COMMAND_JSON: '', WORKPANE_FILE_ROOTS_JSON: '' }
+  await start()
+  mcp = new Client({ name: 'workpane-integration', version: '1.0.0' })
+  await mcp.connect(new StdioClientTransport({ command: process.execPath, args: ['--disable-warning=ExperimentalWarning', 'src/mcp.js'], env }))
+})
+after(async () => {
+  await mcp?.close()
+  await stop()
+  if (dir) await rm(dir, { recursive: true, force: true })
+})
+async function call(name, args) {
+  const result = await mcp.callTool({ name, arguments: args })
+  assert.equal(result.isError, undefined, result.content[0]?.text)
+  return JSON.parse(result.content[0].text)
+}
+async function menuAction(page, menu, action) {
+  await page.getByRole('button', { name: menu, exact: true }).click()
+  await page.getByRole('menu', { name: menu, exact: true }).getByRole('menuitem', { name: action, exact: true }).click()
+}
+
+test('MCP publishes two workspaces and reads immutable revisions with conflict checks', async () => {
+  const { tools } = await mcp.listTools()
+  const names = new Set(tools.map(tool => tool.name))
+  for (const name of ['list_workspaces', 'create_workspace', 'get_workspace', 'publish_content', 'get_content']) assert.ok(names.has(name))
+  workspace = await call('create_workspace', workspaceInput)
+  const other = await call('create_workspace', { title: 'Other Workspace' })
+  assert.notEqual(workspace.id, other.id)
+  assert.equal((await call('list_workspaces', { query: 'integration' }))[0].id, workspace.id)
+  const first = await call('publish_content', makePackage(workspace.id, '互动示例'))
+  release = await call('publish_content', { ...makePackage(workspace.id, '互动示例'), contentId: first.id, expectedRevision: first.revisionId })
+  assert.notEqual(first.revisionId, release.revisionId)
+  const historical = await call('get_content', { contentId: first.id, revisionId: first.revisionId, excerpt: true })
+  assert.match(historical.text, /# Published example/)
+  const stale = await request('/api/content', { ...makePackage(workspace.id, 'Stale'), contentId: first.id, expectedRevision: first.revisionId })
+  assert.equal(stale.status, 409)
+  const publishDenied = await request('/api/content', makePackage(workspace.id, 'Write denied'), false)
+  assert.equal(publishDenied.status, 403)
+  const bad = await request('/api/content', { ...makePackage(workspace.id, 'Bad package'), files: [file('../index.md', 'test')] })
+  assert.equal(bad.status, 400)
+  const oversizedFile = Buffer.alloc(24 * 1024 * 1024 + 1)
+  const large = await request('/api/content', { ...makePackage(workspace.id, 'Oversized'),
+    files: [{ path: 'index.md', encoding: 'base64', data: oversizedFile.toString('base64') }] })
+  assert.equal(large.status, 413)
+  const md = await call('publish_content', { workspaceId: workspace.id, title: '说明', kind: 'markdown',
+    entry: 'readme.md', files: [file('readme.md', '# 验收说明\n\n**内容可读。**')] })
+  assert.match((await (await request('/api/content/' + md.id, null, false)).json()).markup, /<strong>内容可读。<\/strong>/)
+  const png = await call('publish_content', { workspaceId: workspace.id, title: '图片素材', kind: 'image',
+    entry: 'preview.png', files: [{ path: 'preview.png', encoding: 'base64',
+      data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aioAAAAASUVORK5CYII=' }] })
+  const partial = await request('/media/' + png.id + '/' + png.revisionId, null, false, { range: 'bytes=0-7' })
+  assert.equal(partial.status, 206)
+  assert.equal((await partial.arrayBuffer()).byteLength, 8)
+  await stop()
+  await start()
+  assert.equal((await call('get_workspace', { workspaceId: workspace.id })).content.length, 3)
+  assert.equal((await call('get_content', { contentId: first.id, revisionId: first.revisionId })).revisionId, first.revisionId)
+})
+
+for (const [name, browserType, width] of [['Chromium', chromium, 1024], ...(process.env.WORKPANE_TEST_WEBKIT === 'true' ? [['WebKit', webkit, 480]] : [])]) {
+  test(`${name} opens documents, preserves two-pane layout, and restores it on refresh`, async () => {
+    const browser = await browserType.launch(name === 'WebKit' && process.env.WORKPANE_WEBKIT_EXECUTABLE ? {executablePath:process.env.WORKPANE_WEBKIT_EXECUTABLE} : {})
+    try {
+      const page = await browser.newPage({ viewport: { width, height: 760 } })
+      await page.goto(origin + release.link)
+      await page.getByRole('heading', { name: 'Published example' }).waitFor()
+      await page.getByRole('button', { name: '上下双窗格' }).click()
+      const paneOne = page.getByRole('region', { name: '窗格 1' })
+      const paneTwo = page.getByRole('region', { name: '窗格 2' })
+      await paneTwo.getByRole('button', { name: '打开内容到窗格 2' }).click()
+      await page.getByRole('button', { name: '说明', exact: true }).click()
+      await paneTwo.getByRole('heading', { name: '验收说明' }).waitFor()
+      const separator = page.getByRole('separator', { name: '调整窗格比例' })
+      const before = await paneOne.boundingBox()
+      await separator.press('ArrowDown')
+      const after = await paneOne.boundingBox()
+      assert.ok(after.height > before.height)
+      await paneTwo.getByRole('button', { name: '最大化窗格' }).click()
+      assert.ok(!(await paneOne.isVisible()))
+      await paneTwo.getByRole('button', { name: '恢复布局' }).click()
+      await page.reload()
+      await paneTwo.getByRole('heading', { name: '验收说明' }).waitFor()
+      assert.ok(await paneOne.isVisible())
+      assert.equal(await separator.getAttribute('aria-valuenow'), '58')
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+    } finally { await browser.close() }
+  })
+}
+
+test('content tools copy Markdown and display the source file for the selected revision', async () => {
+  const workspace = await call('create_workspace', { title: 'Copy and source fixture' })
+  const markdown = '# Keep the original\n\n- First\n- **Second**\n\n' + 'long-line-'.repeat(80) + '\n'
+  const note = await call('publish_content', { workspaceId: workspace.id, title: 'Original Markdown', kind: 'markdown',
+    entry: 'readme.md', files: [file('readme.md', markdown)] })
+  const exact = await request('/api/content/' + note.id + '/copy?revision=' + note.revisionId, null, false)
+  assert.deepEqual(await exact.json(), { format: 'markdown', text: markdown })
+  const plaintext = 'a'.repeat(63_999) + '🙂' + 'end'
+  const large = await call('publish_content', { workspaceId: workspace.id, title: 'Chunked source', kind: 'text',
+    entry: 'long.txt', files: [file('long.txt', plaintext)] })
+  const sourcePath = '/api/content/' + large.id + '/source?revision=' + large.revisionId
+  const first = await (await request(sourcePath, null, false)).json()
+  assert.equal(first.nextOffset, 63_999)
+  const second = await (await request(sourcePath + '&offset=' + first.nextOffset, null, false)).json()
+  assert.equal(first.text + second.text, plaintext)
+  assert.equal(second.nextOffset, null)
+
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 360, height: 650 }, permissions: ['clipboard-read', 'clipboard-write'] })
+    await page.goto(origin + note.link)
+    await menuAction(page, '窗格 1 操作', '查看源码')
+    const source = page.getByLabel('源码', { exact: true })
+    await source.waitFor()
+    assert.equal(await source.textContent(), markdown)
+    const wrap = page.getByRole('button', { name: '自动换行' })
+    const scrolls = () => source.evaluate(element => element.scrollWidth > element.clientWidth)
+    assert.equal(await wrap.getAttribute('aria-pressed'), 'true')
+    assert.equal(await scrolls(), false)
+    await wrap.click()
+    assert.equal(await scrolls(), true)
+
+    const fallback = await browser.newPage()
+    await fallback.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('Denied')) } })
+    })
+    await fallback.goto(origin + note.link)
+    await menuAction(fallback, '窗格 1 操作', '复制正文')
+    const textarea = fallback.getByRole('textbox', { name: '可复制正文' })
+    await textarea.waitFor()
+    assert.equal(await textarea.inputValue(), markdown)
+  } finally { await browser.close() }
+})
+
+test('image notes persist across browsers and stay attached to the exact revision', async () => {
+  const workspace = await call('create_workspace', { title: 'Annotation fixture' })
+  const engine = process.env.WORKPANE_ANNOTATION_BROWSER === 'webkit' ? webkit : chromium
+  const browser = await engine.launch()
+  try {
+    const fixture = await browser.newPage({ viewport: { width: 720, height: 460 } })
+    await fixture.setContent('<main style="background:#eeeeff;height:420px;padding:12px"><h1>Review fixture</h1><p>Choose a point or a region.</p></main>')
+    const bytes = await fixture.screenshot()
+    await fixture.close()
+    const input = { workspaceId: workspace.id, title: 'Review image', kind: 'image', entry: 'image.png',
+      files: [{ path: 'image.png', encoding: 'base64', data: bytes.toString('base64') }] }
+    const published = await call('publish_content', input)
+    const reference = { workspaceId: workspace.id, contentId: published.id, revisionId: published.revisionId }
+    const page = await browser.newPage({ viewport: { width: 480, height: 730 }, hasTouch: true })
+    await page.goto(origin + published.link)
+    const canvas = page.locator('.image-review-canvas')
+    await page.getByRole('button', { name: '点选' }).click()
+    const firstBounds = await canvas.boundingBox()
+    const dial = page.getByRole('dialog')
+    if (engine === chromium) {
+      await page.touchscreen.tap(Math.round(firstBounds.x + firstBounds.width * 0.3),
+        Math.round(firstBounds.y + firstBounds.height * 0.3))
+    } else {
+      await canvas.press('ArrowLeft')
+      await canvas.press('Enter')
+    }
+    await dial.getByRole('heading', { name: '点批注' }).waitFor()
+    await dial.getByRole('textbox', { name: '备注' }).fill('Check the heading position')
+    await dial.getByRole('button', { name: '保存批注' }).click()
+    await page.getByRole('button', { name: /点批注 · Check the heading position/ }).waitFor()
+
+    await page.getByRole('button', { name: '框选' }).click()
+    const box = await canvas.boundingBox()
+    const start = { x: Math.round(box.x + box.width * 0.55), y: Math.round(box.y + box.height * 0.5) }
+    const end = { x: Math.round(box.x + box.width * 0.85), y: Math.round(box.y + box.height * 0.8) }
+    if (engine === chromium) {
+      const cdp = await page.context().newCDPSession(page)
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] })
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [end] })
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await cdp.detach()
+    } else {
+      await page.mouse.move(start.x, start.y)
+      await page.mouse.down()
+      await page.mouse.move(end.x, end.y, { steps: 4 })
+      await page.mouse.up()
+    }
+    await dial.getByRole('heading', { name: '区域批注' }).waitFor()
+    await dial.getByRole('textbox', { name: '备注' }).fill('Leave more space inside this region')
+    await dial.getByRole('button', { name: '保存批注' }).click()
+    await page.getByRole('button', { name: /区域批注 · Leave more space/ }).waitFor()
+
+    const agent = await call('get_annotations', reference)
+    assert.equal(agent.annotations.length, 2)
+    const [area, point] = agent.annotations
+    assert.equal(point.region.kind, 'point')
+    assert.equal(point.note, 'Check the heading position')
+    assert.equal(area.region.kind, 'rectangle')
+    assert.equal(area.note, 'Leave more space inside this region')
+    assert.ok(Math.abs(area.region.x - 0.55) < 0.02)
+    assert.ok(Math.abs(area.region.width - 0.3) < 0.02)
+    assert.equal(area.reference.revisionId, published.revisionId)
+    const first = await call('get_annotations', { ...reference, limit: 1 })
+    assert.equal((await call('get_annotations', { ...reference, before: first.next })).annotations[0].id, point.id)
+    await page.reload()
+    await page.getByRole('button', { name: /区域批注 · Leave more space/ }).click()
+    await dial.getByText('Leave more space inside this region', { exact: true }).waitFor()
+
+    const payload = { reference, region: { kind: 'rectangle', x: 0.8, y: 0.5, width: 0.5, height: 0.2 },
+      note: 'Outside image', requestId: randomUUID() }
+    assert.equal((await request('/api/annotations', payload, false)).status, 403)
+    assert.equal((await request('/api/annotations', payload)).status, 400)
+    const next = await call('publish_content', { ...input, contentId: published.id, expectedRevision: published.revisionId })
+    assert.deepEqual((await call('get_annotations', { ...reference, revisionId: next.revisionId })).annotations, [])
+    assert.equal((await call('get_annotations', reference)).annotations.length, 2)
+    const other = await call('create_workspace', { title: 'Unrelated annotations' })
+    const cross = await mcp.callTool({ name: 'get_annotations', arguments: { ...reference, workspaceId: other.id } })
+    assert.equal(cross.isError, true)
+  } finally { await browser.close() }
+})
+
+test('dictation inserts at the selected text, can repeat, and discards a cancelled recording', async () => {
+  await stop()
+  env.WORKPANE_DICTATION_COMMAND_JSON = JSON.stringify([process.execPath, '-e', `
+    const data = []; process.stdin.on('data', chunk => data.push(chunk));
+    process.stdin.on('end', () => setTimeout(() => {
+      if (process.env.WORKPANE_DICTATION_MIME !== 'audio/webm' || !Buffer.concat(data).length) process.exit(1);
+      console.log(JSON.stringify({text:'语音'}));
+    }, 450));
+  `])
+  await start()
+  const info = await (await request('/api/dictation', null, false)).json()
+  assert.equal(info.available, true)
+  const denied = await fetch(origin + '/api/dictation', { method: 'POST',
+    headers: { 'Content-Type': 'audio/webm' }, body: 'audio' })
+  assert.equal(denied.status, 403)
+  const shell = await fetch(origin)
+  assert.match(shell.headers.get('permissions-policy'), /microphone=\(self\)/)
+  const browser = await (process.env.WORKPANE_DICTATION_BROWSER === 'webkit' ? webkit : chromium).launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 480, height: 720 }, hasTouch: true })
+    await page.addInitScript(() => {
+      let stoppedTracks = 0
+      window.stoppedTracks = () => stoppedTracks
+      Object.defineProperty(navigator, 'mediaDevices', { value: {
+        getUserMedia: async () => ({ getTracks: () => [{ stop() { stoppedTracks++ } }] }),
+      } })
+      window.MediaRecorder = class {
+        static isTypeSupported(type) { return type.startsWith('audio/webm') }
+        mimeType = 'audio/webm'
+        state = 'inactive'
+        start() { this.state = 'recording' }
+        stop() {
+          this.state = 'inactive'
+          queueMicrotask(() => {
+            this.ondataavailable(new MessageEvent('dataavailable', { data: new Blob(['audio'], { type: 'audio/webm' }) }))
+            this.onstop()
+          })
+        }
+      }
+    })
+    const ws = await call('create_workspace', { title: 'Dictation fixtures' })
+    await page.goto(origin + '/w/' + ws.id)
+    await menuAction(page, '工作台菜单', '工作空间上下文')
+    const dialog = page.getByRole('dialog')
+    const field = dialog.getByRole('textbox', { name: '消息' })
+    const start = dialog.getByRole('button', { name: '开始语音输入' })
+    const stopRecording = dialog.getByRole('button', { name: '停止录音并转写' })
+    const cancel = dialog.getByRole('button', { name: '取消语音输入' })
+    let posts = 0
+    page.on('request', request => { if (request.method() === 'POST' && request.url().endsWith('/api/dictation')) posts++ })
+    await field.fill('前占位后')
+    await field.evaluate(input => input.setSelectionRange(1, 3))
+    await start.click()
+    await cancel.click()
+    assert.equal(posts, 0)
+    assert.equal(await field.inputValue(), '前占位后')
+    await start.click()
+    await stopRecording.click()
+    await page.waitForFunction(() => document.querySelector('textarea[aria-label="消息"]')?.value === '前语音后')
+    assert.equal(await field.evaluate(input => input.selectionStart), 3)
+    await start.click()
+    await stopRecording.click()
+    await page.waitForFunction(() => document.querySelector('textarea[aria-label="消息"]')?.value === '前语音语音后')
+    await start.click()
+    await stopRecording.click()
+    await cancel.click()
+    await start.waitFor()
+    assert.equal(await field.inputValue(), '前语音语音后')
+    assert.equal((await call('get_messages', { workspaceId: ws.id })).messages.length, 0)
+    assert.ok(await page.evaluate(() => window.stoppedTracks()) >= 4)
+  } finally { await browser.close() }
+})
+
+function pdfFixture() {
+  const pages = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 460 500] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 460 500] /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    ...['First live PDF page', 'Another live PDF page'].map(text => {
+      const commands = 'BT /F1 20 Tf 50 450 Td (' + text + ') Tj ET'
+      return '<< /Length ' + commands.length + ' >>\nstream\n' + commands + '\nendstream'
+    }),
+  ]
+  let output = '%PDF-1.4\n'
+  const positions = pages.map((page, index) => {
+    const offset = output.length
+    output += (index + 1) + ' 0 obj\n' + page + '\nendobj\n'
+    return offset
+  })
+  return output + 'xref\n0 ' + (positions.length + 1) + '\n0000000000 65535 f \n' +
+    positions.map(pos => String(pos).padStart(10, '0') + ' 00000 n \n').join('') +
+    'trailer\n<< /Root 1 0 R /Size ' + (positions.length + 1) + ' >>\nstartxref\n' + output.length + '\n%%EOF\n'
+}
+
+test('live file browser previews formats, updates in place, and confines reads to mounted folders', async () => {
+  await stop()
+  const mount = join(dir, 'files')
+  await mkdir(mount)
+  await mkdir(join(mount, 'nested'))
+  const external = join(dir, 'outside.txt')
+  const mdPath = join(mount, 'nested', '文件 例子.md')
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aioAAAAASUVORK5CYII=', 'base64')
+  await Promise.all([
+    writeFile(external, 'PRIVATE outside mount'),
+    writeFile(mdPath, '# Live version one\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n[Code](example.js)\n\n![Icon](icon.png)'),
+    writeFile(join(mount, 'nested/example.js'), 'const message = "syntax highlight ' + 'x'.repeat(300) + '";'),
+    writeFile(join(mount, 'nested/index.html'), '<link rel="stylesheet" href="theme.css"><h1>Static preview</h1><script>window.unwanted=true</script>'),
+    writeFile(join(mount, 'nested/theme.css'), 'h1 { color: rgb(9, 83, 147) }'),
+    writeFile(join(mount, 'nested/icon.png'), png),
+    writeFile(join(mount, 'nested/example.pdf'), pdfFixture()),
+    writeFile(join(mount, '.env'), 'TOKEN=secret'),
+    writeFile(join(mount, 'private.key'), 'secret'),
+    writeFile(join(mount, 'secrets.json'), '{"secret":true}'),
+  ])
+  await Promise.all([
+    symlink(external, join(mount, 'linked.txt')), symlink(dir, join(mount, 'linked-dir')),
+    link(external, join(mount, 'hard-linked.txt')),
+  ])
+  env.WORKPANE_FILE_ROOTS_JSON = JSON.stringify([{ id: 'sample', label: 'Preview fixtures', path: mount }])
+  await start()
+  const browserType = process.env.WORKPANE_FILE_BROWSER === 'webkit' ? webkit : chromium
+  const browser = await browserType.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 460, height: 790 } })
+    const mountedPath = '/files/sample/nested'
+    assert.equal((await request('/files/_entry/sample', null, false)).status, 403)
+    assert.equal((await request('/files/sample', null, true)).status, 403)
+    await page.goto(origin + mountedPath)
+    await page.getByRole('link', { name: '文件 例子.md Markdown' }).click()
+    await page.getByRole('heading', { name: 'Live version one' }).waitFor()
+    await page.getByRole('cell', { name: '2' }).waitFor()
+    const img = page.getByRole('img', { name: 'Icon' })
+    await img.waitFor()
+    assert.equal(await img.evaluate(element => element.complete && element.naturalWidth > 0), true)
+    await writeFile(mdPath, '# Live version two\n\n[Code](example.js)')
+    await page.getByRole('heading', { name: 'Live version two' }).waitFor({ timeout: 7500 })
+    await page.getByRole('link', { name: 'Code', exact: true }).click()
+    await page.getByLabel('文件源码').getByText('const', { exact: true }).waitFor()
+    assert.equal(await page.locator('.hljs-keyword').first().textContent(), 'const')
+    const wrap = page.getByRole('button', { name: '自动换行' })
+    const code = page.getByLabel('文件源码')
+    const hasHorizontalScroll = () => code.evaluate(element => element.scrollWidth > element.clientWidth)
+    assert.equal(await wrap.getAttribute('aria-pressed'), 'true')
+    assert.equal(await hasHorizontalScroll(), false)
+    await wrap.click()
+    assert.equal(await hasHorizontalScroll(), true)
+    await page.reload()
+    await code.waitFor()
+    assert.equal(await wrap.getAttribute('aria-pressed'), 'false')
+    assert.equal(await hasHorizontalScroll(), true)
+    await wrap.click()
+    assert.equal(await hasHorizontalScroll(), false)
+    await page.goto(origin + mountedPath + '/index.html')
+    const preview = page.frameLocator('iframe')
+    const heading = preview.getByRole('heading', { name: 'Static preview' })
+    await heading.waitFor()
+    assert.equal(await heading.evaluate(element => getComputedStyle(element).color), 'rgb(9, 83, 147)')
+    assert.equal(await heading.evaluate(() => window.unwanted), undefined)
+    await page.getByRole('button', { name: '源码' }).click()
+    await page.getByLabel('文件源码').waitFor()
+    assert.match(await page.getByLabel('文件源码').textContent(), /window\.unwanted/)
+    assert.equal(await wrap.getAttribute('aria-pressed'), 'true')
+    await page.goto(origin + mountedPath + '/example.pdf')
+    await page.getByLabel('PDF 第 1 页').waitFor()
+    assert.ok(await page.getByLabel('PDF 第 1 页').evaluate(canvas => canvas.width > 0))
+    await page.getByRole('button', { name: '下一页' }).click()
+    await page.getByLabel('PDF 第 2 页').waitFor()
+    const range = await page.request.get(origin + '/files/_raw/sample/nested/example.pdf', { headers: { Range: 'bytes=0-7' } })
+    assert.equal(range.status(), 206)
+    assert.equal((await range.body()).toString(), '%PDF-1.4')
+    for (const target of ['.env', 'private.key', 'secrets.json', 'linked.txt', 'linked-dir/outside.txt', 'hard-linked.txt', 'nested%2Fexample.js']) {
+      const result = await page.request.get(origin + '/files/_entry/sample/' + target)
+      assert.equal(result.status(), 404, target)
+    }
+    const ids = await mcp.listTools()
+    assert.equal(ids.tools.some(tool => /browse_files|read_local_file|file_browser/.test(tool.name)), false)
+  } finally { await browser.close() }
+})
+
+test('Organization tools validate workspace, folder cycles and lifecycle without replacing revisions', async () => {
+  const scopedWorkspace = await call('create_workspace', { title: 'Organization regression' })
+  const workspaceId = scopedWorkspace.id
+  const scope = new Client({ name: 'scoped-organization-test', version: '1.0.0' })
+  await scope.connect(new StdioClientTransport({ command: process.execPath,
+    args: ['--disable-warning=ExperimentalWarning', 'src/mcp.js'], env: { ...env, WORKPANE_MCP_WORKSPACE: workspaceId } }))
+  async function use(name, args, errorPattern) {
+    const result = await scope.callTool({ name, arguments: args })
+    if (errorPattern) {
+      assert.equal(result.isError, true)
+      assert.match(result.content[0].text, errorPattern)
+      return
+    }
+    assert.ok(!result.isError, result.content[0].text)
+    return JSON.parse(result.content[0].text)
+  }
+  const op = (name, args, error) => use(name, { workspaceId, ...args }, error)
+  try {
+    const { id: root } = await op('manage_folder', { action: 'create', name: 'Guides' })
+    const { id: child } = await op('manage_folder', { action: 'create', name: 'Reference', parentId: root })
+    await op('manage_folder', { action: 'create', name: 'guides' }, /同名/)
+    await op('manage_folder', { action: 'move', folderId: root, parentId: child }, /下级/)
+    await use('list_contents', { workspaceId: workspace.id }, /outside/)
+    await use('get_content', { contentId: release.id, excerpt: true }, /outside/)
+    const doc = await op('publish_content', { title: 'Example', kind: 'markdown', folderId: child, entry: 'readme.md',
+      files: [file('readme.md', '# Body unchanged')] })
+    const other = await op('publish_content', { title: 'Second example', kind: 'markdown', entry: 'readme.md',
+      files: [file('readme.md', '# Second')] })
+    let moved = await op('update_content', { contentId: doc.id, title: 'Updated title' })
+    assert.equal(moved.createdAt, doc.createdAt)
+    assert.equal(moved.revisionId, doc.revisionId)
+    const search = await op('list_contents', { search: 'UPDATED', sortBy: 'name', sortDirection: 'asc' })
+    assert.deepEqual(search.content.map(item => item.path), [['Guides', 'Reference']])
+    assert.deepEqual((await op('list_contents', { folderId: null })).content.map(item => item.id), [other.id])
+    assert.notEqual((await op('list_contents', { limit: 1 })).nextOffset, null)
+    await op('manage_folder', { action: 'delete', folderId: child }, /非空/)
+    await op('update_workspace', { homeContentId: doc.id })
+    await op('set_content_lifecycle', { contentId: doc.id, action: 'archive' }, /主页/)
+    await op('set_content_lifecycle', { contentId: doc.id, action: 'archive', clearHome: true })
+    assert.equal((await op('get_workspace', {})).homeContentId, null)
+    assert.deepEqual((await op('list_contents', { search: 'Updated' })).content, [])
+    assert.equal((await use('get_content', { contentId: doc.id, revisionId: doc.revisionId, excerpt: true })).text, '# Body unchanged')
+    await op('set_content_lifecycle', { contentId: doc.id, action: 'trash' })
+    const trash = await use('get_content', { contentId: doc.id, revisionId: doc.revisionId, excerpt: true })
+    assert.equal(trash.status, 'trashed')
+    assert.equal(trash.text, undefined)
+    await op('manage_folder', { action: 'delete', folderId: child })
+    moved = await op('set_content_lifecycle', { contentId: doc.id, action: 'restore' })
+    assert.equal(moved.restoredToRoot, true)
+    assert.equal(moved.folderId, null)
+    assert.equal(moved.revisionId, doc.revisionId)
+  } finally { await scope.close() }
+})

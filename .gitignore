@@ -1,0 +1,17 @@
+node_modules/
+dist/
+playwright-report/
+test-results/
+.env*
+.qa/
+*.sqlite
+*.sqlite-*
+operator-token
+workpane.env
+*.local.env
+operator-token.*
+data/
+backups/
+release/
+coverage/
+*.workpane-backup/

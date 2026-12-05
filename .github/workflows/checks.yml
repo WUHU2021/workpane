@@ -1,0 +1,46 @@
+name: Checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - browser: chromium
+            node: '24'
+            command: npm test
+          - browser: webkit
+            node: '22'
+            command: WORKPANE_TEST_WEBKIT=true node --test test/p0.test.js
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium ${{ matrix.browser }}
+      - run: npm run build
+      - run: ${{ matrix.command }}
+  release-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm sbom --sbom-format cyclonedx > workpane.cdx.json
+      - run: node scripts/release-source.mjs /tmp/workpane.zip
+      - run: |
+          mkdir /tmp/review-source
+          unzip -q /tmp/workpane.zip -d /tmp/review-source
+          docker run --rm --network none -v /tmp/review-source:/scan:ro ghcr.io/gitleaks/gitleaks:v8.24.2 dir --redact=100 /scan
+      - working-directory: /tmp/review-source/workpane-public
+        run: |
+          npm ci
+          node scripts/smoke-compose.mjs

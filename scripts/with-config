@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+config=${WORKPANE_ENV_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/workpane/workpane.env}
+exec node --env-file-if-exists="$config" "$@"

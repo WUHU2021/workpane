@@ -1,0 +1,58 @@
+{
+  "format": "workpane.experience/1",
+  "runtime": "workpane-openui/1.2.1-wp7",
+  "catalog": "workpane.experience-catalog/4",
+  "metadata": {
+    "title": "Studio floor plan",
+    "summary": "Studio floor plan"
+  },
+  "designBrief": {
+    "readerGoal": "Studio floor plan",
+    "firstScreen": "Input, visual model and calculated readout",
+    "consequence": "Changing the input updates the model and its result."
+  },
+  "stateSchema": {
+    "version": 1,
+    "fields": [
+      {
+        "id": "depth",
+        "type": "number",
+        "scope": "view",
+        "nullable": false,
+        "initial": 140,
+        "meaning": "Studio floor plan"
+      }
+    ]
+  },
+  "calculations": [
+    {
+      "id": "result",
+      "source": "({depth})=>{\n const bench=Math.round(depth), aisle=240-bench;\n return {bench,aisle,clear:aisle>=90};\n}",
+      "inputs": [
+        "depth"
+      ],
+      "output": {
+        "type": "object",
+        "nullable": false,
+        "properties": {
+          "bench": {
+            "type": "number",
+            "nullable": false
+          },
+          "aisle": {
+            "type": "number",
+            "nullable": false
+          },
+          "clear": {
+            "type": "boolean",
+            "nullable": false
+          }
+        }
+      }
+    }
+  ],
+  "program": "root = Col([Title(\"Studio floor plan\", \"xl\"), plan, depth, result], 3)\nplan = Svg([Rect(0, 0, 300, 145, \"#2b293c\"), Rect(0, 0, 60, 145, \"#758293\"), Rect(60, 0, $derived_result.aisle, 145, $derived_result.clear ? \"#55705c\" : \"#966a52\"), Rect(60 + $derived_result.aisle, 0, $derived_result.bench, 145, \"#b6a3d3\"), SvgText(\"Rack\", 6, 76, 13), SvgText(\"Bench\", 225, 76, 14)], \"0 0 300 145\", \"Studio floor plan\", \"100%\", 225)\ndepth = Slider($depth, 140, 160, 1, \"Bench depth\", \"cm\")\nresult = Card([Title($derived_result.aisle + \" cm\", \"2xl\"), Text(\"Clear aisle · target 90 cm\"), Badge($derived_result.clear ? \"Meets target\" : \"Below target\", $derived_result.clear ? \"success\" : \"warning\")], \"soft\", 2, 3)\n$depth = 140",
+  "sources": [],
+  "assets": [],
+  "actions": []
+}

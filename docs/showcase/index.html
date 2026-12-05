@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Workpane · Showcase</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 "Helvetica Neue","PingFang SC",Arial,sans-serif;background:#f8f7f4;color:#2c2837;margin:0}main,header{max-width:1160px;margin:auto;padding:0 4vw}header{display:flex;align-items:center;justify-content:space-between;padding-top:22px;padding-bottom:18px;border-bottom:1px solid #dcd8df}.wordmark{font-size:22px;font-weight:720;display:flex;align-items:center;gap:9px}svg{width:27px;height:27px}button{border:1px solid #ccc3d8;border-radius:8px;background:#fff;padding:7px 13px;color:#473753;cursor:pointer;font:inherit}button:focus-visible,a:focus-visible{outline:3px solid #7660bb;outline-offset:3px}h1{font-size:clamp(42px,6vw,76px);line-height:1.05;margin:46px 0 29px;letter-spacing:-.045em}h2{font-size:clamp(23px,3vw,32px);margin:32px 0 16px;letter-spacing:-.025em}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 20px}.clip{margin:0;min-width:0}video{display:block;background:#e7e2ec;width:100%;object-fit:contain;border-radius:12px}.wide{grid-column:1/-1}h3{margin:10px 0 1px;font-size:20px;line-height:1.25}p{margin:4px 0 5px;color:#5d5864}.links{display:flex;gap:14px}a{color:#604d86;text-underline-offset:3px;font-size:.875rem}footer{height:50px}@media(max-width:650px){.grid{grid-template-columns:1fr}h1{margin-top:25px}.wide{grid-column:auto}header,main{padding-left:16px;padding-right:16px}}
+</style>
+<header><div class="wordmark"><svg aria-hidden="true" viewBox="0 0 32 32"><path fill="#8568bc" d="m1 19 15-8 15 8-15 9z"/><path stroke="#7457a3" fill="#ddcef8" d="m1 13 15-8 15 8-15 9z"/></svg>Workpane</div><button id="locale"></button></header>
+<main><h1 id="title"></h1><section><h2 id="cap"></h2><div class="grid" id="g"></div></section><section><h2 id="platform"></h2><div class="grid" id="p"></div></section></main><footer></footer>
+<script>
+const content={"en":{"g01":["Interactive floor plan","Drag the workbench deeper to see when the aisle falls below its 90 cm target."],"g02":["Traffic analysis","Switch from a week to a month and compare daily sessions with the previous period."],"g03":["Generative SVG diagrams","Select a bit on a 32-bit bus and trace it to its byte, chip pin and byte mask."],"g04":["Quote comparison","Confirm Friday delivery to switch quotes and lift the remaining print budget from ¥20 to ¥60."],"g05":["Project progress","Mark the keys as collected and see which exhibition task comes next."],"g06":["Anchored feedback","Select the entrance-map instruction and leave a note about a child-height map."],"p01":["Multi-pane workspace","Open the attendance chart beside the venue brief, then drag the divider to give the chart more room."],"p02":["Mobile workspace","Swipe to the print quantity and select 120 copies to recalculate the remaining budget."],"p03":["Desktop to mobile","Save the 120-copy print run on desktop. Reopen it on mobile to see the same ¥240 balance."],"p04":["Appearance settings","Switch the palette and system appearance while the same 96 registrations stay in view."],"p05":["Evidence and documents","Open the floor plan cited in the venue brief to verify the north entrance is 1.80 m wide."],"p06":["Persistent agent collaboration","Keep the saved order of 48 kits while an agent updates the unit price and recalculates the total."]},"zh":{"g01":["可交互平面图","拖动工作台，观察净通道在什么位置低于 90 cm 目标。"],"g02":["流量分析","从近 7 天切换到近 30 天，对比本期与上期的每日访问量。"],"g03":["生成式 SVG 示意图","选中 32 位总线上的一个数据位，沿连线找到所属字节、芯片引脚和字节掩码。"],"g04":["报价决策","确认周五送达后切换推荐报价，印刷预算余额从 ¥20 增至 ¥60。"],"g05":["项目进度","勾选「领取展厅钥匙」，查看布展进度和下一项待办。"],"g06":["正文批注","选中入口导览图的布置说明，在原文旁建议增设儿童高度的导览图。"],"p01":["多窗格工作区","把报名图表和场地简报并排打开，拖动分隔线为图表留出更多空间。"],"p02":["手机工作区","滑到印量设置，轻触「120 份」，查看重新计算的预算余额。"],"p03":["从桌面接续到手机","在桌面保存 120 份的印量，手机重新打开同一工作区后仍可看到 ¥240 余额。"],"p04":["外观设置","切换配色和系统明暗模式，在同一张图里查看已经登记的 96 人。"],"p05":["证据与原件","打开场地简报引用的平面图，核对北侧入口的 1.80 米宽度。"],"p06":["Agent 持续维护","沿用已保存的 48 份备料数量，让 Agent 更新单价并重新计算总额。"]}};
+let lang=location.hash==='#en'?'en':location.hash==='#zh'?'zh':navigator.language.startsWith('zh')?'zh':'en';
+const el=(name,value)=>{const e=document.createElement(name);if(value)e.textContent=value;return e};
+let observer;
+function show(){
+  const zh=lang==='zh';document.documentElement.lang=zh?'zh-CN':'en';
+  document.getElementById('locale').textContent=zh?'English':'简体中文';
+  document.getElementById('title').textContent=zh?'Workpane 展示廊':'Workpane showcase';
+  document.getElementById('cap').textContent=zh?'Agent 可以创建什么':'What your agent can build';
+  document.getElementById('platform').textContent=zh?'工作空间的日常操作':'Inside the workspace';
+  if(observer)observer.disconnect();
+  observer=new IntersectionObserver(entries=>{for(const {isIntersecting,target} of entries){
+    if(isIntersecting&&!matchMedia('(prefers-reduced-motion: reduce)').matches){target.play().catch(()=>{})}else{target.pause()}
+  }},{threshold:.55});
+  for(const kind of ['g','p']){
+    const grid=document.getElementById(kind);grid.replaceChildren();
+    for(const [id,[title,desc]] of Object.entries(content[lang]).filter(([id])=>id.startsWith(kind))){
+      const base='media/'+id+'-'+lang;
+      const fig=el('figure');fig.className='clip'+(['p01','p02','p03','p06'].includes(id)?' wide':'');
+      const v=el('video');v.src=base+'.mp4';v.poster=base+'.png';v.controls=true;v.loop=true;v.muted=true;v.playsInline=true;v.preload='none';v.setAttribute('aria-label',title);fig.append(v);
+      const caption=el('figcaption');caption.append(el('h3',title),el('p',desc));const links=el('div');links.className='links';
+      for(const [ext,label] of [['mp4','MP4 · 60 fps'],['gif','GIF'],['png',zh?'静态封面':'Still cover']]){
+        const link=el('a',label);link.href=base+'.'+ext;links.append(link)
+      }
+      caption.append(links);fig.append(caption);grid.append(fig);observer.observe(v)
+    }
+  }
+}
+document.getElementById('locale').onclick=()=>{location.hash=lang==='en'?'zh':'en'};
+window.addEventListener('hashchange',()=>{lang=location.hash==='#zh'?'zh':location.hash==='#en'?'en':navigator.language.startsWith('zh')?'zh':'en';show()});show();
+</script></html>

@@ -1,0 +1,49 @@
+{
+  "name": "workpane",
+  "version": "0.7.0",
+  "description": "Self-hosted visual workspace for people and agents",
+  "scripts": {
+    "test": "node scripts/patch-openui.mjs && node --test --test-concurrency=4 test/*.test.js",
+    "start": "node scripts/patch-openui.mjs && bash scripts/with-config scripts/local-install.mjs server",
+    "build": "node scripts/patch-openui.mjs && vite build && node scripts/third-party-notices.mjs",
+    "prepare:openui": "node scripts/patch-openui.mjs",
+    "test:e2e": "node --test test/hosting.test.js test/i18n.test.js test/experience-http.test.js test/experience-mcp.test.js"
+  },
+  "type": "module",
+  "dependencies": {
+    "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
+    "@js-temporal/polyfill": "^0.5.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@openuidev/intelligent-ui-library": "0.0.4",
+    "@openuidev/lang-core": "1.2.1",
+    "@openuidev/react-components": "0.0.6",
+    "@openuidev/react-lang": "1.2.1",
+    "highlight.js": "^11.12.0",
+    "lucide-react": "^1.85.0",
+    "marked": "^18.4.0",
+    "pdfjs-dist": "^6.5.438",
+    "playwright": "1.65.2",
+    "quickjs-emscripten-core": "0.32.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sanitize-html": "^2.18.2",
+    "turndown": "^7.2.5",
+    "turndown-plugin-gfm": "^1.0.2",
+    "web-push": "^4.0.0",
+    "ws": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@vitejs/plugin-react": "^6.3.0",
+    "vite": "^8.4.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "overrides": {
+    "katex": "0.18.2"
+  },
+  "license": "MIT"
+}
