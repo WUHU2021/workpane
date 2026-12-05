@@ -212,6 +212,45 @@ try {
     previewNoSideEffects: true,
     invalidEscapeRetainsDraft: true,
   })
+  const savePage = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const saveErrors = []
+  savePage.on('pageerror', (error) => saveErrors.push(error.message))
+  await savePage.goto(base)
+  const amount = savePage.locator('[data-experience-id="amount"] input')
+  const save = savePage.locator('[data-experience-id="save-state"]')
+  await amount.fill('100')
+  await save.click()
+  await savePage.waitForFunction(() => Boolean(window.control.releaseSave))
+  await amount.fill('120')
+  await savePage.evaluate(() => window.control.releaseSave())
+  await savePage.waitForFunction(
+    () => !document.querySelector('[data-experience-id="save-state"]').disabled,
+  )
+  assert.equal(await amount.inputValue(), '120')
+  assert.equal(await savePage.evaluate(() => window.control.saved.amount), 100)
+  await save.click()
+  await savePage.waitForFunction(() => Boolean(window.control.releaseSave))
+  await savePage.evaluate(() => {
+    window.control.saveConflict = true
+    window.control.releaseSave()
+  })
+  await savePage.waitForFunction(
+    () => !document.querySelector('[data-experience-id="save-state"]').disabled,
+  )
+  assert.equal(await amount.inputValue(), '120')
+  assert.equal(await savePage.evaluate(() => window.control.saved.amount), 100)
+  await save.click()
+  await savePage.waitForFunction(() => Boolean(window.control.releaseSave))
+  await savePage.evaluate(() => {
+    window.control.saveConflict = false
+    window.control.unmount()
+    window.control.releaseSave()
+  })
+  await savePage.waitForFunction(() => window.control.saved.amount === 120)
+  assert.equal(await save.count(), 0)
+  assert.deepEqual(saveErrors, [])
+  await savePage.close()
+  report.push({ inFlightEditPreserved: true, conflictPreservesDraft: true, safeAfterUnmount: true })
   writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 2))
   console.log('TaskRef browser regression passed')
 } finally {

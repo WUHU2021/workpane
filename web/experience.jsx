@@ -1,4 +1,5 @@
 import { t } from './i18n.js'
+import { mergeSaveResponse, sameStateValue } from './experience-save-response.js'
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Renderer } from '@openuidev/react-lang'
 import { ThemeProvider } from '@openuidev/intelligent-ui-library'
@@ -210,11 +211,10 @@ function decorate(Component, name) {
   }
 }
 const library = createExperienceLibrary({ components: experienceComponents, decorate })
-const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const defaults = (artifact) =>
   Object.fromEntries(artifact.stateSchema.fields.map((f) => [f.id, f.initial]))
 export function stateChanges(before, after, path = []) {
-  if (equal(before, after)) {
+  if (sameStateValue(before, after)) {
     return []
   }
   if (
@@ -222,7 +222,7 @@ export function stateChanges(before, after, path = []) {
     Array.isArray(after) &&
     before.every((x) => x && typeof x.id === 'string') &&
     after.every((x) => x && typeof x.id === 'string') &&
-    equal(
+    sameStateValue(
       before.map((x) => x.id),
       after.map((x) => x.id),
     )
@@ -721,7 +721,7 @@ export function ExperienceDocument({
     const unsaved = sameContent
       ? Object.fromEntries(
           fields
-            .filter((f) => !equal(base.current[f.id], latest.current[f.id]))
+            .filter((f) => !sameStateValue(base.current[f.id], latest.current[f.id]))
             .map((f) => [f.id, latest.current[f.id]]),
         )
       : {}
@@ -837,27 +837,29 @@ export function ExperienceDocument({
     (snapshot) => {
       setValues((previous) => {
         const next = { ...previous, ...snapshot }
-        return equal(previous, next) ? previous : next
+        return sameStateValue(previous, next) ? previous : next
       })
       onStateChange?.(snapshot)
     },
     [onStateChange],
   )
-  const dirty = fields.some((f) => f.scope !== 'view' && !equal(base.current[f.id], values[f.id]))
+  const dirty = fields.some(
+    (f) => f.scope !== 'view' && !sameStateValue(base.current[f.id], values[f.id]),
+  )
   async function save() {
     setSaving(true)
     setStatus(t('experience.saving'))
-    const sent = structuredClone(latest.current)
+    const submittedValues = structuredClone(latest.current)
     try {
       if (preview) {
-        onAction?.({ type: 'would-save', values: sent })
+        onAction?.({ type: 'would-save', values: submittedValues })
         setStatus(t('experience.preview-shared-data-not-written'))
         return
       }
       for (const scope of scopes) {
         const changes = fields
           .filter((f) => f.scope === scope)
-          .flatMap((f) => stateChanges(base.current[f.id], sent[f.id], [f.id]))
+          .flatMap((f) => stateChanges(base.current[f.id], submittedValues[f.id], [f.id]))
         if (!changes.length) {
           continue
         }
@@ -869,17 +871,16 @@ export function ExperienceDocument({
           changes,
         })
         versions.current[scope] = result.version
-        // Keep edits made while a save is in flight; accept unrelated server edits.
-        const merged = { ...latest.current }
-        for (const [id, value] of Object.entries(result.values)) {
-          if (equal(latest.current[id], sent[id])) {
-            merged[id] = value
-          }
-          base.current[id] = value
-        }
-        latest.current = merged
+        const merged = mergeSaveResponse({
+          saved: base.current,
+          submitted: submittedValues,
+          draft: latest.current,
+          returned: result.values,
+        })
+        base.current = merged.saved
+        latest.current = merged.draft
         if (mounted.current) {
-          setValues(merged)
+          setValues(merged.draft)
         }
       }
       if (mounted.current) {

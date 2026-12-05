@@ -67,6 +67,19 @@ window.control = {
   delay: 0,
   conflict: false,
 }
+async function patchState(c, input) {
+  await new Promise((resolve) => {
+    c.releaseSave = resolve
+  })
+  c.releaseSave = null
+  if (c.saveConflict) {
+    throw Object.assign(Error('State conflict'), { code: 'STATE_CONFLICT' })
+  }
+  for (const change of input.changes) {
+    c.saved[change.path[0]] = change.value
+  }
+  return { values: structuredClone(c.saved), version: input.expectedVersion + 1 }
+}
 const api = async (path, input) => {
   const c = window.control
   c.requests.push({ path, input: structuredClone(input) })
@@ -84,6 +97,9 @@ const api = async (path, input) => {
   if (path.endsWith('/state-read')) {
     return { values: structuredClone(c.saved), version: 1 }
   }
+  if (path.endsWith('/state-patch')) {
+    return patchState(c, input)
+  }
   if (path.endsWith('/action')) {
     if (c.conflict) {
       c.task = { ...c.task, state: 'completed', version: c.task.version + 1 }
@@ -97,7 +113,9 @@ const api = async (path, input) => {
   }
   throw Error('Unexpected API ' + path)
 }
-createRoot(document.getElementById('root')).render(
+const root = createRoot(document.getElementById('root'))
+window.control.unmount = () => root.unmount()
+root.render(
   <ExperienceDocument
     artifact={artifact}
     reference={{ workspaceId: 'workspace', contentId: 'content', revisionId: 'revision' }}
