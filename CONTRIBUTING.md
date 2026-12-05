@@ -2,6 +2,8 @@
 
 [简体中文](docs/zh-CN/CONTRIBUTING.md)
 
+See [Code style](docs/CODE-STYLE.md) before changing source or tests.
+
 Open an issue for a substantial feature or a breaking contract change. Explain the user workflow, where it fails today, and what would demonstrate the improvement. For a focused fix, open a pull request with reproduction and verification steps. Use synthetic data in fixtures and screenshots.
 
 Run `npm ci`, `npm run build`, `npx playwright install --with-deps chromium`, and `npm test` before requesting review. For visible changes, include a narrow viewport screenshot and a short explanation of any changed interaction. For MCP or HTTP changes, include the updated contract and an example that exercises the normal entry point.

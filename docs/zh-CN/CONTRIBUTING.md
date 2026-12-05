@@ -2,6 +2,8 @@
 
 [English](../../CONTRIBUTING.md)
 
+修改源码或测试前，请阅读[代码风格](CODE-STYLE.md)。
+
 较大的功能或破坏接口兼容性的变更，请先开 issue 说明用户流程、当前问题及验收方式。小范围修复可直接提交 PR，附上复现和验证步骤。测试数据、截图和附件均使用合成示例。
 
 使用 Node.js 22.13 或以上版本，运行 `npm ci`、`npx playwright install --with-deps chromium`、`npm run build` 和 `npm test`。界面改动请附窄屏截图及交互变化。MCP/HTTP 改动需同步接口契约和可执行示例。维护 [中英文案与文档](LOCALIZATION.md) 时，确保目录、链接和插值参数对应。
