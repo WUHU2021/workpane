@@ -1,55 +1,101 @@
-const safe = (k) =>
-  typeof k === 'string' &&
-  /^[A-Za-z_][\w-]*$/.test(k) &&
-  !['__proto__', 'prototype', 'constructor'].includes(k)
-export function validateStateValue(f, v, path = []) {
-  const bad = (message) => [{ code: 'STATE_TYPE', path, message }]
-  if (v === null) {
-    return f.nullable ? [] : bad('This field is not nullable.')
+const isSafePropertyKey = (key) =>
+  typeof key === 'string' &&
+  /^[A-Za-z_][\w-]*$/.test(key) &&
+  !['__proto__', 'prototype', 'constructor'].includes(key)
+/** Validate one value without coercing null, zero, or values from other types. */
+export function validateStateValue(fieldSchema, value, path = []) {
+  const createValidationError = (message) => [{ code: 'STATE_TYPE', path, message }]
+  if (value === null) {
+    return fieldSchema.nullable ? [] : createValidationError('This field is not nullable.')
   }
-  if (f.type === 'array') {
-    if (!Array.isArray(v) || v.length > (f.maxItems ?? 1000)) {
-      return bad('Expected a bounded array.')
+
+  if (fieldSchema.type === 'array') {
+    if (!Array.isArray(value) || value.length > (fieldSchema.maxItems ?? 1000)) {
+      return createValidationError('Expected a bounded array.')
     }
-    const errors = v.flatMap((item, i) => validateStateValue(f.items ?? {}, item, [...path, i]))
-    if (
-      f.items?.type === 'object' &&
-      (v.some((x) => !safe(x?.id)) || new Set(v.map((x) => x?.id)).size !== v.length)
-    ) {
-      errors.push(...bad('Object rows require unique stable string ids.'))
+    const errors = value.flatMap((item, index) =>
+      validateStateValue(fieldSchema.items ?? {}, item, [...path, index]),
+    )
+    if (fieldSchema.items?.type === 'object') {
+      const recordIds = value.map((item) => item?.id)
+      if (
+        recordIds.some((id) => !isSafePropertyKey(id)) ||
+        new Set(recordIds).size !== value.length
+      ) {
+        errors.push(...createValidationError('Object rows require unique stable string ids.'))
+      }
     }
     return errors
   }
-  if (f.type === 'object') {
-    if (!v || typeof v !== 'object' || Array.isArray(v)) {
-      return bad('Expected an object.')
+
+  if (fieldSchema.type === 'object') {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      return createValidationError('Expected an object.')
     }
+    const properties = fieldSchema.properties ?? {}
     return [
-      ...Object.keys(v)
-        .filter((k) => !safe(k) || !Object.hasOwn(f.properties ?? {}, k))
-        .flatMap((k) => bad('Undeclared property ' + k)),
-      ...Object.entries(f.properties ?? {}).flatMap(([k, s]) =>
-        validateStateValue(s, v[k], [...path, k]),
+      ...Object.keys(value)
+        .filter((key) => !isSafePropertyKey(key) || !Object.hasOwn(properties, key))
+        .flatMap((key) => createValidationError('Undeclared property ' + key)),
+      ...Object.entries(properties).flatMap(([key, propertySchema]) =>
+        validateStateValue(propertySchema, value[key], [...path, key]),
       ),
     ]
   }
-  const ok =
-    f.type === 'number'
-      ? typeof v === 'number' && Number.isFinite(v)
-      : f.type === 'boolean'
-        ? typeof v === 'boolean'
-        : f.type === 'enum'
-          ? typeof v === 'string' && f.values?.includes(v)
-          : f.type === 'date'
-            ? typeof v === 'string' &&
-              /^\d{4}-\d{2}-\d{2}$/.test(v) &&
-              !Number.isNaN(Date.parse(v)) &&
-              new Date(v).toISOString().slice(0, 10) === v
-            : f.type === 'string'
-              ? typeof v === 'string' && v.length <= 10000
-              : false
-  return ok ? [] : bad('Value does not match declared ' + f.type + '.')
+
+  return matchesScalarState(fieldSchema, value)
+    ? []
+    : createValidationError('Value does not match declared ' + fieldSchema.type + '.')
 }
+
+function matchesScalarState(fieldSchema, value) {
+  switch (fieldSchema.type) {
+    case 'number':
+      return typeof value === 'number' && Number.isFinite(value)
+    case 'boolean':
+      return typeof value === 'boolean'
+    case 'enum':
+      return typeof value === 'string' && Boolean(fieldSchema.values?.includes(value))
+    case 'date':
+      return isCalendarDate(value)
+    case 'string':
+      return typeof value === 'string' && value.length <= 10000
+    default:
+      return false
+  }
+}
+
+function isCalendarDate(value) {
+  return (
+    typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    !Number.isNaN(Date.parse(value)) &&
+    new Date(value).toISOString().slice(0, 10) === value
+  )
+}
+
+function isFieldDeclaration(fieldSchema, isRoot) {
+  if (
+    !fieldSchema ||
+    !['string', 'boolean', 'number', 'date', 'enum', 'object', 'array'].includes(
+      fieldSchema.type,
+    ) ||
+    typeof fieldSchema.nullable !== 'boolean'
+  ) {
+    return false
+  }
+  return (
+    !isRoot ||
+    (isSafePropertyKey(fieldSchema.id) &&
+      ['workspace', 'personal', 'view'].includes(fieldSchema.scope) &&
+      Boolean(fieldSchema.meaning))
+  )
+}
+
+function isArrayBound(maxItems) {
+  return Number.isInteger(maxItems) && maxItems >= 1 && maxItems <= 1000
+}
+
 export function validateStateSchema(schema) {
   if (
     !schema ||
@@ -68,45 +114,49 @@ export function validateStateSchema(schema) {
   }
   const seen = new Set()
   const errors = []
-  function check(f, path, root = false, depth = 0) {
+  function checkDeclaration(fieldSchema, path, root = false, depth = 0) {
     if (depth > 16) {
       errors.push({ code: 'STATE_SCHEMA', path, message: 'State schema exceeds depth 16.' })
       return
     }
-    if (
-      !f ||
-      !['string', 'boolean', 'number', 'date', 'enum', 'object', 'array'].includes(f.type) ||
-      typeof f.nullable !== 'boolean' ||
-      (root && (!safe(f.id) || !['workspace', 'personal', 'view'].includes(f.scope) || !f.meaning))
-    ) {
+    if (!isFieldDeclaration(fieldSchema, root)) {
       errors.push({ code: 'STATE_SCHEMA', path, message: 'Invalid field declaration.' })
     }
-    if (f?.type === 'object') {
-      for (const [key, child] of Object.entries(f.properties ?? {})) {
-        if (!safe(key)) {
+    if (!fieldSchema) {
+      return
+    }
+    if (fieldSchema.type === 'object') {
+      for (const [key, child] of Object.entries(fieldSchema.properties ?? {})) {
+        if (!isSafePropertyKey(key)) {
           errors.push({ code: 'STATE_SCHEMA', path, message: 'Unsafe property.' })
         }
-        check(child, [...path, key], false, depth + 1)
+        checkDeclaration(child, [...path, key], false, depth + 1)
       }
     }
-    if (f?.type === 'array') {
-      if (!Number.isInteger(f.maxItems) || f.maxItems < 1 || f.maxItems > 1000) {
+    if (fieldSchema.type === 'array') {
+      if (!isArrayBound(fieldSchema.maxItems)) {
         errors.push({ code: 'STATE_SCHEMA', path, message: 'Array maxItems must be 1–1000.' })
       }
-      check(f.items, [...path, 'items'], false, depth + 1)
+      checkDeclaration(fieldSchema.items, [...path, 'items'], false, depth + 1)
     }
   }
-  for (const f of schema.fields) {
-    check(f, ['stateSchema', f.id], true)
-    if (seen.has(f.id)) {
+  for (const fieldSchema of schema.fields) {
+    checkDeclaration(fieldSchema, ['stateSchema', fieldSchema.id], true)
+    if (seen.has(fieldSchema.id)) {
       errors.push({
         code: 'STATE_SCHEMA',
-        path: ['stateSchema', f.id],
+        path: ['stateSchema', fieldSchema.id],
         message: 'Duplicate field id.',
       })
     }
-    seen.add(f.id)
-    errors.push(...validateStateValue(f, f.initial, ['stateSchema', f.id, 'initial']))
+    seen.add(fieldSchema.id)
+    errors.push(
+      ...validateStateValue(fieldSchema, fieldSchema.initial, [
+        'stateSchema',
+        fieldSchema.id,
+        'initial',
+      ]),
+    )
   }
   return errors
 }
