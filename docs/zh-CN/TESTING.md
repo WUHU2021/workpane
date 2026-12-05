@@ -17,4 +17,6 @@
 
 默认 runner 收集 `test/*.test.js`。浏览器场景命令执行 TaskRef 和计算输入夹具，覆盖窄屏、键盘恢复、保存并发和宿主动作版本。其他 `test/e2e` 脚本供针对性验证，部分需要自己启动夹具服务或安装浏览器库。参阅 [WebKit 配置](../../test/e2e/experience-webkit-deps.md)。
 
-夹具使用合成数据和独立存储。遇到回归时保留失败操作、实际错误和复现步骤。截图证据记录浏览器、视口和主题。
+CI 也用 WebKit 验证重算时的滚动和焦点。装好 WebKit 后可运行 `EXPERIENCE_BROWSER=webkit node test/e2e/experience-calculation-input-ui.mjs`。功能场景用一种语言运行，`test/i18n.test.js` 单独检查语言包对应关系和语言切换。
+
+夹具使用独立存储，数据可用合成示例或获准公开的案例。Experience 问题请附独立 Artifact JSON 和逐步操作。[Transformer 回放](../../test/fixtures/experience-transformer/README.zh-CN.md)提供问题版和修订版。遇到回归时保留失败操作、实际错误和复现步骤。截图证据记录浏览器、视口和主题。

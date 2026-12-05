@@ -327,7 +327,50 @@ async function calculationsSettled(page, { allowInputBlocked = false } = {}) {
     'Check the pure function, declared output schema and current inputs. No preview was accepted for this failed result.',
   )
 }
-async function frame(page, input, phase) {
+function measureStackGaps(element) {
+  const isVisible = (node) =>
+    node.getClientRects().length > 0 && getComputedStyle(node).visibility === 'visible'
+  const targetId = (node) =>
+    node.dataset.experienceId || node.querySelector('[data-experience-id]')?.dataset.experienceId
+  const spacingWarnings = []
+  function measureColumn(column) {
+    const owner = column.closest('[data-experience-component="Col"]')
+    const isSection =
+      owner?.dataset.experienceSpacing === 'section' ||
+      !column.parentElement.closest(
+        '.openui-intelligent-col,.experience-grid,.openui-intelligent-card',
+      )
+    const limit = isSection ? 24 : 12
+    const children = [...column.children].filter(isVisible)
+    for (let index = 1; index < children.length && spacingWarnings.length < 12; index++) {
+      const before = children[index - 1]
+      const after = children[index]
+      const gap = Math.round(
+        after.getBoundingClientRect().top - before.getBoundingClientRect().bottom,
+      )
+      if (gap > limit) {
+        spacingWarnings.push({
+          layout: targetId(owner || column),
+          before: targetId(before),
+          after: targetId(after),
+          gap,
+          limit,
+        })
+      }
+    }
+  }
+  for (const column of element.querySelectorAll('.openui-intelligent-col')) {
+    if (isVisible(column)) {
+      measureColumn(column)
+    }
+    if (spacingWarnings.length >= 12) {
+      break
+    }
+  }
+  return spacingWarnings
+}
+
+async function positionPreview(page, input) {
   if (input.sectionId) {
     const target = page
       .locator('[data-experience-id=' + JSON.stringify(input.sectionId) + ']')
@@ -347,15 +390,24 @@ async function frame(page, input, phase) {
       el.scrollTop = y
     }, input.scrollY)
   }
-  const measures = await page.locator('.experience-preview').evaluate((el) => ({
-    scrollY: el.scrollTop,
-    contentHeight: el.scrollHeight,
-    horizontalOverflow: el.scrollWidth > el.clientWidth + 1,
+}
+
+async function frame(page, input, phase) {
+  await positionPreview(page, input)
+  const preview = page.locator('.experience-preview')
+  const spacingWarnings = input.width <= 430 ? await preview.evaluate(measureStackGaps) : []
+  const measures = await preview.evaluate((element) => ({
+    scrollY: element.scrollTop,
+    contentHeight: element.scrollHeight,
+    horizontalOverflow: element.scrollWidth > element.clientWidth + 1,
     targets: [
       ...new Set(
-        [...el.querySelectorAll('[data-experience-id]')]
-          .filter((x) => x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden')
-          .map((x) => x.dataset.experienceId),
+        [...element.querySelectorAll('[data-experience-id]')]
+          .filter(
+            (node) =>
+              node.getClientRects().length && getComputedStyle(node).visibility === 'visible',
+          )
+          .map((node) => node.dataset.experienceId),
       ),
     ].slice(0, 200),
   }))
@@ -376,5 +428,6 @@ async function frame(page, input, phase) {
     width: input.width,
     height: input.height,
     ...measures,
+    spacingWarnings,
   }
 }

@@ -2,8 +2,10 @@ import { createRoot } from 'react-dom/client'
 import { ExperienceDocument } from '../../web/experience.jsx'
 import { FORMAT } from '../../src/experience/catalog.js'
 import '../../web/style.css'
+import transformerBefore from '../fixtures/experience-transformer/before.json'
+import transformerAfter from '../fixtures/experience-transformer/after.json'
 const number = { type: 'number', nullable: false }
-const artifact = {
+const inputArtifact = {
   format: FORMAT,
   program: `root = Col([heading, editor, table, fact, object, independent, Text("Inline: " + $derived_value)])
 heading = Text("Computed: " + $derived_value)
@@ -47,6 +49,13 @@ $optional = null`,
     firstScreen: 'Editable operand and computed views',
   },
 }
+const layout = new URLSearchParams(location.search).get('layout')
+const transformerLayouts = new Map([
+  ['before', transformerBefore],
+  ['after', transformerAfter],
+])
+const artifact = transformerLayouts.get(layout) ?? inputArtifact
+
 createRoot(document.getElementById('root')).render(
   <ExperienceDocument
     artifact={artifact}

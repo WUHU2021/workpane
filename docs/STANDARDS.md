@@ -322,6 +322,8 @@ Markdown 正文可选中文本后点「批注选区」；窗格菜单也支持�
 
 精确位置参数、选项和值域读取 catalog，不从组件名称猜 API。calculations 声明 inputs、纯函数 source 和有界 JSON output，隔离执行后读取 $derived_<id>；结果只读，不是持久 State，也不能绑定编辑控件。运行模式见 `examples`。
 
+同组短控件用 `Grid` 并排。布局优先使用 `paired`（4 CSS px，标签和值）、`compact`（8 px，同组控件或标题与图）、`group`（12 px，图与读数）和 `section`（20 px，独立章节）。数字间距每单位仍为 4 px。查看窄屏预览的 `spacingWarnings` 并解释组内超过 12 px 或章节间超过 24 px 的留白。保持 44 CSS px 的触控区；改变参数时图形原位更新，输入焦点和正文滚动位置保持稳定。
+
 ### Core Mobile Component Gallery
 
 | 组件 | 使用与验收 |

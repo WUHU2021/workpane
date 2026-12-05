@@ -17,4 +17,6 @@ Run `npm run build` before tests that serve the application. Install Chromium wi
 
 The default runner collects top-level `test/*.test.js`. The browser scenario command runs the TaskRef and calculation-input harnesses, including narrow-screen rendering, keyboard recovery, save races and the host action's expected version. Other scripts in `test/e2e` are targeted harnesses. Some require their own fixture server or specific browser libraries. See [WebKit setup](../test/e2e/experience-webkit-deps.md).
 
-Fixtures provide their own synthetic data and isolated stores. For a regression, keep the failing operation, actual error and reproduction with the evidence. A screenshot check should record the browser, viewport and theme.
+CI also runs the scroll and focus regression in WebKit. With WebKit available locally, run `EXPERIENCE_BROWSER=webkit node test/e2e/experience-calculation-input-ui.mjs`. Functional scenarios use one locale. `test/i18n.test.js` checks catalog parity and the language switch separately.
+
+Fixtures use isolated stores and synthetic or publication-approved data. For an Experience issue, attach a standalone artifact JSON and exact interaction steps. The [Transformer replay](../test/fixtures/experience-transformer/README.md) includes the reported and fixed artifacts. For a regression, keep the failing operation, actual error and reproduction with the evidence. A screenshot check should record the browser, viewport and theme.

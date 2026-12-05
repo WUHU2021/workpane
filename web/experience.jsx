@@ -6,12 +6,30 @@ import { Renderer } from '@openuidev/react-lang'
 import { ThemeProvider } from '@openuidev/intelligent-ui-library'
 import { compileProgram, createRuntimeGuard } from '../src/experience/engine.js'
 import { createExperienceLibrary } from '../src/experience/catalog.js'
+import { SPACING_COMPONENTS, SPACING_PRESETS } from '../src/experience/layout-spacing.js'
 import { materializeArtifact } from '../src/experience/calculation-materialize.js'
 import { useCalculations } from './experience-calculations.js'
 import { ExperienceHost, experienceComponents } from './experience-components.jsx'
 import './experience.css'
 import { useExperienceContext } from './experience-context.js'
 const emptyTasks = Object.freeze({})
+const CALCULATION_OUTPUTS = new Set([
+  'Title',
+  'Text',
+  'Caption',
+  'Label',
+  'Badge',
+  'List',
+  'ListItem',
+  'Quote',
+  'Table',
+  'FactRow',
+  'Chart',
+  'Svg',
+  'Progress',
+  'StatusSteps',
+  'Timeline',
+])
 
 function decorate(Component, name) {
   if (name === 'Grid') {
@@ -19,6 +37,14 @@ function decorate(Component, name) {
   }
   return function AnchoredComponent(props) {
     const host = useContext(ExperienceHost)
+    const gap = props.props?.gap
+    const spacing =
+      SPACING_COMPONENTS.has(name) && typeof gap === 'string' && Object.hasOwn(SPACING_PRESETS, gap)
+        ? gap
+        : undefined
+    if (spacing) {
+      props = { ...props, props: { ...props.props, gap: SPACING_PRESETS[spacing] } }
+    }
     // Upstream joins suffix units directly; separate words/CJK in visual and ARIA readouts.
     if (
       name === 'Slider' &&
@@ -76,28 +102,13 @@ function decorate(Component, name) {
           (row) => row.anchor?.anchorId === anchorId && row.status === 'open',
         ) || []
       : []
+    // Keep the latest drawing visible while a valid recalculation is in flight.
+    // A rejected input or a failed calculation must withhold stale results.
     const unavailable =
-      host.calculationStatus !== 'ready' && (!ownerId || host.derivedStatements?.has(ownerId))
-    // Keep editing controls mounted while withholding stale read-only results.
-    const pending =
-      unavailable &&
-      [
-        'Title',
-        'Text',
-        'Caption',
-        'Label',
-        'Badge',
-        'List',
-        'ListItem',
-        'Quote',
-        'Table',
-        'FactRow',
-        'Chart',
-        'Svg',
-        'Progress',
-        'StatusSteps',
-        'Timeline',
-      ].includes(name)
+      ['blocked', 'error'].includes(host.calculationStatus) &&
+      (!ownerId || host.derivedStatements?.has(ownerId))
+    const isCalculationOutput = host.hasCalculations && CALCULATION_OUTPUTS.has(name)
+    const hideOutput = isCalculationOutput && unavailable
     const metadata = {
       InlineEdit: ['title', 'value', 'detail', 'context'],
       ObjectPanel: ['title', 'meta', 'status', 'nextStep'],
@@ -138,12 +149,13 @@ function decorate(Component, name) {
       <div
         className={'experience-anchor' + (notes.length ? ' has-notes' : '')}
         style={editable ? { visibility: 'visible' } : undefined}
-        aria-busy={pending || undefined}
         role={name === 'Title' ? 'heading' : undefined}
         aria-level={name === 'Title' ? 2 : undefined}
         data-experience-anchor={anchorId}
         data-experience-label={label}
         data-experience-id={targetId}
+        data-experience-component={name}
+        data-experience-spacing={spacing}
         data-experience-step={name === 'Slider' ? (props.props.step ?? 1) : undefined}
         data-experience-options={
           ['Select', 'RadioGroup', 'SegmentedControl'].includes(name)
@@ -162,37 +174,16 @@ function decorate(Component, name) {
           }
         }}
       >
-        {host.hasCalculations &&
-        [
-          'Title',
-          'Text',
-          'Caption',
-          'Label',
-          'Badge',
-          'List',
-          'ListItem',
-          'Quote',
-          'Table',
-          'FactRow',
-          'Chart',
-          'Svg',
-          'Progress',
-          'StatusSteps',
-          'Timeline',
-        ].includes(name) ? (
-          <div style={{ visibility: pending ? 'hidden' : undefined }}>
+        {isCalculationOutput ? (
+          <div style={{ visibility: hideOutput ? 'hidden' : undefined }}>
             <Component {...props} statementId={targetId} />
           </div>
         ) : (
           <Component {...props} statementId={targetId} />
         )}{' '}
-        {pending && (
-          <span role="status">
-            {host.calculationStatus === 'pending'
-              ? t('experience.updating-calculation')
-              : t('experience.the-calculation-is-not-available-for-the')}
-          </span>
-        )}{' '}
+        {hideOutput && (
+          <span role="status">{t('experience.the-calculation-is-not-available-for-the')}</span>
+        )}
         {notes.length > 0 && (
           <button
             className="experience-note"
@@ -566,11 +557,7 @@ export function ExperienceRenderer({
     >
       {guardError && <p role="alert">{guardError}</p>}
       {calculation.error && (
-        <p role="alert">
-          {t('experience.calculation-is-not-available-for-the-time')}
-          {calculation.error.message}
-          {t('experience.the-input-has-been-retained-please-try')}
-        </p>
+        <p role="alert">{calculationErrorDescription(calculation.error.code)}</p>
       )}
       <ExperienceBoundary program={artifact.program}>
         <ExperienceHost.Provider value={host}>
@@ -604,6 +591,16 @@ export function ExperienceRenderer({
     </div>
   )
 }
+function calculationErrorDescription(code) {
+  if (code === 'CALCULATION_INPUT') {
+    return t('experience.calculation-input-invalid')
+  }
+  if (code === 'CALCULATION_TIMEOUT' || code === 'CALCULATION_START_TIMEOUT') {
+    return t('experience.calculation-timeout')
+  }
+  return t('experience.calculation-failed')
+}
+
 function CalculationRecovery({ artifact, state, error, onStateChange, retry }) {
   const ids = new Set((artifact.calculations || []).flatMap((c) => c.inputs))
   const fields = artifact.stateSchema.fields.filter((f) => ids.has(f.id))
@@ -636,10 +633,7 @@ function CalculationRecovery({ artifact, state, error, onStateChange, retry }) {
   }
   return (
     <div className="experience-document experience-diagnostic">
-      <p role="alert">
-        {t('experience.calculation-is-not-available-for-the-time')}
-        {error.message}
-      </p>
+      <p role="alert">{calculationErrorDescription(error.code)}</p>
       <p>{t('experience.saves-the-original-input-you-can-try')}</p>
       <button onClick={retry}>{t('experience.try-again')}</button>
       <details>

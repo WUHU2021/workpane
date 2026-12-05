@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { experienceCaptureRenderer } from '../src/experience/capture-renderer.js'
 import { FORMAT, RUNTIME, CATALOG } from '../src/experience/catalog.js'
@@ -53,6 +53,41 @@ const input = (actions) => ({
 const clear = { type: 'fill', target: 'amount', value: '' }
 const zero = { type: 'fill', target: 'amount', value: '0' }
 
+test('Transformer replay reports oversized authored gaps and renders the compact revision', async (t) => {
+  const renderer = experienceCaptureRenderer(process.env.EXPERIENCE_CAPTURE_DIST || 'dist')
+  t.after(() => renderer.close())
+  const capture = async (name) => {
+    const artifact = JSON.parse(
+      readFileSync(new URL(`./fixtures/experience-transformer/${name}.json`, import.meta.url)),
+    )
+    const result = await renderer.render({
+      document: { artifact, reference: {}, sourceHash: name, resources: [], tasks: {} },
+      input: { ...input([]), sectionId: 'config' },
+    })
+    return result.captures[0]
+  }
+  const before = await capture('before')
+  assert(
+    before.spacingWarnings.some(
+      ({ layout, gap, limit }) => layout === 'root' && gap === 48 && limit === 24,
+    ),
+  )
+  const after = await capture('after')
+  assert.deepEqual(after.spacingWarnings, [])
+  assert.equal(after.horizontalOverflow, false)
+  assert(after.contentHeight < before.contentHeight)
+  if (process.env.EXPERIENCE_CAPTURE_EVIDENCE) {
+    const directory = process.env.EXPERIENCE_CAPTURE_EVIDENCE
+    mkdirSync(directory, { recursive: true })
+    for (const [name, frame] of [
+      ['transformer-before', before],
+      ['transformer-after', after],
+    ]) {
+      writeFileSync(`${directory}/${name}.jpg`, Buffer.from(frame.data, 'base64'))
+    }
+  }
+})
+
 test('real capture accepts action-induced input blocking, retains diagnostics, and allows repair without accepting model/VM errors', async (t) => {
   const shots = []
   const renderer = experienceCaptureRenderer(process.env.EXPERIENCE_CAPTURE_DIST || 'dist', {
@@ -65,12 +100,12 @@ test('real capture accepts action-induced input blocking, retains diagnostics, a
         context.newPage = async () => {
           const page = await newPage()
           const screenshot = page.screenshot.bind(page)
-          page.screenshot = async (options) => {
+          page.screenshot = async (screenshotOptions) => {
             shots.push({
               text: await page.locator('.experience-preview').innerText(),
               raw: await page.locator('[data-experience-id="amount"] input').inputValue(),
             })
-            return screenshot(options)
+            return screenshot(screenshotOptions)
           }
           return page
         }
