@@ -923,7 +923,7 @@ export function ExperienceDocument({
         onValidityChange={setValid}
       />
       {showSave && (!preview || dirty || status) && (
-        <div className="experience-document" style={{ paddingTop: 0 }}>
+        <div className="experience-document experience-document--save">
           <div className="experience-savebar">
             <span role="status">
               {!valid
