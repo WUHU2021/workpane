@@ -10,6 +10,7 @@
 - [Experience 创作](EXPERIENCE.md)
 - [运行规范](../STANDARDS.md)
 - [本地化](LOCALIZATION.md)
+- [开发](DEVELOPMENT.md) · [架构](ARCHITECTURE.md) · [测试](TESTING.md)
 - [第三方分发](THIRD-PARTY.md)
 - [参与贡献](CONTRIBUTING.md) · [安全报告](SECURITY.md) · [依赖声明](EXPERIENCE-DEPENDENCIES.md)
 

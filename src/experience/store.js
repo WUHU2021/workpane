@@ -433,6 +433,7 @@ export function experienceStore(db, { Problem, getContent, organize }) {
     }
     return transaction(db, () => {
       const fingerprint = digest([op, input, context.stateOwner ?? null])
+      // Another request may have committed while worker validation was running.
       const old = db
         .prepare(
           'SELECT fingerprint,response FROM experience_receipt WHERE workspace=? AND principal=? AND request=?',
@@ -479,6 +480,7 @@ export function experienceStore(db, { Problem, getContent, organize }) {
     }
     const input = parseCommand(workspace, op, raw)
     const fingerprint = digest([op, input, context.stateOwner ?? null])
+    // An unchanged replay can skip the worker. The write transaction confirms it again.
     const receipt = db
       .prepare(
         'SELECT fingerprint FROM experience_receipt WHERE workspace=? AND principal=? AND request=?',

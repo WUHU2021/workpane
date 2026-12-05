@@ -3,6 +3,7 @@
 [简体中文](docs/zh-CN/CONTRIBUTING.md)
 
 See [Code style](docs/CODE-STYLE.md) before changing source or tests.
+Use the [development guide](docs/DEVELOPMENT.md) and [test matrix](docs/TESTING.md) to find the applicable checks.
 
 Open an issue for a substantial feature or a breaking contract change. Explain the user workflow, where it fails today, and what would demonstrate the improvement. For a focused fix, open a pull request with reproduction and verification steps. Use synthetic data in fixtures and screenshots.
 

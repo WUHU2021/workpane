@@ -10,6 +10,7 @@
 - [Experience authoring](EXPERIENCE.md)
 - [Standards](en/STANDARDS.md)
 - [Localization](LOCALIZATION.md)
+- [Development](DEVELOPMENT.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md)
 - [Third-party distribution](THIRD-PARTY.md)
 - [Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md) · [Dependency notices](EXPERIENCE-DEPENDENCIES.md)
 

@@ -143,6 +143,7 @@ export function openTaskStore(
       throw new Problem(409, '这条记录已经更新。请载入最新版本后重试；你的草稿仍保留。')
     }
   }
+  // Commit the business operation and retry receipt together so a replay cannot repeat effects.
   function command(actor, name, input, change) {
     const digest = createHash('sha256')
       .update(encode(actor.workspace ? [name, actor.workspace, input] : [name, input]))

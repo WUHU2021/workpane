@@ -11,6 +11,7 @@ const paths = [
   '.gitignore',
   '.prettierignore',
   '.prettierrc.json',
+  'AGENTS.md',
   'CONTRIBUTING.md',
   'Dockerfile',
   'LICENSE',
