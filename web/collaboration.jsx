@@ -22,12 +22,19 @@ export function useDisplaySession(api, workspaceId, views, apply) {
     }
     const target = current.current
     const { command } = await api('/api/session/poll', {
-      ...session.current, workspaceId: target.workspaceId, views: target.views,
+      ...session.current,
+      workspaceId: target.workspaceId,
+      views: target.views,
       acknowledged: acknowledged.current ?? undefined,
     })
-    if (command && command.id !== acknowledged.current && command.expiresAt > Date.now() && !document.hidden &&
-        current.current.workspaceId === command.reference.workspaceId &&
-        current.current.views.some(view => view.pane === command.pane)) {
+    if (
+      command &&
+      command.id !== acknowledged.current &&
+      command.expiresAt > Date.now() &&
+      !document.hidden &&
+      current.current.workspaceId === command.reference.workspaceId &&
+      current.current.views.some((view) => view.pane === command.pane)
+    ) {
       acknowledged.current = command.id
       current.current.apply(command)
     }
@@ -35,12 +42,16 @@ export function useDisplaySession(api, workspaceId, views, apply) {
 
   function poll() {
     if (!inFlight.current) {
-      inFlight.current = exchange().catch(error => {
-        if (error.status === 404) {
-          session.current = null
-          setClientId(null)
-        }
-      }).finally(() => { inFlight.current = null })
+      inFlight.current = exchange()
+        .catch((error) => {
+          if (error.status === 404) {
+            session.current = null
+            setClientId(null)
+          }
+        })
+        .finally(() => {
+          inFlight.current = null
+        })
     }
     return inFlight.current
   }
@@ -59,13 +70,22 @@ export function useDisplaySession(api, workspaceId, views, apply) {
   async function saveSelection(pane, reference, selection) {
     if (inFlight.current) await inFlight.current
     await poll()
-    if (!session.current) throw new Error(t("collaboration.workstation-connection-not-ready"))
+    if (!session.current) throw new Error(t('collaboration.workstation-connection-not-ready'))
     return api('/api/selection', { ...session.current, pane, reference, selection })
   }
   return { clientId, saveSelection }
 }
 
-export function ContextDialog({ dialog, isOpen, close, workspaceId, contentId, clientId, api, openReference }) {
+export function ContextDialog({
+  dialog,
+  isOpen,
+  close,
+  workspaceId,
+  contentId,
+  clientId,
+  api,
+  openReference,
+}) {
   const [workspace, setWorkspace] = useState(null)
   const [content, setContent] = useState(null)
   const [messages, setMessages] = useState([])
@@ -93,7 +113,13 @@ export function ContextDialog({ dialog, isOpen, close, workspaceId, contentId, c
       try {
         const [context, app, inbox] = await Promise.all([
           api('/api/context?' + params, null, controller.signal),
-          contentId ? api('/api/context?' + new URLSearchParams({ workspaceId, contentId }), null, controller.signal) : null,
+          contentId
+            ? api(
+                '/api/context?' + new URLSearchParams({ workspaceId, contentId }),
+                null,
+                controller.signal,
+              )
+            : null,
           api('/api/messages?' + params, null, controller.signal),
         ])
         if (!controller.signal.aborted) {
@@ -103,11 +129,16 @@ export function ContextDialog({ dialog, isOpen, close, workspaceId, contentId, c
         }
       } catch (error) {
         if (error.name !== 'AbortError') setError(error.message)
-      } finally { loading = false }
+      } finally {
+        loading = false
+      }
     }
     refresh()
     const timer = setInterval(refresh, 3500)
-    return () => { clearInterval(timer); controller.abort() }
+    return () => {
+      clearInterval(timer)
+      controller.abort()
+    }
   }, [api, isOpen, workspaceId, contentId])
 
   async function send(event) {
@@ -115,54 +146,145 @@ export function ContextDialog({ dialog, isOpen, close, workspaceId, contentId, c
     if (!draft.trim() || sending) return
     setSending(true)
     if (pending.current?.summary !== draft.trim() || pending.current?.replyTo !== reply?.id) {
-      pending.current = { workspaceId, sender: t("collaboration.browser"), summary: draft.trim(), replyTo: reply?.id, dedupeId: crypto.randomUUID() }
+      pending.current = {
+        workspaceId,
+        sender: t('collaboration.browser'),
+        summary: draft.trim(),
+        replyTo: reply?.id,
+        dedupeId: crypto.randomUUID(),
+      }
     }
     try {
       const created = await api('/api/messages', pending.current)
-      setMessages(previous => [created, ...previous.filter(message => message.id !== created.id)].slice(0, 15))
+      setMessages((previous) =>
+        [created, ...previous.filter((message) => message.id !== created.id)].slice(0, 15),
+      )
       setDraft('')
       setReply(null)
       setError('')
       pending.current = null
-    } catch (error) { setError(error.message) }
-    finally { setSending(false) }
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      setSending(false)
+    }
   }
 
-  const activeSelections = workspace?.selections.filter(item => item.active) ?? []
-  return <dialog ref={dialog} className="context-dialog" onClose={close}>
-    <div className="context-heading"><h2>{t("collaboration.workspace-context")}</h2><button className="button" onClick={() => dialog.current.close()}>{t("assets.close")}</button></div>
-    <div className="context-body">
-      {error && <p role="alert">{error}</p>}
-      <section>
-        <h3>{t("collaboration.current-workstation")}</h3>
-        <p>{clientId ? <code title={t("collaboration.to-specify-a-presentation-target")}>{clientId}</code> : t("collaboration.connecting")}</p>
-        {activeSelections.length > 0 && <ul className="context-list">{activeSelections.map(item => <li key={item.clientId + item.pane}>
-          <button className="context-reference" onClick={() => openReference(item.reference)}>
-            {item.selection.kind === 'text' ? item.selection.quote : item.selection.label}
-          </button>
-        </li>)}</ul>}
-      </section>
-      <section>
-        <h3>{t("collaboration.shared-status")}</h3>
-        {!workspace ? <p>{t("collaboration.loading")}</p> : !workspace.keys.length && !content?.keys.length ? <p>{t("collaboration.there-is-currently-no-shared-status-saved")}</p> :
-          <ul className="context-list">{[...workspace.keys.map(value => ({ ...value, scope: t("collaboration.workspace") })),
-            ...(content?.keys ?? []).map(value => ({ ...value, scope: t("collaboration.current-content") }))].map(value =>
-              <li key={value.scope + value.key}><code>{value.key}</code> <small>{value.scope} · v{value.version}</small></li>)}</ul>}
-      </section>
-      <section>
-        <h3>{t("collaboration.collaboration-messages")}</h3>
-        <form className="message-form" onSubmit={send}>
-          {reply && <div><span>{t("collaboration.reply")} {reply.sender}</span> <button className="button" type="button" onClick={() => setReply(null)}>{t("collaboration.cancel-reply")}</button></div>}
-          <DictationField multiline key={workspaceId} aria-label={t("collaboration.message")} placeholder={t("collaboration.leave-a-message-for-the-workspace")} required maxLength={1600} value={draft} onValueChange={setDraft} />
-          <button className="button primary" disabled={sending || !draft.trim()}>{t("collaboration.publishe-to-workspace")}</button>
-        </form>
-        <ul className="context-list message-list">{messages.map(message => <li key={message.id}>
-          <strong>{message.sender}</strong><p>{message.summary}</p>
-          {message.refs.filter(ref => ref.workspaceId === workspaceId).map(ref => <button type="button" key={ref.revisionId}
-            className="context-reference" onClick={() => openReference(ref)}>{t("collaboration.open-reference")}</button>)}
-          <button type="button" className="button reply" onClick={() => setReply(message)}>{t("collaboration.reply")}</button>
-        </li>)}</ul>
-      </section>
-    </div>
-  </dialog>
+  const activeSelections = workspace?.selections.filter((item) => item.active) ?? []
+  return (
+    <dialog ref={dialog} className="context-dialog" onClose={close}>
+      <div className="context-heading">
+        <h2>{t('collaboration.workspace-context')}</h2>
+        <button className="button" onClick={() => dialog.current.close()}>
+          {t('assets.close')}
+        </button>
+      </div>
+      <div className="context-body">
+        {error && <p role="alert">{error}</p>}
+        <section>
+          <h3>{t('collaboration.current-workstation')}</h3>
+          <p>
+            {clientId ? (
+              <code title={t('collaboration.to-specify-a-presentation-target')}>{clientId}</code>
+            ) : (
+              t('collaboration.connecting')
+            )}
+          </p>
+          {activeSelections.length > 0 && (
+            <ul className="context-list">
+              {activeSelections.map((item) => (
+                <li key={item.clientId + item.pane}>
+                  <button
+                    className="context-reference"
+                    onClick={() => openReference(item.reference)}
+                  >
+                    {item.selection.kind === 'text' ? item.selection.quote : item.selection.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section>
+          <h3>{t('collaboration.shared-status')}</h3>
+          {!workspace ? (
+            <p>{t('collaboration.loading')}</p>
+          ) : !workspace.keys.length && !content?.keys.length ? (
+            <p>{t('collaboration.there-is-currently-no-shared-status-saved')}</p>
+          ) : (
+            <ul className="context-list">
+              {[
+                ...workspace.keys.map((value) => ({
+                  ...value,
+                  scope: t('collaboration.workspace'),
+                })),
+                ...(content?.keys ?? []).map((value) => ({
+                  ...value,
+                  scope: t('collaboration.current-content'),
+                })),
+              ].map((value) => (
+                <li key={value.scope + value.key}>
+                  <code>{value.key}</code>{' '}
+                  <small>
+                    {value.scope} · v{value.version}
+                  </small>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section>
+          <h3>{t('collaboration.collaboration-messages')}</h3>
+          <form className="message-form" onSubmit={send}>
+            {reply && (
+              <div>
+                <span>
+                  {t('collaboration.reply')} {reply.sender}
+                </span>{' '}
+                <button className="button" type="button" onClick={() => setReply(null)}>
+                  {t('collaboration.cancel-reply')}
+                </button>
+              </div>
+            )}
+            <DictationField
+              multiline
+              key={workspaceId}
+              aria-label={t('collaboration.message')}
+              placeholder={t('collaboration.leave-a-message-for-the-workspace')}
+              required
+              maxLength={1600}
+              value={draft}
+              onValueChange={setDraft}
+            />
+            <button className="button primary" disabled={sending || !draft.trim()}>
+              {t('collaboration.publishe-to-workspace')}
+            </button>
+          </form>
+          <ul className="context-list message-list">
+            {messages.map((message) => (
+              <li key={message.id}>
+                <strong>{message.sender}</strong>
+                <p>{message.summary}</p>
+                {message.refs
+                  .filter((ref) => ref.workspaceId === workspaceId)
+                  .map((ref) => (
+                    <button
+                      type="button"
+                      key={ref.revisionId}
+                      className="context-reference"
+                      onClick={() => openReference(ref)}
+                    >
+                      {t('collaboration.open-reference')}
+                    </button>
+                  ))}
+                <button type="button" className="button reply" onClick={() => setReply(message)}>
+                  {t('collaboration.reply')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </dialog>
+  )
 }

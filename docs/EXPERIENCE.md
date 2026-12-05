@@ -34,10 +34,10 @@ Respect the evidence boundary. Use a confirmed quote within its scope without in
 
 Read the deployed catalog for exact signatures. The current components are optional mechanisms; a simple note, ordinary control, table or other layout can still be the better choice.
 
-| Component | Positional arguments | Use / avoid |
-| --- | --- | --- |
-| `FactRow` | `label, value, detail?, icon?, tone?` | Read one decisive fact as a label/value pair. Do not reproduce every source field or repeat the same facts in a table and prose. |
-| `InlineEdit` | `title, value, children, detail?, context?` | Default to a readable summary and open an occasional local update beside it. Keep main exploration controls directly visible. |
+| Component     | Positional arguments                                     | Use / avoid                                                                                                                                                                                   |
+| ------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FactRow`     | `label, value, detail?, icon?, tone?`                    | Read one decisive fact as a label/value pair. Do not reproduce every source field or repeat the same facts in a table and prose.                                                              |
+| `InlineEdit`  | `title, value, children, detail?, context?`              | Default to a readable summary and open an occasional local update beside it. Keep main exploration controls directly visible.                                                                 |
 | `ObjectPanel` | `title, meta, status, facts, nextStep, children?, tone?` | Keep identity, metadata, status, decisive facts and the real next step visible; optional children edit that object. Do not hide its deciding risk inside children or wrap every small metric. |
 
 `FactRow.value` and `InlineEdit.value` accept string, finite number or null. Icons are `info/date/amount/time/check/warning`. Tone is `neutral/accent/success/warning/danger`, with text still carrying meaning. ObjectPanel `facts` and editor `children` are component arrays. A panel without editor children is read-only and has no editing action.
@@ -59,17 +59,17 @@ InlineEdit accepts an optional context string naming its object. The collapsed v
 
 Native MCP uses `{workspaceId,input}` and the deployed schema. Trusted local authoring maps to `POST /api/experience/<operation>` (capture uses `/api/experience/capture`). Restricted credentials use `POST /api/v1/workspace/<operation>` and cannot access Experience authoring.
 
-| Operation | Input inside the operation |
-| --- | --- |
-| `design-start` | `intent`, optional `contentId`, `groups` |
-| `experience-catalog` | optional `groups`, `component`, `example` |
-| `experience-draft` | `artifact`, `requestId`, optional `baseRevision:{contentId,revisionId}` |
-| `experience-read` | `draftId` OR `contentId` and optional `revisionId` |
-| `experience-patch` | `draftId`, `expectedVersion`, `requestId`; optional `edits`, `metadata`, `stateSchema`, `designBrief`, `calculations`, `sources`, `assets`, `actions` |
-| `experience-review` | `draftId`, `expectedVersion`, `requestId`, `sourceHash`, either `scope`, `reflection` or `reviews:[{scope,reflection},…]`; final scope also needs `previewEvidence` |
-| `experience-commit` / `experience-abort` | `draftId`, `expectedVersion`, `requestId` |
-| `experience-state-read` | `contentId`, `revisionId`, `scope` |
-| `experience-state-patch` | state reference plus `expectedVersion`, `requestId`, `changes` |
+| Operation                                | Input inside the operation                                                                                                                                          |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `design-start`                           | `intent`, optional `contentId`, `groups`                                                                                                                            |
+| `experience-catalog`                     | optional `groups`, `component`, `example`                                                                                                                           |
+| `experience-draft`                       | `artifact`, `requestId`, optional `baseRevision:{contentId,revisionId}`                                                                                             |
+| `experience-read`                        | `draftId` OR `contentId` and optional `revisionId`                                                                                                                  |
+| `experience-patch`                       | `draftId`, `expectedVersion`, `requestId`; optional `edits`, `metadata`, `stateSchema`, `designBrief`, `calculations`, `sources`, `assets`, `actions`               |
+| `experience-review`                      | `draftId`, `expectedVersion`, `requestId`, `sourceHash`, either `scope`, `reflection` or `reviews:[{scope,reflection},…]`; final scope also needs `previewEvidence` |
+| `experience-commit` / `experience-abort` | `draftId`, `expectedVersion`, `requestId`                                                                                                                           |
+| `experience-state-read`                  | `contentId`, `revisionId`, `scope`                                                                                                                                  |
+| `experience-state-patch`                 | state reference plus `expectedVersion`, `requestId`, `changes`                                                                                                      |
 
 A draft can contain incomplete program diagnostics. Commit requires complete validation, every returned Policy scope reviewed, and a final review matching the whole-artifact source hash. Metadata title is revision-bound. Statement edits are complete named statements: `{statementId:"heading",source:'heading = Title("Updated heading", "lg")'}`; `source:null` deletes that statement. Patches retain unchanged review scopes and invalidate the affected visual regions, their ancestors and relevant interaction/calculation scopes. Read the returned `draftVersion` after every mutation and use it as `expectedVersion`.
 
@@ -98,7 +98,7 @@ Patch only touched paths, never a stale complete form. For example:
   "scope": "workspace",
   "expectedVersion": 3,
   "requestId": "quote-edit-4",
-  "changes": [{"path": ["rows", {"recordId": "candidate-a"}, "amount"], "value": null}]
+  "changes": [{ "path": ["rows", { "recordId": "candidate-a" }, "amount"], "value": null }]
 }
 ```
 
@@ -109,7 +109,10 @@ Those placeholders must be replaced with returned IDs. A read returns `values`, 
 Use `workpane_capture_preview` with a draft target `{kind:"draft",draftId,draftVersion}` or published target `{kind:"published",contentId,revisionId}`. Default viewport is 390 × 844. Width 320–1440, height 480–1080; light/dark themes, current palette and locale values come from the shared capture schema. Each frame returns up to 200 distinct currently visible target IDs; open a disclosure and recapture to discover its fields. Named statement IDs remain preferred. Inline components may have parser-generated IDs such as `more.1`; read these from the current source's capture rather than guessing or reusing them after a source edit. They are preview targets, not persistent annotation anchors. Up to 12 actions use `target` IDs:
 
 ```json
-[{"type":"click","target":"tabs:cost"},{"type":"fill","target":"quotes:candidate-a:amount","value":""}]
+[
+  { "type": "click", "target": "tabs:cost" },
+  { "type": "fill", "target": "quotes:candidate-a:amount", "value": "" }
+]
 ```
 
 Other actions are `select` with string `value`, `check` with boolean `value`, and `slide` with a finite numeric value on a Slider or Playback position. `select` supports Select, RadioGroup, SegmentedControl and enum RecordField with the declared option value. RecordField uses its statement ID for fill/select/check; Playback uses `id:play`, `id:previous`, `id:next`, `id:reset` and `id:position`. Sliders use real pointer/keyboard interaction, respect the declared range/step and report an error rather than inject state when viewport precision is insufficient. Read the actual generated target IDs for your artifact. Capture supports `sectionId` and `scrollY` up to 40000. The result includes actual JPEG image content blocks and build/source metadata. Preview runs on an isolated state clone and blocks real business effects; it must not complete Tasks or send notifications.

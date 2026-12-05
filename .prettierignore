@@ -13,3 +13,6 @@ README.md
 README.zh-CN.md
 docs/showcase/README.md
 docs/showcase/README.zh-CN.md
+
+# Runtime parses adjacent topic markers and hashes this document byte for byte.
+docs/STANDARDS.md

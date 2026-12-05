@@ -16,17 +16,17 @@ Experience 使用 `workpane.experience/1` 格式。以当前部署返回的 sche
 
 例如，调用 `workpane_experience_catalog` 时使用 `{"workspaceId":"<工作空间 UUID>","input":{"example":"object-comparison"}}`。将返回的 `previewRequest` 放入同一工作空间的 `workpane_capture_preview` 的 `input`。
 
-| 操作 | 输入与要点 |
-| --- | --- |
-| `workpane_design_start` | 描述 `intent`，持续维护时带现有 `contentId`。 |
-| `workpane_experience_catalog` | 按能力组、组件或示例查询。示例的 `previewRequest` 可以直接使用。 |
-| `workpane_experience_draft` | 提交 `artifact` 和 `requestId`；更新时带 `baseRevision:{contentId,revisionId}`。 |
-| `workpane_experience_read` | 读取草稿或固定业务修订。 |
-| `workpane_experience_patch` | 带 `draftId`、`expectedVersion`、`requestId` 和 `edits`。每项 `{statementId,source}` 包含完整命名语句，`source:null` 删除。 |
-| `workpane_capture_preview` | 以固定版本打开渲染结果，配合宽度、主题、语言和交互步骤检查真实画面。 |
-| `workpane_experience_review` | 以精确草稿版本和 `sourceHash` 记录范围审核。非 final 范围可以用 `reviews:[{scope,reflection}]` 批量提交。 |
-| `workpane_experience_commit` | 提交审核已闭合的确切草稿版本。随后按回执读回固定修订。 |
-| `workpane_experience_abort` | 使用当前预期版本放弃开放草稿。 |
+| 操作                          | 输入与要点                                                                                                                  |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `workpane_design_start`       | 描述 `intent`，持续维护时带现有 `contentId`。                                                                               |
+| `workpane_experience_catalog` | 按能力组、组件或示例查询。示例的 `previewRequest` 可以直接使用。                                                            |
+| `workpane_experience_draft`   | 提交 `artifact` 和 `requestId`；更新时带 `baseRevision:{contentId,revisionId}`。                                            |
+| `workpane_experience_read`    | 读取草稿或固定业务修订。                                                                                                    |
+| `workpane_experience_patch`   | 带 `draftId`、`expectedVersion`、`requestId` 和 `edits`。每项 `{statementId,source}` 包含完整命名语句，`source:null` 删除。 |
+| `workpane_capture_preview`    | 以固定版本打开渲染结果，配合宽度、主题、语言和交互步骤检查真实画面。                                                        |
+| `workpane_experience_review`  | 以精确草稿版本和 `sourceHash` 记录范围审核。非 final 范围可以用 `reviews:[{scope,reflection}]` 批量提交。                   |
+| `workpane_experience_commit`  | 提交审核已闭合的确切草稿版本。随后按回执读回固定修订。                                                                      |
+| `workpane_experience_abort`   | 使用当前预期版本放弃开放草稿。                                                                                              |
 
 原样重试时复用 request ID，变更输入时使用新 ID。每次修改后使用返回的最新 `draftVersion`。草稿诊断可用于调试，提交需要通过技术校验。按 Policy 返回的范围写具体反思，比较更简单的表达，检查条件变化后的读者路径。final 审核单独提交，使用实际截图产生的 `previewEvidence`，绑定当前 `sourceHash`。示例截图只用于学习。检查过程应包括手机首屏、关键交互前后和无效输入反馈。提交回读时验证 Workspace、Content ID、修订及作者提供的资产引用。
 

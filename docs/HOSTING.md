@@ -8,13 +8,13 @@ The default installation is a single-owner Workpane on `http://127.0.0.1:18930`.
 
 Set the following variables in the Compose project's `.env` file or in the service manager's environment. The sample configuration also works with direct Node.js installations using the environment loader below. Use an independent, randomly generated password and protect the file or environment that stores it.
 
-| Setting | Example | Purpose |
-| --- | --- | --- |
-| `WORKPANE_WEB_ORIGIN` | `https://workpane.example.org` | Public browser origin and base for notification links. Omit it for localhost-only use. |
-| `WORKPANE_WEB_HOST` | `127.0.0.1` | IP address the authenticated web listener binds to. Use `0.0.0.0` to bind all IPv4 interfaces, or `::` for IPv6. |
-| `WORKPANE_WEB_PORT` | `18931` | Port of the authenticated HTTP upstream. |
-| `WORKPANE_WEB_USER` | `workpane` | Browser login name. |
-| `WORKPANE_WEB_PASSWORD` | A generated password of at least 24 characters | Browser login password. |
+| Setting                 | Example                                        | Purpose                                                                                                          |
+| ----------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `WORKPANE_WEB_ORIGIN`   | `https://workpane.example.org`                 | Public browser origin and base for notification links. Omit it for localhost-only use.                           |
+| `WORKPANE_WEB_HOST`     | `127.0.0.1`                                    | IP address the authenticated web listener binds to. Use `0.0.0.0` to bind all IPv4 interfaces, or `::` for IPv6. |
+| `WORKPANE_WEB_PORT`     | `18931`                                        | Port of the authenticated HTTP upstream.                                                                         |
+| `WORKPANE_WEB_USER`     | `workpane`                                     | Browser login name.                                                                                              |
+| `WORKPANE_WEB_PASSWORD` | A generated password of at least 24 characters | Browser login password.                                                                                          |
 
 For access from a browser on another machine, terminate HTTPS at the reverse proxy or ingress of your choice. Forward to the authenticated web port and preserve the original `Host` header, including any nonstandard port. The upstream listener speaks HTTP. Keep it private to the proxy or trusted network. Use an origin with HTTPS for PWA installation and Web Push on a remote device. The local operator port is for the machine running Workpane and its MCP process. Keep it out of proxy and port-forwarding rules.
 
@@ -50,7 +50,11 @@ Use the absolute paths for Node and the extracted source. With the default app c
   "mcpServers": {
     "workpane": {
       "command": "/absolute/path/to/node",
-      "args": ["--env-file-if-exists=/absolute/path/to/workpane.env", "/absolute/path/workpane-public/scripts/local-install.mjs", "mcp"]
+      "args": [
+        "--env-file-if-exists=/absolute/path/to/workpane.env",
+        "/absolute/path/workpane-public/scripts/local-install.mjs",
+        "mcp"
+      ]
     }
   }
 }

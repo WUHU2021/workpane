@@ -8,7 +8,8 @@ import { standardsService } from '../src/standards.js'
 test('Standards indexes and pages are derived from one versioned source', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'workpane-standards-'))
   const source = join(directory, 'source.md')
-  const text = '# Standards\n\n<!-- topic: overview -->\n## Overview\n\nBootstrap.\n\n<!-- topic: context -->\n## Context\n\nA😀B\n'
+  const text =
+    '# Standards\n\n<!-- topic: overview -->\n## Overview\n\nBootstrap.\n\n<!-- topic: context -->\n## Context\n\nA😀B\n'
   try {
     await writeFile(source, text)
     let get = standardsService(join(directory, 'snapshots'), source)
@@ -17,7 +18,8 @@ test('Standards indexes and pages are derived from one versioned source', async 
     assert.equal(first.changedTopics, null)
     assert.equal(get({ knownVersion: first.revision }).unchanged, true)
     assert.equal(get({ knownVersion: first.revision }).guide, undefined)
-    let body = '', offset = 0
+    let body = '',
+      offset = 0
     while (offset !== null) {
       const part = get({ topic: 'context', revision: first.revision, offset, limit: 1 })
       body += part.guide
@@ -34,5 +36,7 @@ test('Standards indexes and pages are derived from one versioned source', async 
     assert.equal(get({ topic: 'context' }).guide, 'New facts.')
     assert.throws(() => get({ revision: '0'.repeat(64) }), /revision not found/)
     assert.throws(() => get({ topic: 'missing' }), /topic not found/)
-  } finally { await rm(directory, { recursive: true }) }
+  } finally {
+    await rm(directory, { recursive: true })
+  }
 })

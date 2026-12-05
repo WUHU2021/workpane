@@ -1,10 +1,38 @@
 import React from 'react'
-import {createRoot} from 'react-dom/client'
-import {ExperienceDocument} from '../../web/experience.jsx'
-import {FORMAT,RUNTIME,CATALOG} from '../../src/experience/catalog.js'
+import { createRoot } from 'react-dom/client'
+import { ExperienceDocument } from '../../web/experience.jsx'
+import { FORMAT, RUNTIME, CATALOG } from '../../src/experience/catalog.js'
 import '../../web/style.css'
-const field=(id,initial)=>({id,type:'number',initial,nullable:true,scope:'workspace',meaning:id})
-const artifact={format:FORMAT,runtime:RUNTIME,catalog:CATALOG,metadata:{title:'Numeric field container layout'},sources:[],assets:[],actions:[],stateSchema:{version:1,fields:[field('quantity',8),field('budget',1800),field('events',48),field('narrowA',1234.56789),field('narrowB',null),field('long',22.123456),field('editAmount',190.25),field('panelAmount',145)]},program:`
+const field = (id, initial) => ({
+  id,
+  type: 'number',
+  initial,
+  nullable: true,
+  scope: 'workspace',
+  meaning: id,
+})
+const artifact = {
+  format: FORMAT,
+  runtime: RUNTIME,
+  catalog: CATALOG,
+  metadata: { title: 'Numeric field container layout' },
+  sources: [],
+  assets: [],
+  actions: [],
+  stateSchema: {
+    version: 1,
+    fields: [
+      field('quantity', 8),
+      field('budget', 1800),
+      field('events', 48),
+      field('narrowA', 1234.56789),
+      field('narrowB', null),
+      field('long', 22.123456),
+      field('editAmount', 190.25),
+      field('panelAmount', 145),
+    ],
+  },
+  program: `
 root = Col([Title("采购参数 · 精确录入", "xl"), full, Text("数量与现金共同影响下一步；本页为合成布局测试。"), Title("窄列内仍可读", "lg"), narrow, long, edit, panel], 3)
 full = Col([quantity, budget, events], 2)
 quantity = NullableField($quantity, "数量", "张")
@@ -26,6 +54,16 @@ $narrowB = null
 $long = 22.123456
 $editAmount = 190.25
 $panelAmount = 145
-`}
+`,
+}
 // Limit the test's comparison group to two ~170px fields even on desktop.
-createRoot(document.getElementById('root')).render(<><style>{'.experience-grid[data-experience-id="narrow"]{max-width:348px}'}</style><ExperienceDocument artifact={artifact} preview onStateChange={state=>window.currentState=state}/></>)
+createRoot(document.getElementById('root')).render(
+  <>
+    <style>{'.experience-grid[data-experience-id="narrow"]{max-width:348px}'}</style>
+    <ExperienceDocument
+      artifact={artifact}
+      preview
+      onStateChange={(state) => (window.currentState = state)}
+    />
+  </>,
+)

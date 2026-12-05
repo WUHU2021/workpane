@@ -1,10 +1,12 @@
 import React from 'react'
-import {createRoot} from 'react-dom/client'
-import {ExperienceDocument} from '../../web/experience.jsx'
-import {FORMAT} from '../../src/experience/catalog.js'
+import { createRoot } from 'react-dom/client'
+import { ExperienceDocument } from '../../web/experience.jsx'
+import { FORMAT } from '../../src/experience/catalog.js'
 import '../../web/style.css'
-const number={type:'number',nullable:false}
-const artifact={format:FORMAT,program:`root = Col([heading, editor, table, fact, object, independent, Text("Inline: " + $derived_value)])
+const number = { type: 'number', nullable: false }
+const artifact = {
+  format: FORMAT,
+  program: `root = Col([heading, editor, table, fact, object, independent, Text("Inline: " + $derived_value)])
 heading = Text("Computed: " + $derived_value)
 editor = InlineEdit("Amount", $derived_value, [amount], "Derived " + $derived_value)
 amount = MoneyField($amount, "Required amount", "USD")
@@ -14,5 +16,42 @@ object = ObjectPanel("Another result", "Literal metadata", "Status " + $derived_
 independent = Text("Independent note")
 optional = MoneyField($optional, "Nullable amount", "USD")
 $amount = 100
-$optional = null`,stateSchema:{version:1,fields:[{id:'amount',...number,scope:'workspace',initial:100,meaning:'Required operand'},{id:'optional',...number,nullable:true,scope:'workspace',initial:null,meaning:'Optional operand'}]},calculations:[{id:'value',inputs:['amount','optional'],source:'({amount,optional})=>amount - 12 + (optional === null ? 0 : optional)',output:number}],sources:[],assets:[],actions:[],designBrief:{readerGoal:'Inspect input validity',consequence:'Invalid numeric result',firstScreen:'Editable operand and computed views'}}
-createRoot(document.getElementById('root')).render(<ExperienceDocument artifact={artifact} preview onStateChange={state=>window.currentState=state}/>)
+$optional = null`,
+  stateSchema: {
+    version: 1,
+    fields: [
+      { id: 'amount', ...number, scope: 'workspace', initial: 100, meaning: 'Required operand' },
+      {
+        id: 'optional',
+        ...number,
+        nullable: true,
+        scope: 'workspace',
+        initial: null,
+        meaning: 'Optional operand',
+      },
+    ],
+  },
+  calculations: [
+    {
+      id: 'value',
+      inputs: ['amount', 'optional'],
+      source: '({amount,optional})=>amount - 12 + (optional === null ? 0 : optional)',
+      output: number,
+    },
+  ],
+  sources: [],
+  assets: [],
+  actions: [],
+  designBrief: {
+    readerGoal: 'Inspect input validity',
+    consequence: 'Invalid numeric result',
+    firstScreen: 'Editable operand and computed views',
+  },
+}
+createRoot(document.getElementById('root')).render(
+  <ExperienceDocument
+    artifact={artifact}
+    preview
+    onStateChange={(state) => (window.currentState = state)}
+  />,
+)

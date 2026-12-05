@@ -20,13 +20,19 @@ export function createTranscriber(command) {
     try {
       const output = await new Promise((resolve, reject) => {
         const child = spawn(executable, args, {
-          stdio: ['pipe', 'pipe', 'ignore'], signal, killSignal: 'SIGKILL',
-          env: { ...process.env, WORKPANE_DICTATION_MIME: mimeType, WORKPANE_DICTATION_MAX_SECONDS: String(maxDictationSeconds) },
+          stdio: ['pipe', 'pipe', 'ignore'],
+          signal,
+          killSignal: 'SIGKILL',
+          env: {
+            ...process.env,
+            WORKPANE_DICTATION_MIME: mimeType,
+            WORKPANE_DICTATION_MAX_SECONDS: String(maxDictationSeconds),
+          },
         })
         const chunks = []
         let bytes = 0
         child.on('error', reject)
-        child.stdout.on('data', chunk => {
+        child.stdout.on('data', (chunk) => {
           bytes += chunk.length
           if (bytes > 64_000) {
             child.kill('SIGKILL')
@@ -35,15 +41,20 @@ export function createTranscriber(command) {
           }
           chunks.push(chunk)
         })
-        child.on('close', code => code === 0 ? resolve(Buffer.concat(chunks)) : reject(new Error('Transcriber failed')))
-        child.stdin.on('error', error => { if (error.code !== 'EPIPE') reject(error) })
+        child.on('close', (code) =>
+          code === 0 ? resolve(Buffer.concat(chunks)) : reject(new Error('Transcriber failed')),
+        )
+        child.stdin.on('error', (error) => {
+          if (error.code !== 'EPIPE') reject(error)
+        })
         child.stdin.end(audio)
       })
       const answer = JSON.parse(output.toString('utf8'))
       if (answer.error === 'no_speech') throw new Problem(422, '没有识别到语音，请再录一次。')
       if (answer.error === 'invalid_audio') throw new Problem(422, '这段录音无法读取，请再录一次。')
       if (answer.error === 'timeout') throw new Problem(504, '转写超时，请用一段更短的录音重试。')
-      if (typeof answer.text !== 'string' || !answer.text.trim()) throw new Error('Invalid transcription response')
+      if (typeof answer.text !== 'string' || !answer.text.trim())
+        throw new Error('Invalid transcription response')
       return answer.text.trim()
     } catch (error) {
       if (error instanceof Problem) throw error

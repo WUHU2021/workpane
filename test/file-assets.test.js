@@ -10,117 +10,205 @@ import { test } from 'node:test'
 import { chromium } from '@playwright/test'
 import { openStore } from '../src/store.js'
 
-test('File assets preserve isolation, integrity, and stable references', { timeout: 45_000 }, async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'workpane-assets-'))
-  const importRoot = join(dir, 'import')
-  await mkdir(importRoot)
-  const store = openStore(dir)
-  const scope = store.createWorkspace({ title: 'Asset Test' }).id
-  const other = store.createWorkspace({ title: 'Other' }).id
-  store.close()
-  const port = createServer()
-  port.listen(0, '127.0.0.1')
-  await once(port, 'listening')
-  const origin = 'http://127.0.0.1:' + port.address().port
-  port.close()
-  await once(port, 'close')
-  const token = randomUUID()
-  const env = { ...process.env, WORKPANE_LOCAL_ORIGIN: origin, WORKPANE_TOKEN: token,
-    WORKPANE_DATA_DIR: dir,
-    WORKPANE_ASSET_IMPORT_ROOTS_JSON: JSON.stringify([{id:'fixture',label:'Fixture',path:importRoot}]) }
-  let child
-  const start = async () => {
-    child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'src/server.js'], { env, stdio: ['ignore', 'pipe', 'inherit'] })
-    await Promise.race([
-      new Promise(resolve => child.stdout.on('data', chunk => {
-        if (chunk.toString().includes('Workpane ready')) resolve()
-      })),
-      once(child, 'exit').then(([code]) => { throw new Error('Workpane exited ' + code) }),
-    ])
-  }
-  const stop = async () => {
-    if (child?.exitCode === null) {
-      const exit = once(child, 'exit')
-      child.kill('SIGTERM')
-      const force = setTimeout(() => child.kill('SIGKILL'), 3000)
-      try { await exit } finally { clearTimeout(force) }
+test(
+  'File assets preserve isolation, integrity, and stable references',
+  { timeout: 45_000 },
+  async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'workpane-assets-'))
+    const importRoot = join(dir, 'import')
+    await mkdir(importRoot)
+    const store = openStore(dir)
+    const scope = store.createWorkspace({ title: 'Asset Test' }).id
+    const other = store.createWorkspace({ title: 'Other' }).id
+    store.close()
+    const port = createServer()
+    port.listen(0, '127.0.0.1')
+    await once(port, 'listening')
+    const origin = 'http://127.0.0.1:' + port.address().port
+    port.close()
+    await once(port, 'close')
+    const token = randomUUID()
+    const env = {
+      ...process.env,
+      WORKPANE_LOCAL_ORIGIN: origin,
+      WORKPANE_TOKEN: token,
+      WORKPANE_DATA_DIR: dir,
+      WORKPANE_ASSET_IMPORT_ROOTS_JSON: JSON.stringify([
+        { id: 'fixture', label: 'Fixture', path: importRoot },
+      ]),
     }
-  }
-  const jsonPost = (path, payload) => fetch(origin+path,{method:'POST',headers:{
-    authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(payload)})
-  const upload = (payload, content, bearer = true) => fetch(origin+'/api/assets/upload',{method:'POST',headers:{
-    ...(bearer ? {authorization:'Bearer '+token} : {}),'content-type':'application/octet-stream',
-    'x-workpane-upload':Buffer.from(JSON.stringify(payload)).toString('base64url')},body:content})
-  const picture = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aioAAAAASUVORK5CYII=', 'base64')
-  let browser
-  try {
-    await start()
-    const hash=createHash('sha256').update(picture).digest('hex')
-    const payload={workspaceId:scope,filename:'Test.png',requestId:randomUUID(),sizeBytes:picture.length,sha256:hash}
-    assert.equal((await upload(payload,picture,false)).status,403)
-    assert.equal((await upload({...payload,sha256:'0'.repeat(64)},picture)).status,409)
-    assert.equal((await upload({...payload,filename:'../test.png'},picture)).status,400)
-    assert.equal((await upload({...payload,filename:'x.svg'},picture)).status,415)
-    assert.equal((await upload({...payload,sizeBytes:51*1024*1024},picture)).status,413)
-    for(const invalid of [Buffer.from('%PDF-1.4\n1 0 obj\n'),Buffer.from('SlZCRVJpMHhMakU9')]){
-      const rejected=await upload({...payload,filename:'truncated.pdf',sizeBytes:invalid.length,
-        sha256:createHash('sha256').update(invalid).digest('hex')},invalid)
-      assert.equal(rejected.status,415)
-      assert.match((await rejected.json()).error,/incomplete PDF/)
+    let child
+    const start = async () => {
+      child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'src/server.js'], {
+        env,
+        stdio: ['ignore', 'pipe', 'inherit'],
+      })
+      await Promise.race([
+        new Promise((resolve) =>
+          child.stdout.on('data', (chunk) => {
+            if (chunk.toString().includes('Workpane ready')) resolve()
+          }),
+        ),
+        once(child, 'exit').then(([code]) => {
+          throw new Error('Workpane exited ' + code)
+        }),
+      ])
     }
-    const foreign=await (await jsonPost('/api/organization/folder',{workspaceId:other,action:'create',name:'Foreign folder'})).json()
-    assert.equal((await upload({...payload,folderId:foreign.id},picture)).status,404)
-    assert.deepEqual(await readdir(join(dir,'file-assets','staging')),[])
-    assert.deepEqual(await readdir(join(dir,'file-assets','blobs')),[])
-    assert.deepEqual((await (await jsonPost('/api/assets/list',{workspaceId:scope})).json()).assets,[])
-    const uploaded=await upload(payload,picture)
-    assert.equal(uploaded.status,201,await uploaded.clone().text())
-    const asset=await uploaded.json()
-    assert.equal(asset.sha256,hash)
-    assert.equal((await (await upload(payload,picture)).json()).assetId,asset.assetId)
-    const path='/api/assets/'+scope+'/'+asset.assetId+'/'+asset.revisionId
-    const range=await fetch(origin+path,{headers:{range:'bytes=0-7'}})
-    assert.equal(range.status,206)
-    assert.deepEqual(Buffer.from(await range.arrayBuffer()),picture.subarray(0,8))
-    assert.equal((await fetch(origin+path.replace(scope,other))).status,404)
-    assert.equal((await fetch(origin+path,{headers:{range:'bytes=500-'}})).status,416)
-    await writeFile(join(importRoot,'original.png'),picture)
-    await symlink(join(importRoot,'original.png'),join(importRoot,'alias.png'))
-    const spec={workspaceId:scope,root:'fixture',path:'original.png'}
-    assert.equal((await jsonPost('/api/assets/import-local',{...spec,path:'alias.png'})).status,404)
-    assert.equal((await jsonPost('/api/assets/import-local',{...spec,path:'../original.png'})).status,404)
-    const local=await jsonPost('/api/assets/import-local',spec)
-    assert.equal(local.status,201,await local.clone().text())
-    assert.deepEqual(await readdir(join(dir,'file-assets','blobs')),[hash])
+    const stop = async () => {
+      if (child?.exitCode === null) {
+        const exit = once(child, 'exit')
+        child.kill('SIGTERM')
+        const force = setTimeout(() => child.kill('SIGKILL'), 3000)
+        try {
+          await exit
+        } finally {
+          clearTimeout(force)
+        }
+      }
+    }
+    const jsonPost = (path, payload) =>
+      fetch(origin + path, {
+        method: 'POST',
+        headers: {
+          authorization: 'Bearer ' + token,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      })
+    const upload = (payload, content, bearer = true) =>
+      fetch(origin + '/api/assets/upload', {
+        method: 'POST',
+        headers: {
+          ...(bearer ? { authorization: 'Bearer ' + token } : {}),
+          'content-type': 'application/octet-stream',
+          'x-workpane-upload': Buffer.from(JSON.stringify(payload)).toString('base64url'),
+        },
+        body: content,
+      })
+    const picture = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aioAAAAASUVORK5CYII=',
+      'base64',
+    )
+    let browser
+    try {
+      await start()
+      const hash = createHash('sha256').update(picture).digest('hex')
+      const payload = {
+        workspaceId: scope,
+        filename: 'Test.png',
+        requestId: randomUUID(),
+        sizeBytes: picture.length,
+        sha256: hash,
+      }
+      assert.equal((await upload(payload, picture, false)).status, 403)
+      assert.equal((await upload({ ...payload, sha256: '0'.repeat(64) }, picture)).status, 409)
+      assert.equal((await upload({ ...payload, filename: '../test.png' }, picture)).status, 400)
+      assert.equal((await upload({ ...payload, filename: 'x.svg' }, picture)).status, 415)
+      assert.equal((await upload({ ...payload, sizeBytes: 51 * 1024 * 1024 }, picture)).status, 413)
+      for (const invalid of [Buffer.from('%PDF-1.4\n1 0 obj\n'), Buffer.from('SlZCRVJpMHhMakU9')]) {
+        const rejected = await upload(
+          {
+            ...payload,
+            filename: 'truncated.pdf',
+            sizeBytes: invalid.length,
+            sha256: createHash('sha256').update(invalid).digest('hex'),
+          },
+          invalid,
+        )
+        assert.equal(rejected.status, 415)
+        assert.match((await rejected.json()).error, /incomplete PDF/)
+      }
+      const foreign = await (
+        await jsonPost('/api/organization/folder', {
+          workspaceId: other,
+          action: 'create',
+          name: 'Foreign folder',
+        })
+      ).json()
+      assert.equal((await upload({ ...payload, folderId: foreign.id }, picture)).status, 404)
+      assert.deepEqual(await readdir(join(dir, 'file-assets', 'staging')), [])
+      assert.deepEqual(await readdir(join(dir, 'file-assets', 'blobs')), [])
+      assert.deepEqual(
+        (await (await jsonPost('/api/assets/list', { workspaceId: scope })).json()).assets,
+        [],
+      )
+      const uploaded = await upload(payload, picture)
+      assert.equal(uploaded.status, 201, await uploaded.clone().text())
+      const asset = await uploaded.json()
+      assert.equal(asset.sha256, hash)
+      assert.equal((await (await upload(payload, picture)).json()).assetId, asset.assetId)
+      const path = '/api/assets/' + scope + '/' + asset.assetId + '/' + asset.revisionId
+      const range = await fetch(origin + path, { headers: { range: 'bytes=0-7' } })
+      assert.equal(range.status, 206)
+      assert.deepEqual(Buffer.from(await range.arrayBuffer()), picture.subarray(0, 8))
+      assert.equal((await fetch(origin + path.replace(scope, other))).status, 404)
+      assert.equal((await fetch(origin + path, { headers: { range: 'bytes=500-' } })).status, 416)
+      await writeFile(join(importRoot, 'original.png'), picture)
+      await symlink(join(importRoot, 'original.png'), join(importRoot, 'alias.png'))
+      const spec = { workspaceId: scope, root: 'fixture', path: 'original.png' }
+      assert.equal(
+        (await jsonPost('/api/assets/import-local', { ...spec, path: 'alias.png' })).status,
+        404,
+      )
+      assert.equal(
+        (await jsonPost('/api/assets/import-local', { ...spec, path: '../original.png' })).status,
+        404,
+      )
+      const local = await jsonPost('/api/assets/import-local', spec)
+      assert.equal(local.status, 201, await local.clone().text())
+      assert.deepEqual(await readdir(join(dir, 'file-assets', 'blobs')), [hash])
 
-    browser = await chromium.launch()
-    const page = await browser.newPage()
-    const md = await jsonPost('/api/content',{workspaceId:scope,title:'Markdown fixture',kind:'markdown',entry:'doc.md',
-      files:[{path:'doc.md',data:'![Fixture](workpane-asset:'+asset.assetId+')'}]})
-    const item=await md.json()
-    await page.goto(origin+item.link)
-    await page.getByRole('img',{name:'Test.png'}).waitFor()
-    const folder=await (await jsonPost('/api/organization/folder',{workspaceId:scope,action:'create',name:'Materials'})).json()
-    const moved=await (await jsonPost('/api/organization/content',{workspaceId:scope,contentId:asset.assetId,
-      folderId:folder.id,title:'Renamed fixture'})).json()
-    assert.equal(moved.revisionId,asset.revisionId)
-    assert.equal((await fetch(origin+path)).status,200)
-    const mutate = action => jsonPost('/api/organization/lifecycle',{workspaceId:scope,contentId:asset.assetId,action})
-    await mutate('archive')
-    assert.equal((await fetch(origin+path)).status,200)
-    await mutate('trash')
-    assert.equal((await fetch(origin+path)).status,410)
-    await page.reload()
-    await page.getByText('文件不可用').waitFor()
-    await mutate('restore')
-    await browser.close()
-    browser = null
-    await stop()
-    await start()
-    assert.deepEqual(Buffer.from(await (await fetch(origin+path)).arrayBuffer()),picture)
-  } finally {
-    await browser?.close()
-    await stop()
-    await rm(dir,{recursive:true,force:true})
-  }
-})
+      browser = await chromium.launch()
+      const page = await browser.newPage()
+      const md = await jsonPost('/api/content', {
+        workspaceId: scope,
+        title: 'Markdown fixture',
+        kind: 'markdown',
+        entry: 'doc.md',
+        files: [{ path: 'doc.md', data: '![Fixture](workpane-asset:' + asset.assetId + ')' }],
+      })
+      const item = await md.json()
+      await page.goto(origin + item.link)
+      await page.getByRole('img', { name: 'Test.png' }).waitFor()
+      const folder = await (
+        await jsonPost('/api/organization/folder', {
+          workspaceId: scope,
+          action: 'create',
+          name: 'Materials',
+        })
+      ).json()
+      const moved = await (
+        await jsonPost('/api/organization/content', {
+          workspaceId: scope,
+          contentId: asset.assetId,
+          folderId: folder.id,
+          title: 'Renamed fixture',
+        })
+      ).json()
+      assert.equal(moved.revisionId, asset.revisionId)
+      assert.equal((await fetch(origin + path)).status, 200)
+      const mutate = (action) =>
+        jsonPost('/api/organization/lifecycle', {
+          workspaceId: scope,
+          contentId: asset.assetId,
+          action,
+        })
+      await mutate('archive')
+      assert.equal((await fetch(origin + path)).status, 200)
+      await mutate('trash')
+      assert.equal((await fetch(origin + path)).status, 410)
+      await page.reload()
+      await page.getByText('文件不可用').waitFor()
+      await mutate('restore')
+      await browser.close()
+      browser = null
+      await stop()
+      await start()
+      assert.deepEqual(Buffer.from(await (await fetch(origin + path)).arrayBuffer()), picture)
+    } finally {
+      await browser?.close()
+      await stop()
+      await rm(dir, { recursive: true, force: true })
+    }
+  },
+)

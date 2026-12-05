@@ -41,11 +41,11 @@ Use the operation descriptions for repeat rules, pause/resume/skip, and status q
 
 ## Access and client capabilities
 
-| Capability | Trusted local operator | Scoped integration |
-| --- | --- | --- |
-| Workspace and organization | All workspaces for the single owner | Granted workspaces and allowlisted operations |
-| Experience authoring, capture and personal Experience state | Yes | Unavailable |
-| Tasks, reminders and collaboration | Yes | As granted |
-| Browser session or raw file browsing | Separate browser interface | Unavailable |
+| Capability                                                  | Trusted local operator              | Scoped integration                            |
+| ----------------------------------------------------------- | ----------------------------------- | --------------------------------------------- |
+| Workspace and organization                                  | All workspaces for the single owner | Granted workspaces and allowlisted operations |
+| Experience authoring, capture and personal Experience state | Yes                                 | Unavailable                                   |
+| Tasks, reminders and collaboration                          | Yes                                 | As granted                                    |
+| Browser session or raw file browsing                        | Separate browser interface          | Unavailable                                   |
 
 Trusted local operator capture may include the owner's saved personal state and authorized assets. The same principal can read and modify that state. A scoped token cannot do either. Run the stdio process for an authorized client that supports MCP image blocks. A remote model provider or hosted chat does not automatically gain stdio access, and no platform-specific remote connector ships here.

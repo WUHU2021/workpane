@@ -1,11 +1,40 @@
 import React from 'react'
-import {createRoot} from 'react-dom/client'
-import {ExperienceDocument} from '../../web/experience.jsx'
-import {FORMAT,RUNTIME,CATALOG} from '../../src/experience/catalog.js'
+import { createRoot } from 'react-dom/client'
+import { ExperienceDocument } from '../../web/experience.jsx'
+import { FORMAT, RUNTIME, CATALOG } from '../../src/experience/catalog.js'
 import '../../web/style.css'
-const min=Number(new URLSearchParams(location.search).get('min')||150)
-const field=(id,type,initial)=>({id,type,initial,nullable:type==='number',scope:'workspace',meaning:id})
-const artifact={format:FORMAT,runtime:RUNTIME,catalog:CATALOG,metadata:{title:'Readable grid regression'},sources:[],assets:[],actions:[],stateSchema:{version:1,fields:[field('amount','number',1234.5),field('other','number',48),field('inlineValue','number',1234.5),field('note','string','确认资料日期：2027-06-07 18:00 America/Los_Angeles；本条是来源记录，不代表预约。'),field('show','boolean',true)]},program:`root = Col([Title("候选条件与可维护记录", "xl"), compact, objects, inlineGrid, toggle, conditional, repeated, nested, unitFacts, contextGrid, inheritedPanel], 3)
+const min = Number(new URLSearchParams(location.search).get('min') || 150)
+const field = (id, type, initial) => ({
+  id,
+  type,
+  initial,
+  nullable: type === 'number',
+  scope: 'workspace',
+  meaning: id,
+})
+const artifact = {
+  format: FORMAT,
+  runtime: RUNTIME,
+  catalog: CATALOG,
+  metadata: { title: 'Readable grid regression' },
+  sources: [],
+  assets: [],
+  actions: [],
+  stateSchema: {
+    version: 1,
+    fields: [
+      field('amount', 'number', 1234.5),
+      field('other', 'number', 48),
+      field('inlineValue', 'number', 1234.5),
+      field(
+        'note',
+        'string',
+        '确认资料日期：2027-06-07 18:00 America/Los_Angeles；本条是来源记录，不代表预约。',
+      ),
+      field('show', 'boolean', true),
+    ],
+  },
+  program: `root = Col([Title("候选条件与可维护记录", "xl"), compact, objects, inlineGrid, toggle, conditional, repeated, nested, unitFacts, contextGrid, inheritedPanel], 3)
 $amount = 1234.5
 $other = 48
 $inlineValue = 1234.5
@@ -39,6 +68,13 @@ contextSecond = InlineEdit("费用", $other, [contextOther], "USD", "对象乙")
 inheritedPanel = ObjectPanel("继承对象", "来源", "待核实", [inheritedEdit, overrideEdit], "核对来源")
 inheritedEdit = InlineEdit("费用", $amount, [inheritedAmount])
 overrideEdit = InlineEdit("费用", $other, [overrideOther], "", "明确覆盖对象")
-unitFacts = Col([FactRow("总价", 1596, "USD"), FactRow("单张重量", 18, "kg"), FactRow("首年使用", 48, "场次"), FactRow("摊销", 33.25, "USD/场"), FactRow("未知费用", null, "USD"), FactRow("付款状态", 125, "已付款"), FactRow("来源摘要", 125, "书面报价已含税，运费另待确认。"), FactRow("项目代码", 125, "ABC")], 1)`}
-window.fixture=artifact
-createRoot(document.getElementById('root')).render(<ExperienceDocument artifact={artifact} preview onStateChange={state=>window.currentState=state}/>)
+unitFacts = Col([FactRow("总价", 1596, "USD"), FactRow("单张重量", 18, "kg"), FactRow("首年使用", 48, "场次"), FactRow("摊销", 33.25, "USD/场"), FactRow("未知费用", null, "USD"), FactRow("付款状态", 125, "已付款"), FactRow("来源摘要", 125, "书面报价已含税，运费另待确认。"), FactRow("项目代码", 125, "ABC")], 1)`,
+}
+window.fixture = artifact
+createRoot(document.getElementById('root')).render(
+  <ExperienceDocument
+    artifact={artifact}
+    preview
+    onStateChange={(state) => (window.currentState = state)}
+  />,
+)

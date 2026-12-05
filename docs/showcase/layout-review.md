@@ -10,12 +10,12 @@ The review used local Pandoc GFM output with the README's actual image files and
 
 Browser run with local media, an empty cache, two viewport sizes and a 16 px outer margin. Transfer sizes are encoded image bodies for a complete document. Linked MP4s load when followed.
 
-| Page | Inline images | Image data | 390 px viewport | 1280 px viewport |
-| --- | ---: | ---: | --- | --- |
-| English README | 8 | 5.46 MB | 330 px card, one per row | 336 px cards, two per row |
-| Chinese README | 8 | 5.34 MB | 330 px card, one per row | 336 px cards, two per row |
-| English showcase | 12 | 11.04 MB | 358 px previews | 560 px capabilities, 800 px platform scenes |
-| Chinese showcase | 12 | 10.71 MB | 358 px previews | 560 px capabilities, 800 px platform scenes |
+| Page             | Inline images | Image data | 390 px viewport          | 1280 px viewport                            |
+| ---------------- | ------------: | ---------: | ------------------------ | ------------------------------------------- |
+| English README   |             8 |    5.46 MB | 330 px card, one per row | 336 px cards, two per row                   |
+| Chinese README   |             8 |    5.34 MB | 330 px card, one per row | 336 px cards, two per row                   |
+| English showcase |            12 |   11.04 MB | 358 px previews          | 560 px capabilities, 800 px platform scenes |
+| Chinese showcase |            12 |   10.71 MB | 358 px previews          | 560 px capabilities, 800 px platform scenes |
 
 All 8 language/viewport checks loaded the images and resolved the in-page installation and agent links. Network throughput, image proxies and GitHub caching will affect hosted timings.
 

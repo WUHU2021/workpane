@@ -3,7 +3,7 @@ services:
     image: workpane-local:${WORKPANE_IMAGE_TAG:-dev}
     build: .
     init: true
-    command: ["node", "scripts/local-install.mjs", "server"]
+    command: ['node', 'scripts/local-install.mjs', 'server']
     # Linux: keep browser and local MCP on the same explicit host loopback.
     network_mode: host
     environment:
@@ -32,15 +32,15 @@ services:
     pull_policy: never
     image: workpane-local:${WORKPANE_IMAGE_TAG:-dev}
     init: true
-    command: ["node", "src/experience/preview-worker.js"]
+    command: ['node', 'src/experience/preview-worker.js']
     network_mode: none
     read_only: true
     cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
+    security_opt: ['no-new-privileges:true']
     mem_limit: 768m
     pids_limit: 192
     shm_size: 192m
-    tmpfs: ["/tmp:mode=1777"]
+    tmpfs: ['/tmp:mode=1777']
     environment:
       HOME: /tmp
       XDG_CACHE_HOME: /tmp/.cache
@@ -49,7 +49,13 @@ services:
     volumes:
       - preview-socket:/preview
     healthcheck:
-      test: ["CMD", "node", "-e", "const c=require('node:net').connect('/preview/renderer.sock');c.on('connect',()=>c.end());c.on('error',()=>process.exit(1))"]
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "const c=require('node:net').connect('/preview/renderer.sock');c.on('connect',()=>c.end());c.on('error',()=>process.exit(1))",
+        ]
       interval: 2s
       timeout: 2s
       retries: 15

@@ -8,13 +8,13 @@
 
 在 Compose 的 `.env` 或服务管理器环境中配置以下变量。为网页登录单独生成随机密码，并妥善保存配置。
 
-| 配置 | 示例 | 用途 |
-| --- | --- | --- |
-| `WORKPANE_WEB_ORIGIN` | `https://workpane.example.org` | 浏览器访问地址，并用作通知链接的来源。省略即仅启用本机入口。 |
-| `WORKPANE_WEB_HOST` | `127.0.0.1` | 网页监听地址。用 `0.0.0.0` 监听全部 IPv4 接口，用 `::` 监听 IPv6。 |
-| `WORKPANE_WEB_PORT` | `18931` | 需要鉴权的网页监听端口。 |
-| `WORKPANE_WEB_USER` | `workpane` | 网页登录用户名。 |
-| `WORKPANE_WEB_PASSWORD` | 至少 24 个字符的随机密码 | 网页登录密码。 |
+| 配置                    | 示例                           | 用途                                                               |
+| ----------------------- | ------------------------------ | ------------------------------------------------------------------ |
+| `WORKPANE_WEB_ORIGIN`   | `https://workpane.example.org` | 浏览器访问地址，并用作通知链接的来源。省略即仅启用本机入口。       |
+| `WORKPANE_WEB_HOST`     | `127.0.0.1`                    | 网页监听地址。用 `0.0.0.0` 监听全部 IPv4 接口，用 `::` 监听 IPv6。 |
+| `WORKPANE_WEB_PORT`     | `18931`                        | 需要鉴权的网页监听端口。                                           |
+| `WORKPANE_WEB_USER`     | `workpane`                     | 网页登录用户名。                                                   |
+| `WORKPANE_WEB_PASSWORD` | 至少 24 个字符的随机密码       | 网页登录密码。                                                     |
 
 从其他设备访问时，用你选用的反向代理或入口终止 HTTPS。向已鉴权的 HTTP 网页端口转发并保留原始 `Host`（包括非标准端口）。将上游监听端口留在代理所在的可信网络。远程 PWA 和 Web Push 使用 HTTPS。只在主机上使用本机操作员入口，避免对外转发这个端口。
 
@@ -44,7 +44,11 @@
   "mcpServers": {
     "workpane": {
       "command": "/absolute/path/to/node",
-      "args": ["--env-file-if-exists=/absolute/path/to/workpane.env", "/absolute/path/workpane-public/scripts/local-install.mjs", "mcp"]
+      "args": [
+        "--env-file-if-exists=/absolute/path/to/workpane.env",
+        "/absolute/path/workpane-public/scripts/local-install.mjs",
+        "mcp"
+      ]
     }
   }
 }

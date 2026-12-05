@@ -4,12 +4,12 @@
 
 The renderer uses the standalone OpenUI language and React libraries. Workpane supplies authority, persistent state, bounded validation, host actions and capture; it does not call a backend AI service.
 
-| Package | Pinned version | License |
-| --- | --- | --- |
-| @openuidev/lang-core | 1.2.1 | MIT |
-| @openuidev/react-lang | 1.2.1 | MIT |
-| @openuidev/intelligent-ui-library | 0.0.4 | MIT |
-| @openuidev/react-components | 0.0.6 | MIT |
+| Package                           | Pinned version | License |
+| --------------------------------- | -------------- | ------- |
+| @openuidev/lang-core              | 1.2.1          | MIT     |
+| @openuidev/react-lang             | 1.2.1          | MIT     |
+| @openuidev/intelligent-ui-library | 0.0.4          | MIT     |
+| @openuidev/react-components       | 0.0.6          | MIT     |
 
 `scripts/patch-openui.mjs` applies two narrowly checked corrections: explicit null presence in the two lang-core builds, and flattened SVG child arrays inside the existing intelligent-ui-library SVG provider. Exact package versions and original/replaced snippets are verified; a different upstream build fails rather than receiving an unchecked patch. The Workpane host also reads the upstream `bindSource` component identity inside conditional subtrees. Declared nodes retain their source names as preview targets and annotation anchors; inline components use parser-generated IDs only for the current source's preview operations. This host adapter does not change expression evaluation or introduce a general upstream renderer fork.
 

@@ -12,14 +12,23 @@ async function checkPort(url) {
     await listening
   } catch (error) {
     if (error.code === 'EADDRINUSE') {
-      throw new Error(url.origin + ' is in use. Stop the other service or set WORKPANE_LOCAL_ORIGIN to an unused port.')
+      throw new Error(
+        url.origin +
+          ' is in use. Stop the other service or set WORKPANE_LOCAL_ORIGIN to an unused port.',
+      )
     }
     if (error.code === 'EPERM' || error.code === 'EACCES') {
-      throw new Error('Cannot listen on ' + url.origin + '. Run the launcher in a regular Terminal with local networking available.')
+      throw new Error(
+        'Cannot listen on ' +
+          url.origin +
+          '. Run the launcher in a regular Terminal with local networking available.',
+      )
     }
     throw error
   }
-  await new Promise((resolve, reject) => socket.close(error => error ? reject(error) : resolve()))
+  await new Promise((resolve, reject) =>
+    socket.close((error) => (error ? reject(error) : resolve())),
+  )
 }
 
 async function startBrowser() {
@@ -27,8 +36,12 @@ async function startBrowser() {
   await checkPort(url)
   for (const args of [['ci'], ['run', 'build']]) {
     const result = spawnSync('npm', args, { stdio: 'inherit' })
-    if (result.error) throw new Error('Could not run npm. Check that npm is installed alongside Node.js.', { cause: result.error })
-    if (result.status !== 0) throw new Error('npm ' + args.join(' ') + ' failed. See the output above.')
+    if (result.error)
+      throw new Error('Could not run npm. Check that npm is installed alongside Node.js.', {
+        cause: result.error,
+      })
+    if (result.status !== 0)
+      throw new Error('npm ' + args.join(' ') + ' failed. See the output above.')
   }
 
   // Use readiness from this child before probing its HTTP endpoint.
@@ -48,12 +61,12 @@ async function startBrowser() {
   const closed = once(child, 'close')
   // An exec failure is reported when readiness checks finish.
   closed.catch(() => {})
-  child.stdout.on('data', chunk => {
+  child.stdout.on('data', (chunk) => {
     process.stdout.write(chunk)
     if (listening) return
     const lines = (lineBuffer + chunk).split('\n')
     lineBuffer = lines.pop()
-    listening = lines.some(line => line.startsWith('Workpane ready'))
+    listening = lines.some((line) => line.startsWith('Workpane ready'))
   })
   try {
     const deadline = Date.now() + 30_000
@@ -61,7 +74,9 @@ async function startBrowser() {
       await delay(200)
       if (child.exitCode !== null || child.signalCode || stopping) break
       if (!listening) continue
-      const response = await fetch(new URL('/api/version', url), { signal: AbortSignal.timeout(1000) }).catch(() => null)
+      const response = await fetch(new URL('/api/version', url), {
+        signal: AbortSignal.timeout(1000),
+      }).catch(() => null)
       if (!response?.ok) continue
       await response.body.cancel()
       if (stopping) break
@@ -83,7 +98,7 @@ async function startBrowser() {
   }
 }
 
-startBrowser().catch(error => {
+startBrowser().catch((error) => {
   console.error(error.message)
   process.exitCode = 1
 })
