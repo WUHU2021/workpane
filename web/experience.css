@@ -364,7 +364,7 @@
 .experience-anchor {
   position: relative;
 }
-/* Keep the upstream flow hierarchy when an Experience anchor wraps a child. */
+/* Restore nested group, heading, adjacent text, and eyebrow gaps across anchors. */
 .experience-document
   :is(.openui-intelligent-col, .experience-grid, .openui-intelligent-card)
   .openui-intelligent-flow
@@ -376,6 +376,12 @@
   .openui-intelligent-flow
   > :is(.openui-intelligent-title, [data-experience-component='Title'])
   + * {
+  margin-block-start: var(--openui-intelligent-space-group, 12px);
+}
+.experience-document
+  .openui-intelligent-flow
+  > :is(.openui-intelligent-text, [data-experience-component='Text'])
+  + :is(.openui-intelligent-text, [data-experience-component='Text']) {
   margin-block-start: var(--openui-intelligent-space-group, 12px);
 }
 .experience-document

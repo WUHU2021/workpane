@@ -333,15 +333,26 @@ function measureStackGaps(element) {
   const targetId = (node) =>
     node.dataset.experienceId || node.querySelector('[data-experience-id]')?.dataset.experienceId
   const spacingWarnings = []
-  function measureColumn(column) {
-    const owner = column.closest('[data-experience-component="Col"]')
+  function isVerticalStack(layout) {
+    if (!isVisible(layout)) {
+      return false
+    }
+    if (layout.classList.contains('experience-grid')) {
+      return getComputedStyle(layout).gridTemplateColumns.trim().split(/\s+/).length === 1
+    }
+    return true
+  }
+  function measureStack(layout) {
+    const owner = layout.closest(
+      '[data-experience-component="Col"],[data-experience-component="Grid"]',
+    )
     const isSection =
       owner?.dataset.experienceSpacing === 'section' ||
-      !column.parentElement.closest(
+      !layout.parentElement.closest(
         '.openui-intelligent-col,.experience-grid,.openui-intelligent-card',
       )
     const limit = isSection ? 24 : 12
-    const children = [...column.children].filter(isVisible)
+    const children = [...layout.children].filter(isVisible)
     for (let index = 1; index < children.length && spacingWarnings.length < 12; index++) {
       const before = children[index - 1]
       const after = children[index]
@@ -350,7 +361,7 @@ function measureStackGaps(element) {
       )
       if (gap > limit) {
         spacingWarnings.push({
-          layout: targetId(owner || column),
+          layout: targetId(owner || layout),
           before: targetId(before),
           after: targetId(after),
           gap,
@@ -359,9 +370,9 @@ function measureStackGaps(element) {
       }
     }
   }
-  for (const column of element.querySelectorAll('.openui-intelligent-col')) {
-    if (isVisible(column)) {
-      measureColumn(column)
+  for (const layout of element.querySelectorAll('.openui-intelligent-col,.experience-grid')) {
+    if (isVerticalStack(layout)) {
+      measureStack(layout)
     }
     if (spacingWarnings.length >= 12) {
       break

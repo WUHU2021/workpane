@@ -128,6 +128,8 @@ The deployed runtime validates syntax, declarations, state types, source rights 
 
 Use the deployed catalog for exact names and signatures. Combine rows, responsive groups, and shared containers around reader tasks. Choose a control according to precision and frequency. See [Mobile UX](examples/mobile-ux.md) for the host components.
 
+Use `Grid` to keep short related controls together. Keep touch targets at least 44 CSS px and verify that recalculation updates the figure in place while preserving input focus and scroll position. See [Compact layout](../EXPERIENCE.md#compact-layout) for spacing presets and preview diagnostics.
+
 <!-- topic: examples -->
 
 ## Runnable examples and review

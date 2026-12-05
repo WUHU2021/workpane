@@ -53,6 +53,31 @@ const input = (actions) => ({
 const clear = { type: 'fill', target: 'amount', value: '' }
 const zero = { type: 'fill', target: 'amount', value: '0' }
 
+test('spacing warnings inspect a Grid only when it renders as one column', async (t) => {
+  const renderer = experienceCaptureRenderer(process.env.EXPERIENCE_CAPTURE_DIST || 'dist')
+  t.after(() => renderer.close())
+  const fixture = artifact()
+  fixture.program = fixture.program.replace(
+    'root = Col([amount, result, comparison])',
+    'root = Col([settings])\nsettings = Grid([amount, result],2,160,8)',
+  )
+  const capture = async (width) => {
+    const document = {
+      artifact: fixture,
+      reference: {},
+      sourceHash: 'responsive-grid',
+      resources: [],
+      tasks: {},
+    }
+    const result = await renderer.render({ document, input: { ...input([]), width } })
+    return result.captures[0].spacingWarnings
+  }
+  assert.deepEqual(await capture(320), [
+    { layout: 'settings', before: 'amount', after: 'result', gap: 32, limit: 12 },
+  ])
+  assert.deepEqual(await capture(430), [])
+})
+
 test('Transformer replay reports oversized authored gaps and renders the compact revision', async (t) => {
   const renderer = experienceCaptureRenderer(process.env.EXPERIENCE_CAPTURE_DIST || 'dist')
   t.after(() => renderer.close())

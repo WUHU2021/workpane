@@ -36,6 +36,7 @@ function observeLayout(node) {
   node.focus({ preventScroll: true })
   window.scrollBy(0, node.getBoundingClientRect().top - 170)
   const graphic = document.querySelector('[data-experience-id="diagram"] svg')
+  window.originalGraphic = graphic
   const snapshot = () => ({
     scroll: window.scrollY,
     height: document.documentElement.scrollHeight,
@@ -79,10 +80,9 @@ async function checkStableRecalculation() {
       layoutBefore: window.layoutBefore,
       pendingLayout: window.pendingLayout,
     }))
-    assert(layoutBefore.scroll > 0, 'fixture must be scrolled')
     assert(
-      layoutBefore.visible && layoutBefore.focused,
-      'start with a visible figure and focused slider',
+      layoutBefore.scroll > 0 && layoutBefore.visible && layoutBefore.focused,
+      'start with a scrolled viewport, visible figure, and focused slider',
     )
     assert.deepEqual(pendingLayout, { busy: 'true', ...layoutBefore })
     assert.deepEqual(
@@ -90,8 +90,9 @@ async function checkStableRecalculation() {
         window.scrollY,
         document.documentElement.scrollHeight,
         getComputedStyle(element).visibility,
+        element === window.originalGraphic,
       ]),
-      [layoutBefore.scroll, layoutBefore.height, 'visible'],
+      [layoutBefore.scroll, layoutBefore.height, 'visible', true],
     )
     assert(await slider.evaluate((node) => node === document.activeElement))
     await page.screenshot({ path: `${out}/${isWebKit ? 'webkit' : 'chromium'}-stable.png` })
@@ -117,6 +118,16 @@ try {
           console.log(await page.locator('body').innerText(), errors)
           throw e
         })
+      const supporting = page.locator('[data-experience-id="supporting"]')
+      assert.equal(
+        await supporting.evaluate((element) =>
+          Math.round(
+            element.getBoundingClientRect().top -
+              element.previousElementSibling.getBoundingClientRect().bottom,
+          ),
+        ),
+        12,
+      )
       await page.locator('[data-experience-id="editor:edit"]').click()
       const field = page.locator('[data-experience-id="amount"] input')
       for (const raw of ['', 'bad']) {

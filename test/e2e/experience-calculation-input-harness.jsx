@@ -7,8 +7,9 @@ import transformerAfter from '../fixtures/experience-transformer/after.json'
 const number = { type: 'number', nullable: false }
 const inputArtifact = {
   format: FORMAT,
-  program: `root = Col([heading, editor, table, fact, object, independent, Text("Inline: " + $derived_value)])
+  program: `root = Col([heading, supporting, editor, table, fact, object, independent, Text("Inline: " + $derived_value)])
 heading = Text("Computed: " + $derived_value)
+supporting = Text("Change the amount to update the result.")
 editor = InlineEdit("Amount", $derived_value, [amount], "Derived " + $derived_value)
 amount = MoneyField($amount, "Required amount", "USD")
 table = Table(["Result", "Editable operand"], [[$derived_value, optional]])

@@ -108,7 +108,7 @@ Those placeholders must be replaced with returned IDs. A read returns `values`, 
 
 Use `Col`, `Row` or `Grid` to group related controls, headings and figures. Their optional `gap` accepts `"paired"` (4 CSS px) for a label and value, `"compact"` (8 px) for related controls or a heading and figure, `"group"` (12 px) for nearby reading blocks and `"section"` (20 px) for separate sections. Numeric gaps still use 4 CSS px units. Keep touch targets at least 44 CSS px and check at 320 and 390 CSS px.
 
-Narrow preview frames expose structured `spacingWarnings` for visible vertical stacks. Each item reports the measured `gap` and advisory `limit` in CSS pixels, along with `layout`, `before` and `after` IDs where available. Review more than 12 px within a group or 24 px between sections. Valid recalculations keep the last drawing visible until new results arrive. Invalid inputs and failed calculations withhold affected results.
+At widths up to 430 CSS px, previews report `spacingWarnings` for visible `Col` stacks and `Grid` layouts that render as one column. Each item reports the measured `gap` and advisory `limit` in CSS pixels, along with `layout`, `before` and `after` IDs where available. Review more than 12 px within a group or 24 px between sections. Valid recalculations keep the last drawing visible until new results arrive. Invalid inputs and failed calculations withhold affected results.
 
 ## Captures and real actions
 
