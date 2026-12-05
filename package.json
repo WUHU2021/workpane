@@ -12,7 +12,8 @@
     "format:check": "prettier --check .",
     "lint": "node scripts/check-lint.mjs",
     "lint:fix": "eslint . --fix && npm run format",
-    "typecheck": "tsc --project tsconfig.json"
+    "typecheck": "tsc --project tsconfig.json",
+    "test:scenarios": "node scripts/run-browser-scenarios.mjs"
   },
   "type": "module",
   "dependencies": {

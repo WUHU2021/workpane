@@ -36,6 +36,8 @@ jobs:
       - run: npx playwright install --with-deps chromium ${{ matrix.browser }}
       - run: npm run build
       - run: ${{ matrix.command }}
+      - if: matrix.browser == 'chromium'
+        run: npm run test:scenarios
   release-smoke:
     runs-on: ubuntu-latest
     steps:
