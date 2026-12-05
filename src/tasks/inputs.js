@@ -1,8 +1,10 @@
+// @ts-check
 import { z } from 'zod'
 import { recurrenceInput } from './recurrence.js'
 import { dateInput, whenInput, zoneInput } from './time.js'
 
 const id = z.uuid()
+/** @param {number} limit */
 const text = (limit) => z.string().trim().min(1).max(limit)
 const clock = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/)
 export const taskState = z.enum([
@@ -85,6 +87,10 @@ const reminderFields = z
     workspaceId: id.nullable().optional(),
   })
   .strict()
+/**
+ * @param {Pick<z.output<typeof reminderFields>, 'id' | 'expectedVersion'>} input
+ * @param {z.RefinementCtx} context
+ */
 function requireVersionPair(input, context) {
   if (Boolean(input.id) === Boolean(input.expectedVersion)) {
     return
@@ -109,6 +115,7 @@ export const reminderControl = z
   })
   .strict()
 export const reminderCommand = z.union([reminderWrite, reminderControl])
+/** @param {unknown} raw */
 export function parseReminderCommand(raw) {
   return (raw && Object.hasOwn(raw, 'action') ? reminderControl : reminderWrite).parse(raw)
 }

@@ -29,6 +29,7 @@ const paths = [
   'scripts',
   'src',
   'test',
+  'tsconfig.json',
   'vite.config.js',
   'web',
 ]

@@ -1,9 +1,20 @@
+// @ts-check
+/** @typedef {import('../domain-types.js').ExperienceField} ExperienceField */
+/** @typedef {{type?: ExperienceField['type'], nullable?: boolean, maxItems?: number, items?: FieldShape, properties?: Record<string, FieldShape>, values?: string[], id?: string, scope?: ExperienceField['scope'], meaning?: string, initial?: unknown}} FieldShape */
+/** @typedef {(string | number)[]} StatePath */
+/** @param {unknown} key */
 const isSafePropertyKey = (key) =>
   typeof key === 'string' &&
   /^[A-Za-z_][\w-]*$/.test(key) &&
   !['__proto__', 'prototype', 'constructor'].includes(key)
-/** Validate one value without coercing null, zero, or values from other types. */
+/** Validate one value without coercing null, zero, or values from other types.
+ * @param {FieldShape} fieldSchema
+ * @param {unknown} value
+ * @param {StatePath} path
+ * @returns {{code: string, path: StatePath, message: string}[]}
+ */
 export function validateStateValue(fieldSchema, value, path = []) {
+  /** @param {string} message */
   const createValidationError = (message) => [{ code: 'STATE_TYPE', path, message }]
   if (value === null) {
     return fieldSchema.nullable ? [] : createValidationError('This field is not nullable.')
@@ -38,7 +49,10 @@ export function validateStateValue(fieldSchema, value, path = []) {
         .filter((key) => !isSafePropertyKey(key) || !Object.hasOwn(properties, key))
         .flatMap((key) => createValidationError('Undeclared property ' + key)),
       ...Object.entries(properties).flatMap(([key, propertySchema]) =>
-        validateStateValue(propertySchema, value[key], [...path, key]),
+        validateStateValue(propertySchema, /** @type {Record<string, unknown>} */ (value)[key], [
+          ...path,
+          key,
+        ]),
       ),
     ]
   }
@@ -48,6 +62,7 @@ export function validateStateValue(fieldSchema, value, path = []) {
     : createValidationError('Value does not match declared ' + fieldSchema.type + '.')
 }
 
+/** @param {FieldShape} fieldSchema @param {unknown} value */
 function matchesScalarState(fieldSchema, value) {
   switch (fieldSchema.type) {
     case 'number':
@@ -65,6 +80,7 @@ function matchesScalarState(fieldSchema, value) {
   }
 }
 
+/** @param {unknown} value */
 function isCalendarDate(value) {
   return (
     typeof value === 'string' &&
@@ -74,11 +90,12 @@ function isCalendarDate(value) {
   )
 }
 
+/** @param {FieldShape | undefined} fieldSchema @param {boolean} isRoot */
 function isFieldDeclaration(fieldSchema, isRoot) {
   if (
     !fieldSchema ||
     !['string', 'boolean', 'number', 'date', 'enum', 'object', 'array'].includes(
-      fieldSchema.type,
+      fieldSchema.type ?? '',
     ) ||
     typeof fieldSchema.nullable !== 'boolean'
   ) {
@@ -87,15 +104,20 @@ function isFieldDeclaration(fieldSchema, isRoot) {
   return (
     !isRoot ||
     (isSafePropertyKey(fieldSchema.id) &&
+      fieldSchema.scope !== undefined &&
       ['workspace', 'personal', 'view'].includes(fieldSchema.scope) &&
       Boolean(fieldSchema.meaning))
   )
 }
 
+/** @param {number | undefined} maxItems */
 function isArrayBound(maxItems) {
-  return Number.isInteger(maxItems) && maxItems >= 1 && maxItems <= 1000
+  return (
+    typeof maxItems === 'number' && Number.isInteger(maxItems) && maxItems >= 1 && maxItems <= 1000
+  )
 }
 
+/** @param {{version: number, fields: (FieldShape & {id: string})[]}} schema */
 export function validateStateSchema(schema) {
   if (
     !schema ||
@@ -113,7 +135,9 @@ export function validateStateSchema(schema) {
     ]
   }
   const seen = new Set()
+  /** @type {{code: string, path: StatePath, message: string}[]} */
   const errors = []
+  /** @param {FieldShape | undefined} fieldSchema @param {StatePath} path */
   function checkDeclaration(fieldSchema, path, root = false, depth = 0) {
     if (depth > 16) {
       errors.push({ code: 'STATE_SCHEMA', path, message: 'State schema exceeds depth 16.' })

@@ -1,3 +1,4 @@
+// @ts-check
 import { z } from 'zod'
 import { isWorkspaceEmoji, workspaceIconPresets } from './workspace-icons.js'
 

@@ -11,7 +11,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "node scripts/check-lint.mjs",
-    "lint:fix": "eslint . --fix && npm run format"
+    "lint:fix": "eslint . --fix && npm run format",
+    "typecheck": "tsc --project tsconfig.json"
   },
   "type": "module",
   "dependencies": {
@@ -40,11 +41,13 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@playwright/test": "^1.65.2",
+    "@types/node": "22.20.7",
     "@vitejs/plugin-react": "^6.3.0",
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "16.5.0",
     "prettier": "3.10.2",
+    "typescript": "5.9.3",
     "vite": "^8.4.0"
   },
   "private": true,

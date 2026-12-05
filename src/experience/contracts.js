@@ -1,3 +1,4 @@
+// @ts-check
 import { z } from 'zod'
 import { artifactSchema } from './catalog.js'
 const requestId = z.string().min(1).max(128)
@@ -81,6 +82,8 @@ export const experienceSchemas = {
     })
     .strict(),
 }
+/** @param {string} op */
 export const experienceOperation = (op) => Object.hasOwn(experienceSchemas, op)
+/** @param {string} op */
 export const experienceMutation = (op) =>
   experienceOperation(op) && !['experience-read', 'experience-state-read'].includes(op)

@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": [
+    "src/domain-types.d.ts",
+    "src/organization-input.js",
+    "src/experience/contracts.js",
+    "src/experience/state-schema.js",
+    "src/tasks/inputs.js",
+    "src/tasks/lifecycle.js",
+    "web/experience-save-response.js",
+    "web/experience-task.js",
+    "web/pane-navigation.js"
+  ]
+}

@@ -1,3 +1,4 @@
+// @ts-check
 const COMPLETABLE_TASK_STATES = new Set([
   'open',
   'in_progress',
@@ -6,7 +7,9 @@ const COMPLETABLE_TASK_STATES = new Set([
   'deferred',
 ])
 
-/** Check the snapshot used by the UI. The server still authorizes the write and checks its version. */
+/** Check the snapshot used by the UI. The server authorizes the write and checks its version.
+ * @param {import('../src/domain-types.js').TaskCompletionSnapshot | null | undefined} task
+ */
 export function canCompleteTask(task) {
   return (
     task != null &&
