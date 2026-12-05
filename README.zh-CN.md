@@ -1,5 +1,7 @@
 # Workpane
 
+[![自动检查](https://github.com/ltxom/workpane/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/ltxom/workpane/actions/workflows/checks.yml)&nbsp;[![MIT 许可证](https://img.shields.io/github/license/ltxom/workpane?label=%E8%AE%B8%E5%8F%AF%E8%AF%81)](LICENSE) [![Node.js 22.13 或以上版本](https://img.shields.io/badge/Node.js-22.13%2B-3C873A?logo=nodedotjs&logoColor=white)](#本机运行)&nbsp;[![MCP stdio 接入](https://img.shields.io/badge/MCP-stdio-6B4F9F)](#接入-agent)
+
 [English](README.md) · [快速开始](#本机运行) · [接入 Agent](#接入-agent) · [示例展厅](docs/showcase/README.zh-CN.md) · [中文文档](docs/zh-CN/INDEX.md)
 
 **给 AI Agent 一个可以持续使用的工作空间。** Workpane 是一个自托管工作区。你可以让 Agent 把项目做成可操作的页面，自己拖动滑块调整布局、确认报价、勾选任务。下次让 Agent 更新项目时，它可以沿用你保存的选择。
