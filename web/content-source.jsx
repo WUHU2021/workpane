@@ -1,5 +1,5 @@
 import { t } from './i18n.js'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 const sourceURL = (content, params = {}) =>
   '/api/content/' +
@@ -23,38 +23,46 @@ export function SourceView({ content, api }) {
     }
   })
   const request = useRef(null)
+  const baseSourceUrl = sourceURL(content)
 
-  async function load(file, offset) {
-    request.current?.abort()
-    const controller = new AbortController()
-    request.current = controller
-    setLoading(true)
-    setError('')
-    try {
-      const data = await api(sourceURL(content, { path: file, offset }), null, controller.signal)
-      if (controller.signal.aborted) {
-        return
+  const load = useCallback(
+    async (file, offset) => {
+      request.current?.abort()
+      const controller = new AbortController()
+      request.current = controller
+      setLoading(true)
+      setError('')
+      try {
+        const data = await api(
+          baseSourceUrl + '&' + new URLSearchParams({ path: file, offset }),
+          null,
+          controller.signal,
+        )
+        if (controller.signal.aborted) {
+          return
+        }
+        setFiles(data.files)
+        setText((previous) => (offset === 0 ? data.text : previous + data.text))
+        setNextOffset(data.nextOffset)
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setError(error.message)
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
       }
-      setFiles(data.files)
-      setText((previous) => (offset === 0 ? data.text : previous + data.text))
-      setNextOffset(data.nextOffset)
-    } catch (error) {
-      if (!controller.signal.aborted) {
-        setError(error.message)
-      }
-    } finally {
-      if (!controller.signal.aborted) {
-        setLoading(false)
-      }
-    }
-  }
+    },
+    [api, baseSourceUrl],
+  )
 
   useEffect(() => {
     setText('')
     setNextOffset(null)
     load(path, 0)
     return () => request.current?.abort()
-  }, [path])
+  }, [path, load])
 
   return (
     <div className="source-view">

@@ -23,11 +23,11 @@ function NumericInput({ value, onChange, label, unit, identity }) {
   const id = useId()
   const [draft, setDraft] = useState(null)
   const [invalid, setInvalid] = useState(false)
-  const host = useContext(ExperienceHost)
+  const { setInvalid: reportInvalid } = useContext(ExperienceHost)
   useEffect(() => {
-    host.setInvalid?.(identity, invalid)
-    return () => host.setInvalid?.(identity, false)
-  }, [identity, invalid, host.setInvalid])
+    reportInvalid?.(identity, invalid)
+    return () => reportInvalid?.(identity, false)
+  }, [identity, invalid, reportInvalid])
   function change(event) {
     const raw = event.target.value
     setDraft(raw)

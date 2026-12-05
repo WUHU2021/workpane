@@ -73,9 +73,10 @@ export function ImageAnnotations({ content, api }) {
     observer.observe(viewport.current)
     return () => observer.disconnect()
   }, [])
+  const annotationPageUrl = listURL()
   useEffect(() => {
     const controller = new AbortController()
-    api(listURL(), null, controller.signal)
+    api(annotationPageUrl, null, controller.signal)
       .then((result) => {
         setAnnotations((previous) => [
           ...new Map([...result.annotations, ...previous].map((row) => [row.id, row])).values(),
@@ -88,7 +89,7 @@ export function ImageAnnotations({ content, api }) {
         }
       })
     return () => controller.abort()
-  }, [content.revisionId])
+  }, [api, annotationPageUrl])
   useEffect(() => {
     if (dialogMode && !modal.current.open) {
       modal.current.showModal()

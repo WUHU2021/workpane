@@ -1,5 +1,5 @@
 import { t } from './i18n.js'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { DictationField } from './dictation.jsx'
 
 export function referenceFor(data) {
@@ -14,7 +14,7 @@ export function useDisplaySession(api, workspaceId, views, apply) {
   const [clientId, setClientId] = useState(null)
   current.current = { workspaceId, views, apply }
 
-  async function exchange() {
+  const exchange = useCallback(async () => {
     if (!current.current.workspaceId || document.hidden) {
       return
     }
@@ -40,9 +40,9 @@ export function useDisplaySession(api, workspaceId, views, apply) {
       acknowledged.current = command.id
       current.current.apply(command)
     }
-  }
+  }, [api])
 
-  function poll() {
+  const poll = useCallback(() => {
     if (!inFlight.current) {
       inFlight.current = exchange()
         .catch((error) => {
@@ -56,7 +56,7 @@ export function useDisplaySession(api, workspaceId, views, apply) {
         })
     }
     return inFlight.current
-  }
+  }, [exchange])
 
   const viewKey = JSON.stringify(views)
   useEffect(() => {
@@ -67,7 +67,7 @@ export function useDisplaySession(api, workspaceId, views, apply) {
       clearInterval(interval)
       document.removeEventListener('visibilitychange', poll)
     }
-  }, [workspaceId, viewKey])
+  }, [workspaceId, viewKey, poll])
 
   async function saveSelection(pane, reference, selection) {
     if (inFlight.current) {

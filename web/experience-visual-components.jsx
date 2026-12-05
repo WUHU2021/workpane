@@ -244,6 +244,7 @@ function RecordScalarEditor({ spec, value, onChange, label, unit, identity, host
   const checkbox = useRef(null)
   const [draft, setDraft] = useState(null)
   const [invalid, setInvalid] = useState(false)
+  const reportInvalid = host.setInvalid
   useEffect(() => {
     if (checkbox.current) {
       checkbox.current.indeterminate = value === null
@@ -253,9 +254,9 @@ function RecordScalarEditor({ spec, value, onChange, label, unit, identity, host
     if (spec.type === 'number') {
       return
     }
-    host.setInvalid?.(identity, invalid)
-    return () => host.setInvalid?.(identity, false)
-  }, [identity, invalid, host.setInvalid, spec.type])
+    reportInvalid?.(identity, invalid)
+    return () => reportInvalid?.(identity, false)
+  }, [identity, invalid, reportInvalid, spec.type])
   const commit = (next) => {
     const accepted = onChange(next)
     setInvalid(!accepted)

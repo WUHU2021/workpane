@@ -207,7 +207,7 @@ export function Explorer({
   const { view, sortBy, sortDirection, expanded } = preferences
   useEffect(() => {
     writeLocal(key, preferences)
-  }, [preferences, key])
+  }, [preferences, key, writeLocal])
 
   const index = useMemo(() => folderIndex(workspace.folders), [workspace.folders])
   const byId = new Map(content.map((item) => [item.id, item]))

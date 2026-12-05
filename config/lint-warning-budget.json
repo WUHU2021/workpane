@@ -111,8 +111,7 @@
   },
   "src/experience/state-schema.js": {
     "complexity": 2,
-    "max-lines-per-function": 2,
-    "no-nested-ternary": 4
+    "max-lines-per-function": 2
   },
   "src/experience/state.js": {
     "complexity": 2,
@@ -368,13 +367,11 @@
     "complexity": 2,
     "max-lines-per-function": 1,
     "no-nested-ternary": 1,
-    "no-shadow": 2,
-    "react-hooks/exhaustive-deps": 1
+    "no-shadow": 2
   },
   "web/content-source.jsx": {
     "complexity": 1,
-    "no-shadow": 2,
-    "react-hooks/exhaustive-deps": 1
+    "no-shadow": 2
   },
   "web/dictation.jsx": {
     "complexity": 3,
@@ -392,8 +389,7 @@
     "complexity": 2,
     "max-lines": 1,
     "no-nested-ternary": 10,
-    "no-shadow": 3,
-    "react-hooks/exhaustive-deps": 1
+    "no-shadow": 3
   },
   "web/experience-context.js": {
     "max-lines-per-function": 2,
@@ -402,16 +398,14 @@
   "web/experience-visual-components.jsx": {
     "complexity": 4,
     "max-lines": 1,
-    "no-nested-ternary": 5,
-    "react-hooks/exhaustive-deps": 1
+    "no-nested-ternary": 5
   },
   "web/experience.jsx": {
     "complexity": 6,
-    "max-depth": 1,
     "max-lines": 1,
     "max-lines-per-function": 2,
     "no-shadow": 1,
-    "react-hooks/exhaustive-deps": 2
+    "react-hooks/exhaustive-deps": 1
   },
   "web/explorer.jsx": {
     "complexity": 4,
@@ -419,8 +413,7 @@
     "max-lines": 1,
     "max-lines-per-function": 1,
     "no-nested-ternary": 5,
-    "no-shadow": 3,
-    "react-hooks/exhaustive-deps": 1
+    "no-shadow": 3
   },
   "web/file-browser.jsx": {
     "complexity": 1,
@@ -437,8 +430,7 @@
     "complexity": 2,
     "max-lines": 1,
     "max-lines-per-function": 1,
-    "no-nested-ternary": 1,
-    "react-hooks/exhaustive-deps": 1
+    "no-nested-ternary": 1
   },
   "web/inline-review.jsx": {
     "complexity": 3,
@@ -450,7 +442,7 @@
     "react-hooks/exhaustive-deps": 2
   },
   "web/main.jsx": {
-    "complexity": 9,
+    "complexity": 8,
     "max-lines": 1,
     "max-lines-per-function": 2,
     "no-nested-ternary": 13,
@@ -459,8 +451,7 @@
   },
   "web/mobile-ui.jsx": {
     "complexity": 1,
-    "no-shadow": 1,
-    "react-hooks/exhaustive-deps": 1
+    "no-shadow": 1
   },
   "web/shell-menu.jsx": {
     "no-nested-ternary": 1

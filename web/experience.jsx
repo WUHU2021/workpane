@@ -679,11 +679,13 @@ export function ExperienceDocument({
   const [status, setStatus] = useState('')
   const [saving, setSaving] = useState(false)
   const [valid, setValid] = useState(true)
-  const requestReference = {
-    workspaceId: reference?.workspaceId,
-    contentId: reference?.contentId ?? reference?.id,
-    revisionId: reference?.revisionId,
-  }
+  const workspaceId = reference?.workspaceId
+  const contentId = reference?.contentId ?? reference?.id
+  const revisionId = reference?.revisionId
+  const requestReference = useMemo(
+    () => ({ workspaceId, contentId, revisionId }),
+    [workspaceId, contentId, revisionId],
+  )
   const {
     context,
     refresh: refreshTasks,
@@ -813,7 +815,7 @@ export function ExperienceDocument({
       preview,
       onAction,
       api,
-      reference,
+      requestReference,
       artifact.actions,
       context.tasks,
       context.status,

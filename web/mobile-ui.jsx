@@ -130,6 +130,7 @@ export function MobilePanel({
   const drag = useRef(null)
   const [expanded, setExpanded] = useState(!half)
   useLayoutEffect(() => {
+    const target = previousFocus.current
     const element = panel.current
     const shell = layer.current
     const viewport = window.visualViewport
@@ -158,7 +159,6 @@ export function MobilePanel({
       viewport?.removeEventListener('resize', position)
       viewport?.removeEventListener('scroll', position)
       window.removeEventListener('resize', position)
-      const target = previousFocus.current
       queueMicrotask(() => {
         if (
           target?.isConnected &&
