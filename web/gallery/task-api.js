@@ -1,3 +1,5 @@
+import { timeProblem } from '../tasks/time-problem.js'
+
 const ignoredFields = ['requestId', 'expectedVersion', 'id']
 const updateFields = (record, input) =>
   Object.assign(
@@ -106,10 +108,8 @@ function comment({ tasks, comments }, input) {
   return task
 }
 
-function setPlanDates(plan) {
-  const when = plan.schedule.when
-  const supplied = Date.parse(when.instant ?? when.local)
-  plan.scheduledAt = Number.isFinite(supplied) ? supplied : Date.now() + 3600000
+function setPlanDates(plan, scheduledAt) {
+  plan.scheduledAt = scheduledAt
   plan.expiresAt = plan.scheduledAt + 4 * 3600000
   plan.nextOccurrence = {
     id: plan.nextOccurrence?.id ?? crypto.randomUUID(),
@@ -118,16 +118,29 @@ function setPlanDates(plan) {
   }
 }
 
+function reminderInstant(input, existing) {
+  const when = input.schedule?.when ?? existing?.schedule?.when
+  if (!when) {
+    return null
+  }
+  const timing = timeProblem(when)
+  return timing.ambiguous && !when.fold ? null : (timing.instant ?? null)
+}
+
 function reminder({ plans }, input, cancel) {
   const existing = plans.find((record) => record.id === input.id)
   if (cancel && !existing) {
+    return null
+  }
+  const scheduledAt = reminderInstant(input, existing)
+  if (scheduledAt === null) {
     return null
   }
   const plan = existing ?? { id: crypto.randomUUID(), version: 0 }
   updateFields(plan, input)
   plan.state = cancel ? 'cancelled' : (input.state ?? 'active')
   plan.runState = plan.state === 'active' ? 'scheduled' : plan.state
-  setPlanDates(plan)
+  setPlanDates(plan, scheduledAt)
   plan.version++
   if (!existing) {
     plans.unshift(plan)
