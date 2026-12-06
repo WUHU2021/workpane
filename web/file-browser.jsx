@@ -419,10 +419,9 @@ export default function FileBrowser() {
             <div className="file-blank" role="alert">
               {error}
             </div>
-          ) : !parts.length && !roots ? (
-            pending
           ) : !parts.length ? (
             <section className="file-directory">
+              {!roots && pending}
               <ul>
                 {roots?.map((root) =>
                   row({ name: root.label, kind: 'directory' }, routePath([root.id])),
