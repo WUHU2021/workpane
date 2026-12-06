@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   font-family:
     Inter,
     ui-sans-serif,
@@ -540,22 +541,20 @@ dialog p {
     width: 39px;
   }
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --canvas: #1a1d29;
-    --surface: #242837;
-    --text: #edf0f8;
-    --muted: #b5bdd1;
-    --line: #3b4053;
-    --accent: #a99afa;
-    --accent-ink: #d1c6ff;
-    --accent-soft: #373060;
-    --control: #2d3245;
-    --shadow: #0002;
-    color: var(--text);
-    background: var(--canvas);
-  }
+:root:where([data-color-scheme='dark']) {
+  color-scheme: dark;
+  --canvas: #1a1d29;
+  --surface: #242837;
+  --text: #edf0f8;
+  --muted: #b5bdd1;
+  --line: #3b4053;
+  --accent: #a99afa;
+  --accent-ink: #d1c6ff;
+  --accent-soft: #373060;
+  --control: #2d3245;
+  --shadow: #0002;
+  color: var(--text);
+  background: var(--canvas);
 }
 .context-dialog {
   width: min(94vw, 620px);

@@ -314,31 +314,29 @@
   background: white;
   box-shadow: 0 1px 6px #0003;
 }
-@media (prefers-color-scheme: dark) {
-  .file-code .hljs,
-  .live-markdown .hljs {
-    color: #e6edf3;
-  }
-  .file-code .hljs-keyword,
-  .live-markdown .hljs-keyword {
-    color: #ff7b72;
-  }
-  .file-code .hljs-string,
-  .live-markdown .hljs-string {
-    color: #a5d6ff;
-  }
-  .file-code .hljs-title,
-  .live-markdown .hljs-title {
-    color: #d2a8ff;
-  }
-  .file-code .hljs-number,
-  .live-markdown .hljs-number {
-    color: #79c0ff;
-  }
-  .file-code .hljs-comment,
-  .live-markdown .hljs-comment {
-    color: #a3adba;
-  }
+:where(:root[data-color-scheme='dark']) .file-code .hljs,
+:where(:root[data-color-scheme='dark']) .live-markdown .hljs {
+  color: #e6edf3;
+}
+:where(:root[data-color-scheme='dark']) .file-code .hljs-keyword,
+:where(:root[data-color-scheme='dark']) .live-markdown .hljs-keyword {
+  color: #ff7b72;
+}
+:where(:root[data-color-scheme='dark']) .file-code .hljs-string,
+:where(:root[data-color-scheme='dark']) .live-markdown .hljs-string {
+  color: #a5d6ff;
+}
+:where(:root[data-color-scheme='dark']) .file-code .hljs-title,
+:where(:root[data-color-scheme='dark']) .live-markdown .hljs-title {
+  color: #d2a8ff;
+}
+:where(:root[data-color-scheme='dark']) .file-code .hljs-number,
+:where(:root[data-color-scheme='dark']) .live-markdown .hljs-number {
+  color: #79c0ff;
+}
+:where(:root[data-color-scheme='dark']) .file-code .hljs-comment,
+:where(:root[data-color-scheme='dark']) .live-markdown .hljs-comment {
+  color: #a3adba;
 }
 @media (max-width: 760px) {
   .file-main {

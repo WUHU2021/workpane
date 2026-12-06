@@ -307,10 +307,8 @@
     gap: 8px;
   }
 }
-@media (prefers-color-scheme: dark) {
-  .experience-error {
-    color: #ffaaa6;
-  }
+:where(:root[data-color-scheme='dark']) .experience-error {
+  color: #ffaaa6;
 }
 @media (prefers-reduced-motion: reduce) {
   .experience-document * {
