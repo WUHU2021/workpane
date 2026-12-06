@@ -79,6 +79,7 @@ test(
     })
     const interactive = await experience('experience-commit', atDraft())
 
+    content.updateWorkspace({ workspaceId: archived.id, icon: { kind: 'emoji', value: '🏠' } })
     content.changeWorkspaceStatus({ workspaceId: archived.id, action: 'archive' })
     const pageText =
       '# 固定版交接\n\n' +
@@ -297,6 +298,36 @@ test(
     assert.ok(
       !(await browse('/api/browser/task-workspaces')).items.some((space) => space.id === hidden.id),
     )
+    const scopePage = await context.newPage()
+    try {
+      for (const [path, title] of [
+        ['tasks', '任务范围'],
+        ['notifications', '通知范围'],
+      ]) {
+        await scopePage.goto(origin + '/' + path + '?workspace=' + active.id)
+        await scopePage.getByRole('button', { name: '选择工作空间范围' }).click()
+        const picker = scopePage.getByRole('dialog', { name: title, exact: true })
+        const selected = picker.getByRole('button', { name: new RegExp(active.title) })
+        await selected.locator('.lucide-mountain').waitFor()
+        assert.equal(await selected.getAttribute('aria-pressed'), 'true')
+        assert.equal(await selected.locator('.scope-check svg').count(), 1)
+        assert.equal(
+          await picker.getByRole('button', { name: new RegExp(archived.title) }).count(),
+          0,
+        )
+        if (output) {
+          await picker.screenshot({ path: join(output, path + '-scope.png') })
+        }
+        const search = picker.getByRole('searchbox', { name: '搜索工作空间' })
+        await search.fill(archived.title)
+        const archivedRow = picker.getByRole('button', { name: new RegExp(archived.title) })
+        assert.equal(await archivedRow.locator('.workspace-emoji').textContent(), '🏠')
+        await archivedRow.click()
+        assert.equal(new URL(scopePage.url()).searchParams.get('workspace'), archived.id)
+      }
+    } finally {
+      await scopePage.close()
+    }
     assert.ok(
       !(await browse('/api/browser/tasks?view=all')).items.some(
         (task) => task.workspaceId === hidden.id,

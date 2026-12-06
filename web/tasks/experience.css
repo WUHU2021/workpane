@@ -427,17 +427,126 @@
   background: var(--surface);
   padding: 16px 12px;
 }
-.task-scope-content .scope-row {
+.task-scope-content {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.scope-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding-inline: 11px;
+  color: var(--muted);
+}
+.scope-search:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.scope-search svg {
+  flex: none;
+}
+.task-scope-content .scope-search input[type='search'] {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
   border: 0;
   background: transparent;
-  min-height: 46px;
-  font-size: 14px;
-  padding: 10px 12px;
+  color: var(--text);
+  font: inherit;
+  outline: none;
 }
-.task-scope-content .scope-row span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.scope-shortcuts {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+.task-scope-content .scope-row,
+.task-panel .task-scope-content button.scope-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.875rem;
+  text-align: start;
+}
+.task-scope-content button.scope-row:hover {
+  background: var(--canvas);
+}
+.task-scope-content button.scope-row[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 650;
+}
+.scope-row-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--canvas);
+  color: var(--accent-ink);
+}
+.scope-row-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.scope-row-title small {
+  margin-inline-start: 6px;
+  color: var(--muted);
+}
+.scope-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.scope-check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  color: var(--accent-ink);
+}
+.scope-workspaces details {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+}
+.scope-workspaces summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 8px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.scope-workspaces summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-inline-start: auto;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.scope-workspaces details[open] summary::after {
+  transform: rotate(225deg);
+}
+.scope-empty {
+  margin: 4px 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 /* Object sheets: content first, properties second, audit last. */
 body .mobile-panel.task-panel {
