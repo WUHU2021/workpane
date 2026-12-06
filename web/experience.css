@@ -364,6 +364,43 @@
 .experience-anchor {
   position: relative;
 }
+/* Restore nested group, heading, adjacent text, and eyebrow gaps across anchors. */
+.experience-document
+  :is(.openui-intelligent-col, .experience-grid, .openui-intelligent-card)
+  .openui-intelligent-flow
+  > *
+  + * {
+  margin-block-start: var(--openui-intelligent-space-group, 12px);
+}
+.experience-document
+  .openui-intelligent-flow
+  > :is(.openui-intelligent-title, [data-experience-component='Title'])
+  + * {
+  margin-block-start: var(--openui-intelligent-space-group, 12px);
+}
+.experience-document
+  .openui-intelligent-flow
+  > :is(.openui-intelligent-text, [data-experience-component='Text'])
+  + :is(.openui-intelligent-text, [data-experience-component='Text']) {
+  margin-block-start: var(--openui-intelligent-space-group, 12px);
+}
+.experience-document
+  .openui-intelligent-flow
+  > :is(.openui-intelligent-title, [data-experience-component='Title'])
+  + :is(
+    .openui-intelligent-text,
+    .openui-intelligent-caption,
+    [data-experience-component='Text'],
+    [data-experience-component='Caption']
+  ) {
+  margin-block-start: var(--openui-intelligent-space-inner, 8px);
+}
+.experience-document
+  .openui-intelligent-flow
+  > :is(.openui-intelligent-caption, [data-experience-component='Caption'])
+  + :is(.openui-intelligent-title, [data-experience-component='Title']) {
+  margin-block-start: var(--openui-intelligent-space-tight, 4px);
+}
 .experience-anchor.has-notes {
   border-inline-start: 3px solid var(--accent);
   padding-inline-start: 9px;

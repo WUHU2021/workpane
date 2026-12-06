@@ -1,3 +1,4 @@
+import { SPACING_COMPONENTS, SPACING_PRESETS } from './layout-spacing.js'
 import { calculationsSchema } from './calculation-contract.js'
 import { z } from 'zod/v4'
 import {
@@ -273,13 +274,30 @@ export const catalogGroups = {
 }
 export function createExperienceLibrary({ components = {}, decorate = (c) => c } = {}) {
   const names = new Set(Object.values(catalogGroups).flat())
+  const gap = z.union([z.enum(Object.keys(SPACING_PRESETS)), z.number()]).optional()
+  const spacingOptions = Object.entries(SPACING_PRESETS)
+    .map(([name, units]) => `${name} (${units * 4} px)`)
+    .join(', ')
+  const upstreamComponents = Object.values(upstream.components)
+    .filter((component) => names.has(component.name))
+    .map((component) => {
+      const decorated = { ...component, component: decorate(component.component, component.name) }
+      if (!SPACING_COMPONENTS.has(component.name)) {
+        return decorated
+      }
+      return {
+        ...decorated,
+        props: component.props.extend({ gap }),
+        description:
+          component.description +
+          ` Gap presets are ${spacingOptions}. Numeric gaps are 4 px units.`,
+      }
+    })
   return createLibrary({
     id: CATALOG,
     root: 'Col',
     components: [
-      ...Object.values(upstream.components)
-        .filter((c) => names.has(c.name))
-        .map((c) => ({ ...c, component: decorate(c.component, c.name) })),
+      ...upstreamComponents,
       ...Object.entries(wrapperSchemas).map(([name, props]) =>
         defineComponent({
           name,
@@ -361,6 +379,7 @@ export function getAuthorPackage(groups = Object.keys(catalogGroups)) {
         additionalRules: [
           'Guard nullable arithmetic; test clearing, real zero and boundaries. Keep current totals, summaries, status and next steps aligned, including withdrawal of evidence. A remaining estimate cannot retain a complete/confirmed label; date historical quotations.',
           'For algorithms, simulation, scheduling or geometry, declare bounded pure JavaScript calculations. Read their typed outputs through $derived_<id>; outputs cannot be written or saved as user input. No network, clock, random or host side effects.',
+          'Use paired for labels and values, compact for headings and figures or related controls, group for nearby reading blocks and section for distinct sections. Check large vertical gaps in phone previews. Keep touch targets at least 44 CSS px.',
           'Exact budgets, counts and constraints need precise entry. Place the relevant field one edit layer from its reading location, with the changed result nearby; keep the main exploration parameter visible.',
           '@Each is read-only; RecordField edits one scalar property of a stable-id record, KeyedRows handles simple amount rows.',
           'Use Playback only with view-scoped state; play is a local exploration, not scheduled or persisted work.',

@@ -16,6 +16,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
   browser:
+    name: browser (${{ matrix.browser }})
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -38,6 +39,8 @@ jobs:
       - run: ${{ matrix.command }}
       - if: matrix.browser == 'chromium'
         run: npm run test:scenarios
+      - if: matrix.browser == 'webkit'
+        run: EXPERIENCE_BROWSER=webkit node test/e2e/experience-calculation-input-ui.mjs
   release-smoke:
     runs-on: ubuntu-latest
     steps:

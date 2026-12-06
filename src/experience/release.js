@@ -15,6 +15,7 @@ export const experienceRelease = Object.freeze({
   policy: POLICY,
   authorContractHash: digest([
     'catalog.js',
+    'layout-spacing.js',
     'presentation-catalog.js',
     'calculation-contract.js',
     'contracts.js',

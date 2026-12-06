@@ -104,6 +104,12 @@ Patch only touched paths, never a stale complete form. For example:
 
 Those placeholders must be replaced with returned IDs. A read returns `values`, `version`, `pathVersions`, `historical`, `revisionId`. Disjoint edits can merge from an older version. An overlapping edit returns `STATE_CONFLICT` with current version and conflict paths; retain the local input for resolution. Record identity is immutable and numeric array indexes are rejected. Array reordering is a whole-array change and conservatively conflicts with concurrent child edits. Superseded revisions read frozen snapshots and cannot save current state.
 
+## Compact layout
+
+Use `Col`, `Row` or `Grid` to group related controls, headings and figures. Their optional `gap` accepts `"paired"` (4 CSS px) for a label and value, `"compact"` (8 px) for related controls or a heading and figure, `"group"` (12 px) for nearby reading blocks and `"section"` (20 px) for separate sections. Numeric gaps still use 4 CSS px units. Keep touch targets at least 44 CSS px and check at 320 and 390 CSS px.
+
+At widths up to 430 CSS px, previews report `spacingWarnings` for visible `Col` stacks and `Grid` layouts that render as one column. Each item reports the measured `gap` and advisory `limit` in CSS pixels, along with `layout`, `before` and `after` IDs where available. Review more than 12 px within a group or 24 px between sections. Valid recalculations keep the last drawing visible until new results arrive. Invalid inputs and failed calculations withhold affected results.
+
 ## Captures and real actions
 
 Use `workpane_capture_preview` with a draft target `{kind:"draft",draftId,draftVersion}` or published target `{kind:"published",contentId,revisionId}`. Default viewport is 390 × 844. Width 320–1440, height 480–1080; light/dark themes, current palette and locale values come from the shared capture schema. Each frame returns up to 200 distinct currently visible target IDs; open a disclosure and recapture to discover its fields. Named statement IDs remain preferred. Inline components may have parser-generated IDs such as `more.1`; read these from the current source's capture rather than guessing or reusing them after a source edit. They are preview targets, not persistent annotation anchors. Up to 12 actions use `target` IDs:

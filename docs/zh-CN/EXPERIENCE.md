@@ -36,6 +36,12 @@ Experience 使用 `workpane.experience/1` 格式。以当前部署返回的 sche
 
 `workpane_experience_state_read` 按 `contentId`、`revisionId` 和 `scope` 读取。写入时发送 `expectedVersion`、`requestId` 和变更路径。例如 `{path:["rows",{recordId:"candidate"},"amount"],value:null}`。不同路径的变更可合并。重叠修改时提示冲突并保留输入，读回后只重提需要修改的路径。不要重传旧快照覆盖他人修改。历史修订是只读快照。
 
+## 紧凑布局
+
+用 `Col`、`Row` 或 `Grid` 将相关的控件、标题与图形归组。可选的 `gap` 接受 `"paired"`（4 CSS px，标签与值）、`"compact"`（8 px，同组控件或标题与图）、`"group"`（12 px，相邻阅读块）和 `"section"`（20 px，独立章节）。数字间距继续以 4 CSS px 为单位。触控区至少 44 CSS px，并在 320 和 390 CSS px 验证。
+
+视口宽度不超过 430 CSS px 时，预览通过 `spacingWarnings` 提示可见 `Col` 和实际排成单列的 `Grid` 中的纵向留白。每项返回实际 `gap`、建议 `limit`（均为 CSS px），以及可用的 `layout`、`before`、`after` 标识。检查组内超过 12 px 和章节间超过 24 px 的间距。有效重算期间保留上一帧图形，结果返回后原位更新。输入无效或计算失败时隐藏受影响的结果。
+
 ## 捕获与动作
 
 预览可指定 320 或 390 像素窄屏、浅深主题和 `locale`，返回图像和诊断。用命名语句 ID 定位控件，通过 `click`、`fill`、`select`、`check`、`slide` 验证关键变化。对 `InlineEdit` 先点击 `id:edit`，验证结束后用 `id:close` 收起。试算要检查清空、零、正常和边界输入，确保所有相关结果随之变化。

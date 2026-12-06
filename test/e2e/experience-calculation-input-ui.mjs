@@ -1,5 +1,5 @@
 import { build, preview } from 'vite'
-import { chromium } from 'playwright'
+import { chromium, webkit } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -24,9 +24,88 @@ const server = await preview({
   build: { outDir: buildDir },
   preview: { host: '127.0.0.1', port: 0 },
 })
-const browser = await chromium.launch()
+const isWebKit = process.env.EXPERIENCE_BROWSER === 'webkit'
+const executablePath = isWebKit ? process.env.EXPERIENCE_WEBKIT_EXECUTABLE : undefined
+const browser = await (isWebKit ? webkit : chromium).launch({ executablePath })
+const fixtureUrl = new URL(
+  'test/e2e/experience-calculation-input.html',
+  server.resolvedUrls.local[0],
+)
+
+function observeLayout(node) {
+  node.focus({ preventScroll: true })
+  window.scrollBy(0, node.getBoundingClientRect().top - 170)
+  const graphic = document.querySelector('[data-experience-id="diagram"] svg')
+  window.originalGraphic = graphic
+  const snapshot = () => ({
+    scroll: window.scrollY,
+    height: document.documentElement.scrollHeight,
+    visible: getComputedStyle(graphic).visibility === 'visible',
+    sameGraphic: graphic === document.querySelector('[data-experience-id="diagram"] svg'),
+    focused: node === document.activeElement,
+  })
+  window.layoutBefore = snapshot()
+  const documentRoot = document.querySelector('.experience-document')
+  const observer = new MutationObserver(() => {
+    if (documentRoot.getAttribute('aria-busy') === 'true') {
+      window.pendingLayout = { busy: 'true', ...snapshot() }
+      observer.disconnect()
+    }
+  })
+  observer.observe(documentRoot, { attributes: true, attributeFilter: ['aria-busy'] })
+}
+
+async function readCalculationDiagnostics(page) {
+  return page.evaluate(() => ({
+    preview: window.__workpaneExperiencePreview,
+    pendingLayout: window.pendingLayout,
+  }))
+}
+
+async function checkStableRecalculation() {
+  const page = await browser.newPage({ viewport: { width: 320, height: 440 } })
+  try {
+    await page.goto(fixtureUrl.href + '?layout=after')
+    const slider = page.getByRole('slider', { name: 'Encoder layers' })
+    const output = page.locator('[data-experience-id="diagram"] svg')
+    const grid = page.locator('[data-experience-id="settings"] .experience-grid')
+    await output.getByText('× 6', { exact: true }).first().waitFor()
+    assert.equal(await grid.evaluate((element) => getComputedStyle(element).gap), '8px')
+    await slider.evaluate(observeLayout)
+    await page.keyboard.press('ArrowRight')
+    // The SVG layer label uses the input directly, while the metrics use the worker result.
+    await page.locator('[data-experience-id="metrics"]').getByText('13', { exact: true }).waitFor()
+    await output.getByText('× 7', { exact: true }).waitFor()
+    const { layoutBefore, pendingLayout } = await page.evaluate(() => ({
+      layoutBefore: window.layoutBefore,
+      pendingLayout: window.pendingLayout,
+    }))
+    assert(
+      layoutBefore.scroll > 0 && layoutBefore.visible && layoutBefore.focused,
+      'start with a scrolled viewport, visible figure, and focused slider',
+    )
+    assert.deepEqual(pendingLayout, { busy: 'true', ...layoutBefore })
+    assert.deepEqual(
+      await output.evaluate((element) => [
+        window.scrollY,
+        document.documentElement.scrollHeight,
+        getComputedStyle(element).visibility,
+        element === window.originalGraphic,
+      ]),
+      [layoutBefore.scroll, layoutBefore.height, 'visible', true],
+    )
+    assert(await slider.evaluate((node) => node === document.activeElement))
+    await page.screenshot({ path: `${out}/${isWebKit ? 'webkit' : 'chromium'}-stable.png` })
+  } catch (error) {
+    console.error(await readCalculationDiagnostics(page))
+    throw error
+  } finally {
+    await page.close()
+  }
+}
 try {
-  for (const width of [390, 1280]) {
+  await checkStableRecalculation()
+  for (const width of isWebKit ? [] : [390, 1280]) {
     for (const colorScheme of ['light', 'dark']) {
       const page = await browser.newPage({ viewport: { width, height: 844 }, colorScheme })
       const errors = []
@@ -39,6 +118,16 @@ try {
           console.log(await page.locator('body').innerText(), errors)
           throw e
         })
+      const supporting = page.locator('[data-experience-id="supporting"]')
+      assert.equal(
+        await supporting.evaluate((element) =>
+          Math.round(
+            element.getBoundingClientRect().top -
+              element.previousElementSibling.getBoundingClientRect().bottom,
+          ),
+        ),
+        12,
+      )
       await page.locator('[data-experience-id="editor:edit"]').click()
       const field = page.locator('[data-experience-id="amount"] input')
       for (const raw of ['', 'bad']) {
@@ -81,9 +170,12 @@ try {
       await page.close()
     }
   }
-  console.log(
-    'Passed required blank/invalid, stale display suppression, zero and nullable recovery in four viewport/theme configurations.',
-  )
+  console.log('Passed stable recalculation.')
+  if (!isWebKit) {
+    console.log(
+      'Passed invalid-input and recovery scenarios in four viewport and theme configurations.',
+    )
+  }
 } finally {
   await browser.close()
   await new Promise((resolve) => server.httpServer.close(resolve))
