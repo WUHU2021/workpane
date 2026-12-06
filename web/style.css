@@ -299,6 +299,10 @@ summary {
 .panels.split {
   grid-template-rows: minmax(0, var(--ratio)) var(--pane-gap, 6px) minmax(0, 1fr);
 }
+.panels.split-horizontal {
+  grid-template-columns: minmax(0, var(--ratio)) var(--pane-gap, 6px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
 .pane {
   display: flex;
   flex-direction: column;
