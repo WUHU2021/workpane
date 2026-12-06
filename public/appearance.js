@@ -14,6 +14,14 @@
   if (palette) {
     root.dataset.workpanePalette = palette
   }
+  try {
+    if (sessionStorage.getItem('workpane.refresh-pending') === 'true') {
+      sessionStorage.removeItem('workpane.refresh-pending')
+      root.dataset.workpaneRefreshing = 'true'
+    }
+  } catch {
+    // Appearance still applies when session storage is unavailable.
+  }
   const themeColors = document.querySelectorAll('meta[name="theme-color"]')
   const color = [...themeColors].find((meta) => meta.media.includes(scheme))?.content
   if (color) {

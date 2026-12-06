@@ -1,3 +1,4 @@
+import { LoadingPlaceholder } from './loading-feedback.jsx'
 import { appHref, appRequest, galleryMode } from './browser-runtime.js'
 import { t, locale } from './i18n.js'
 import { useEffect, useState } from 'react'
@@ -35,11 +36,7 @@ function ReadStatus({ resource }) {
     )
   }
   if (!resource.data) {
-    return (
-      <p className="home-read-status" role="status">
-        {t('global-home.loading')}
-      </p>
-    )
+    return <LoadingPlaceholder label={t('global-home.loading')} shape="list" />
   }
   return null
 }

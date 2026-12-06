@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { chromium, webkit } from 'playwright'
 import { preview } from 'vite'
 import { checkDemoFixtures, checkGalleryLocalization } from './gallery-localization.mjs'
+import { resetGallery } from './gallery-navigation.mjs'
 
 checkDemoFixtures()
 
@@ -157,7 +158,7 @@ async function exploreTutorial(page) {
   await second.goto(page.url())
   await metric(second, 12)
   await second.close()
-  await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  await resetGallery(page)
   await metric(page, 12)
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.getByRole('button', { name: /^Workspace menu$/i }).click()
@@ -223,9 +224,9 @@ async function manageWorkspace(page) {
     .waitFor()
   await nav(page, 'Home')
   await visible(page, 'Temporary demo workspace')
-  await page.getByRole('button', { name: 'Reset', exact: true }).click()
-  await page.getByText('Temporary demo workspace', { exact: true }).waitFor({ state: 'hidden' })
+  await resetGallery(page)
   await visible(page, 'Tutorial')
+  assert.equal(await page.getByText('Temporary demo workspace', { exact: true }).count(), 0)
 }
 
 async function exploreFiles(page) {

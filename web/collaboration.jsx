@@ -1,3 +1,4 @@
+import { LoadingPlaceholder } from './loading-feedback.jsx'
 import { t } from './i18n.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DictationField } from './dictation.jsx'
@@ -197,13 +198,13 @@ export function ContextDialog({
         {error && <p role="alert">{error}</p>}
         <section>
           <h3>{t('collaboration.current-workstation')}</h3>
-          <p>
-            {clientId ? (
+          {clientId ? (
+            <p>
               <code title={t('collaboration.to-specify-a-presentation-target')}>{clientId}</code>
-            ) : (
-              t('collaboration.connecting')
-            )}
-          </p>
+            </p>
+          ) : (
+            <LoadingPlaceholder label={t('collaboration.connecting')} shape="compact" />
+          )}
           {activeSelections.length > 0 && (
             <ul className="context-list">
               {activeSelections.map((item) => (
@@ -222,7 +223,7 @@ export function ContextDialog({
         <section>
           <h3>{t('collaboration.shared-status')}</h3>
           {!workspace ? (
-            <p>{t('collaboration.loading')}</p>
+            <LoadingPlaceholder label={t('collaboration.loading')} />
           ) : !workspace.keys.length && !content?.keys.length ? (
             <p>{t('collaboration.there-is-currently-no-shared-status-saved')}</p>
           ) : (

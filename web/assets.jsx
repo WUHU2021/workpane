@@ -1,3 +1,4 @@
+import { LoadingPlaceholder } from './loading-feedback.jsx'
 import { localizeError, t } from './i18n.js'
 import {
   lazy,
@@ -16,7 +17,7 @@ import './asset.css'
 import './file-browser.css'
 
 const FilePdf = lazy(() => import('./file-pdf.jsx'))
-const loading = <p role="status">{t('assets.reading-pdf')}</p>
+const loading = <LoadingPlaceholder label={t('assets.reading-pdf')} shape="pdf" />
 
 export function AssetPdf({ url }) {
   return (

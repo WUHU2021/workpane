@@ -1,3 +1,4 @@
+import { LoadingPlaceholder } from './loading-feedback.jsx'
 import {
   appHref,
   appLocation,
@@ -76,11 +77,7 @@ const fileSize = (size) =>
       ? Math.round(size / 1024) + ' KiB'
       : (size / 1024 ** 2).toFixed(1) + ' MiB'
 const wrapPreference = 'workpane.file-browser.wrap'
-const pending = (
-  <div className="file-blank" role="status">
-    {t('file-browser.opening')}
-  </div>
-)
+const pending = <LoadingPlaceholder label={t('file-browser.opening')} />
 async function fetchEntry(parts, signal, params = {}) {
   const response = await appRequest(
     routePath(parts, '/files/_entry') + '?' + new URLSearchParams(params),
@@ -95,7 +92,7 @@ async function fetchEntry(parts, signal, params = {}) {
 
 export default function FileBrowser() {
   const [pathname, setPathname] = useState(appLocation().pathname)
-  const [roots, setRoots] = useState([])
+  const [roots, setRoots] = useState(null)
   const [entry, setEntry] = useState(null)
   const [siblings, setSiblings] = useState([])
   const [error, setError] = useState('')
@@ -115,7 +112,7 @@ export default function FileBrowser() {
   const copyDialog = useRef(null)
   const main = useRef(null)
   const parts = pathParts(pathname)
-  const rootName = roots.find((root) => root.id === parts[0])?.label ?? parts[0]
+  const rootName = roots?.find((root) => root.id === parts[0])?.label ?? parts[0]
   const live = entry && !['video', 'audio'].includes(entry.kind)
 
   useEffect(() => {
@@ -313,8 +310,11 @@ export default function FileBrowser() {
             />
             <aside className="file-sidebar">
               <h2>{t('file-browser.location')}</h2>
+              {!roots && !error && (
+                <LoadingPlaceholder label={t('file-browser.opening')} shape="list" />
+              )}
               <ul>
-                {roots.map((root) =>
+                {roots?.map((root) =>
                   row(
                     { name: root.label, kind: 'directory' },
                     routePath([root.id]),
@@ -421,8 +421,9 @@ export default function FileBrowser() {
             </div>
           ) : !parts.length ? (
             <section className="file-directory">
+              {!roots && pending}
               <ul>
-                {roots.map((root) =>
+                {roots?.map((root) =>
                   row({ name: root.label, kind: 'directory' }, routePath([root.id])),
                 )}
               </ul>

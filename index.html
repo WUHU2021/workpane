@@ -9,6 +9,67 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/workpane-180.png" />
     <title>Workpane</title>
+    <style>
+      /* Color the initial canvas before the application styles and bundle arrive. */
+      :where(html) {
+        background: #f8f5ef;
+      }
+      :where(html[data-color-scheme='light']) {
+        color-scheme: light;
+      }
+      :where(html[data-workpane-palette='ocean']) {
+        background: #eef4f8;
+      }
+      :where(html[data-workpane-palette='forest']) {
+        background: #eef4ee;
+      }
+      :where(html[data-workpane-palette='amber']) {
+        background: #f8f1e7;
+      }
+      :where(html[data-color-scheme='dark']) {
+        background: #201a20;
+        color-scheme: dark;
+      }
+      :where(html[data-color-scheme='dark'][data-workpane-palette='ocean']) {
+        background: #141f2a;
+      }
+      :where(html[data-color-scheme='dark'][data-workpane-palette='forest']) {
+        background: #17251e;
+      }
+      :where(html[data-color-scheme='dark'][data-workpane-palette='amber']) {
+        background: #281e17;
+      }
+      html[data-workpane-refreshing] #root:empty::before {
+        content: '';
+        display: block;
+        width: min(240px, 55vw);
+        height: 12px;
+        border-radius: 8px;
+        margin: 32px 24px;
+        background: color-mix(in srgb, CanvasText 13%, transparent);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        html[data-workpane-refreshing] #root:empty::before {
+          background: linear-gradient(
+              90deg,
+              transparent 30%,
+              color-mix(in srgb, CanvasText 23%, transparent),
+              transparent 70%
+            )
+            color-mix(in srgb, CanvasText 10%, transparent);
+          background-size: 260% 100%;
+          animation: workpane-boot-sweep 1.5s ease-in-out infinite;
+        }
+        @keyframes workpane-boot-sweep {
+          from {
+            background-position: 100% 0;
+          }
+          to {
+            background-position: 0% 0;
+          }
+        }
+      }
+    </style>
     <script src="/appearance.js"></script>
   </head>
   <body>

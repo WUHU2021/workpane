@@ -1,3 +1,4 @@
+import { LoadingPlaceholder } from '../loading-feedback.jsx'
 import { appHref, appRequest } from '../browser-runtime.js'
 import { t } from '../i18n.js'
 import { PropertyPopover } from './property-popover.jsx'
@@ -1114,8 +1115,10 @@ export default function Tasks({
           )}
         </DetailPanel>
       )}
-      {!data.data && !data.error && <p role="status">{t('experience-components.reading-tasks')}</p>}
-      {data.data && !groups.size && (
+      {(!data.data || (data.pending && !groups.size)) && !data.error && (
+        <LoadingPlaceholder label={t('experience-components.reading-tasks')} shape="list" />
+      )}
+      {data.data && !data.pending && !groups.size && (
         <EmptyState icon={CheckCheck} title={t('tasks.it-s-empty')}>
           {t('tasks.change-the-view-or-add-something')}
         </EmptyState>
