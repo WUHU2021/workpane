@@ -1,3 +1,4 @@
+import { LoadingPlaceholder } from './loading-feedback.jsx'
 import { t } from './i18n.js'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react'
@@ -178,7 +179,7 @@ export default function FilePdf({ url }) {
       </div>
       <div className="pdf-scroll" ref={viewport}>
         {error && <p role="alert">{error}</p>}
-        {drawing && !error && <p role="status">{t('assets.reading-pdf')}</p>}
+        {drawing && !error && <LoadingPlaceholder label={t('assets.reading-pdf')} shape="pdf" />}
         <canvas
           ref={canvas}
           aria-label={t('file-pdf.pdf-article') + page + t('file-pdf.page')}

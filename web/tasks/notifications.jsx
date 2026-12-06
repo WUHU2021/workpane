@@ -1,3 +1,4 @@
+import { LoadingPlaceholder } from '../loading-feedback.jsx'
 import { appHref, appLocation } from '../browser-runtime.js'
 import { t } from '../i18n.js'
 import { RepeatFields, repeatLabel } from './repeat.jsx'
@@ -781,7 +782,9 @@ export default function Notifications({
       <ErrorLine error={receipt.error} />
       <ErrorLine error={data.error} retry={data.load} />
       <ErrorLine error={cancel.error} retry={cancel.conflict ? data.load : null} />
-      {!center && !data.error && <p role="status">{t('notifications.loading-notifications')}</p>}
+      {(!center || (data.pending && !items.length && !plans.length)) && !data.error && (
+        <LoadingPlaceholder label={t('notifications.loading-notifications')} shape="list" />
+      )}
       <section
         aria-busy={data.pending}
         inert={data.pending || undefined}

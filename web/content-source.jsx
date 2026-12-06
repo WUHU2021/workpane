@@ -1,3 +1,4 @@
+import { LoadingPlaceholder } from './loading-feedback.jsx'
 import { readPreference, writePreference } from './browser-runtime.js'
 import { t } from './i18n.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -86,7 +87,7 @@ export function SourceView({ content, api }) {
         ) : (
           <span title={path}>{path}</span>
         )}
-        {loading && <span role="status">{t('content-source.reading')}</span>}
+        {loading && <LoadingPlaceholder label={t('content-source.reading')} shape="compact" />}
         <button
           type="button"
           className="button source-wrap"

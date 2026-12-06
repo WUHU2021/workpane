@@ -1,19 +1,10 @@
-import { appHref, galleryMode } from './browser-runtime.js'
+import { appHref } from './browser-runtime.js'
 import { t } from './i18n.js'
 import { useLayoutEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  Bell,
-  ChevronDown,
-  ChevronUp,
-  House,
-  Layers3,
-  ListTodo,
-  RotateCw,
-  Settings,
-  X,
-} from 'lucide-react'
+import { Bell, ChevronDown, ChevronUp, House, Layers3, ListTodo, Settings, X } from 'lucide-react'
 import './mobile.css'
+import { RefreshButton } from './refresh-button.jsx'
 
 export function IconAction({ icon: Icon, label, children, ...props }) {
   return (
@@ -106,15 +97,7 @@ export function ShellBar({
               <span key={key} className="core-nav-slot" aria-hidden="true" />
             ),
           )}
-          <button
-            type="button"
-            className="core-nav-reload"
-            aria-label={t(galleryMode ? 'gallery.reset' : 'mobile-ui.refresh-page')}
-            title={t(galleryMode ? 'gallery.reset' : 'mobile-ui.refresh-page')}
-            onClick={() => window.location.reload()}
-          >
-            <RotateCw size={20} aria-hidden="true" />
-          </button>
+          <RefreshButton />
         </nav>
         {actions}
       </div>

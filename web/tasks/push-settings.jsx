@@ -1,3 +1,4 @@
+import { LoadingPlaceholder } from '../loading-feedback.jsx'
 import { galleryMode } from '../browser-runtime.js'
 import { t } from '../i18n.js'
 import { deviceZone } from './time-ui.jsx'
@@ -126,6 +127,9 @@ export default function PushSettings({ worker, workerError }) {
   return (
     <section className="task-settings">
       <ErrorLine error={settings.error} retry={settings.load} />
+      {!settings.data && !settings.error && (
+        <LoadingPlaceholder label={t('settings.loading-notifications')} shape="list" />
+      )}
 
       {settings.data && (
         <div className="task-form ux-settings-list">

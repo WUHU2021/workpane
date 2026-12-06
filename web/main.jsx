@@ -1,3 +1,4 @@
+import { LoadingPlaceholder } from './loading-feedback.jsx'
 import {
   appHref,
   appLocation,
@@ -68,7 +69,7 @@ const LazyExperienceDocument = lazy(() =>
 )
 function ExperienceDocument(props) {
   return (
-    <Suspense fallback={<p role="status">{t('main.opening-interactive-page')}</p>}>
+    <Suspense fallback={<LoadingPlaceholder label={t('main.opening-interactive-page')} />}>
       <LazyExperienceDocument {...props} />
     </Suspense>
   )
@@ -196,6 +197,23 @@ function Button({
     </button>
   )
 }
+function EmptyPaneContent({ loading, kind }) {
+  if (loading) {
+    return (
+      <LoadingPlaceholder
+        label={t('file-browser.opening')}
+        shape={kind === 'pdf' ? 'pdf' : 'document'}
+      />
+    )
+  }
+  return (
+    <div className="blank">
+      <Layers3 size={32} />
+      <p>{t('main.nothing-open-in-this-pane')}</p>
+    </div>
+  )
+}
+
 function Pane({
   workspaceId,
   workspaceTitle,
@@ -217,6 +235,7 @@ function Pane({
   recordVisit,
   restore,
   suspended,
+  workspacePending,
 }) {
   const [displayed, setDisplayed] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -237,6 +256,7 @@ function Pane({
   const rev = reference?.follow ? current?.revisionId : reference?.rev
   const currentStatus = current?.status
   const data = id && displayed?.workspaceId === workspaceId ? displayed : null
+  const opening = !error && (loading || workspacePending)
   const visited = useRef(null)
   function reveal(next, message = '') {
     clearTimeout(frameLoad.current?.timer)
@@ -425,7 +445,7 @@ function Pane({
       onPointerDown={() => setActive(index)}
       onFocus={() => setActive(index)}
     >
-      <header className="pane-bar">
+      <header className="pane-bar" data-opening={opening || undefined}>
         {canGoBack && (
           <Button
             icon={ArrowLeft}
@@ -612,7 +632,7 @@ function Pane({
           />
         </div>
       </header>
-      <div className="pane-body" ref={paneBody} aria-busy={loading || undefined}>
+      <div className="pane-body" ref={paneBody} aria-busy={opening || undefined}>
         {review.pick && (
           <span className="pane-review-prompt" role="status">
             {t('main.click-on-a-control-with-a-contour')}
@@ -647,10 +667,7 @@ function Pane({
               </Button>
             </div>
           ) : !data ? (
-            <div className="blank">
-              <Layers3 size={32} />
-              <p>{id ? t('file-browser.opening') : t('main.nothing-open-in-this-pane')}</p>
-            </div>
+            <EmptyPaneContent loading={Boolean(id || opening)} kind={current?.kind} />
           ) : data.kind === 'experience' ? (
             <ExperienceDocument
               key={data.revisionId}
@@ -1505,10 +1522,8 @@ function App({
               </Button>
             </p>
           )}
-          {mode === 'workspaces' && spacesLoading && (
-            <p className="empty-list" role="status">
-              {t('main.loading-workspace')}
-            </p>
+          {mode === 'workspaces' && spacesLoading && !sections.length && (
+            <LoadingPlaceholder label={t('main.loading-workspace')} shape="list" />
           )}
           {mode === 'workspaces' && !spacesLoading && !error && sections.length === 0 && (
             <p className="empty-list">
@@ -1631,6 +1646,9 @@ function App({
                     )}
                     <Pane
                       workspaceId={spaceIds[index]}
+                      workspacePending={Boolean(
+                        spaceIds[index] && !paneSpaces[index].error && !paneSpaces[index].data,
+                      )}
                       workspaceTitle={layout.split ? paneSpaces[index]?.data?.title : null}
                       canGoBack={layout.trails[index].length > 0}
                       goBack={goBack}
@@ -1966,7 +1984,7 @@ function CoreRouter() {
         </div>
       )}
       {!home && !taskPortal && !isWorkspace && !directory && !settings && (
-        <Suspense fallback={<p role="status">{t('main.opening-file-browser')}</p>}>
+        <Suspense fallback={<LoadingPlaceholder label={t('main.opening-file-browser')} />}>
           <FileBrowser />
         </Suspense>
       )}
@@ -2011,7 +2029,7 @@ function ExperiencePreview({ example = false }) {
           api={api}
         />
       ) : (
-        <p role="status">{t('file-browser.opening')}</p>
+        <LoadingPlaceholder label={t('file-browser.opening')} />
       )}
     </main>
   )

@@ -9,6 +9,31 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { chromium, webkit } from '@playwright/test'
 
+async function openSlowNotificationSettings(page) {
+  await page.evaluate(() => {
+    const original = window.fetch
+    window.fetch = async (resource, options) => {
+      if (new URL(resource, location.href).pathname === '/api/browser/task-settings') {
+        await new Promise((resolve) => setTimeout(resolve, 1300))
+      }
+      return original(resource, options)
+    }
+    window.restoreSettingsFetch = () => {
+      window.fetch = original
+    }
+  })
+  try {
+    await page.getByRole('link', { name: '设置', exact: true }).click()
+    const panel = page.getByRole('region', { name: '通知', exact: true })
+    await panel.locator('.loading-placeholder[data-visible]').waitFor()
+    assert.equal(await panel.getByText('免打扰', { exact: true }).count(), 0)
+    await panel.getByText('免打扰', { exact: true }).waitFor()
+    return panel
+  } finally {
+    await page.evaluate(() => window.restoreSettingsFetch())
+  }
+}
+
 async function openDelayedDetail(page, trigger, title, loaded) {
   await page.evaluate(() => {
     const original = window.fetch
@@ -482,8 +507,7 @@ test(
     await reminderDetail.getByText('Updated notification preview', { exact: true }).waitFor()
     await reminderDetail.getByRole('button', { name: '关闭', exact: true }).click()
     assert.equal(await page.getByRole('button', { name: '通知设置', exact: true }).count(), 0)
-    await page.getByRole('link', { name: '设置', exact: true }).click()
-    const panel = page.getByRole('region', { name: '通知', exact: true })
+    const panel = await openSlowNotificationSettings(page)
     await panel.getByText('免打扰', { exact: true }).click()
     for (const [width, height] of [
       [360, 420],

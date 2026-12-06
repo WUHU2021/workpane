@@ -1,3 +1,4 @@
+import { LoadingPlaceholder } from './loading-feedback.jsx'
 import { palettes } from './appearance.js'
 import { appRequest } from './browser-runtime.js'
 import { chooseLanguage, languages, locale, t } from './i18n.js'
@@ -34,10 +35,30 @@ function DisplayMode({ appearance }) {
   )
 }
 
+function NotificationSettings({ tasks, capabilityError, retry, worker, workerError }) {
+  if (capabilityError) {
+    return (
+      <div role="alert" className="task-error">
+        {t('settings.notifications-error')}
+        <button type="button" onClick={retry}>
+          {t('assets.try-again')}
+        </button>
+      </div>
+    )
+  }
+  if (tasks === null) {
+    return <LoadingPlaceholder label={t('settings.loading-notifications')} shape="list" />
+  }
+  return <PushSettings worker={worker} workerError={workerError} />
+}
+
 export function SettingsPage({ appearance, worker, workerError }) {
   const [tasks, setTasks] = useState(null)
+  const [capabilityError, setCapabilityError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
+    setCapabilityError(false)
     appRequest('/api/version', { signal: controller.signal })
       .then((response) => {
         if (!response.ok) {
@@ -46,9 +67,13 @@ export function SettingsPage({ appearance, worker, workerError }) {
         return response.json()
       })
       .then((value) => setTasks(value.tasks === true))
-      .catch(() => {})
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setCapabilityError(true)
+        }
+      })
     return () => controller.abort()
-  }, [])
+  }, [attempt])
   return (
     <div className="craft-theme settings-page task-portal">
       <ShellBar current="settings" tasks={tasks !== false} />
@@ -103,13 +128,19 @@ export function SettingsPage({ appearance, worker, workerError }) {
             </div>
           </fieldset>
         </section>
-        {tasks && (
+        {tasks !== false && (
           <section className="settings-group" aria-labelledby="notifications-heading">
             <h2 id="notifications-heading">
               <Bell size={20} aria-hidden="true" />
               {t('mobile-ui.notifications')}
             </h2>
-            <PushSettings worker={worker} workerError={workerError} />
+            <NotificationSettings
+              tasks={tasks}
+              capabilityError={capabilityError}
+              retry={() => setAttempt((value) => value + 1)}
+              worker={worker}
+              workerError={workerError}
+            />
           </section>
         )}
       </main>
