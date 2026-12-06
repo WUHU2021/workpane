@@ -64,6 +64,36 @@ test('workspace archive is reversible from the switcher and preserves a publishe
     await browser.close()
   }
 })
+test('Restore an empty archived workspace while another workspace remains open', async () => {
+  const showing = await call('create_workspace', { title: 'Visible pane workspace' })
+  const archived = await call('create_workspace', { title: 'Empty archived workspace' })
+  await call('publish_content', {
+    ...makePackage(showing.id, 'Visible document'),
+    files: [file('index.md', '# Keep this document open')],
+  })
+  await call('set_workspace_lifecycle', { workspaceId: archived.id, action: 'archive' })
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    await page.goto(origin + '/w/' + showing.id)
+    const original = page.getByRole('heading', { name: 'Keep this document open', exact: true })
+    await original.waitFor()
+    const node = await original.elementHandle()
+    const nav = page.getByRole('navigation', { name: '工作台导航' })
+    await nav.getByRole('link', { name: '工作空间', exact: true }).click()
+    const library = page.locator('aside.library')
+    await library.getByRole('button', { name: '查看已归档工作空间' }).click()
+    await library.getByRole('button', { name: archived.title, exact: true }).click()
+    await library.getByRole('button', { name: '恢复工作空间', exact: true }).click()
+    await page.getByRole('heading', { name: '工作空间已恢复' }).waitFor()
+    assert.equal(await node.evaluate((element) => element.isConnected), true)
+    assert.equal((await call('get_workspace', { workspaceId: archived.id })).status, 'active')
+    assert.equal((await call('get_workspace', { workspaceId: showing.id })).status, 'active')
+  } finally {
+    await browser.close()
+  }
+})
+
 async function request(path, data, auth = true, headers = {}) {
   return fetch(origin + path, {
     method: data ? 'POST' : 'GET',
@@ -236,13 +266,26 @@ async function checkWorkspaceTab(page, first) {
     assert.equal(await nav('工作空间').getAttribute('aria-expanded'), 'false')
   }
 
-  await nav('工作空间').click()
-  await page.getByRole('heading', { name: '所有工作空间' }).waitFor()
-  assert.equal(new URL(page.url()).pathname, '/w/' + first.id)
-  assert.equal(await nav('工作空间').getAttribute('aria-expanded'), 'true')
-  await page.locator('aside.library').getByRole('button', { name: '关闭内容栏' }).click()
-  await heading('Navigation Source').waitFor()
-  await secondHeading.waitFor()
+  await checkCatalogPreservesPanes({ page, nav, first, heading, secondHeading })
+}
+
+async function checkCatalogPreservesPanes({ page, nav, first, heading, secondHeading }) {
+  const library = page.locator('aside.library')
+  const originalHeading = await secondHeading.elementHandle()
+  for (const [workspaceName, pageName] of [
+    ['Navigation source', 'Middle'],
+    ['Navigation destination', 'Destination'],
+  ]) {
+    await nav('工作空间').click()
+    await library.getByRole('heading', { name: '所有工作空间' }).waitFor()
+    assert.equal(new URL(page.url()).pathname, '/w/' + first.id)
+    await library.getByRole('button', { name: workspaceName, exact: true }).click()
+    await library.getByRole('button', { name: pageName, exact: true }).waitFor()
+    assert.equal(await originalHeading.evaluate((element) => element.isConnected), true)
+    await library.getByRole('button', { name: '关闭内容栏' }).click()
+    await heading('Navigation Source').waitFor()
+    await secondHeading.waitFor()
+  }
 }
 
 test('Workspace tab resumes split panes and its catalog does not change pane history', async () => {
@@ -258,10 +301,112 @@ test('Workspace tab resumes split panes and its catalog does not change pane his
     await initialCatalog.getByRole('heading', { name: '所有工作空间' }).waitFor()
     await initialCatalog.getByRole('button', { name: 'Navigation source', exact: true }).click()
     await initialCatalog.waitForURL((url) => url.pathname === '/w/' + fixture.first.id)
+    const middle = initialCatalog
+      .locator('aside.library')
+      .getByRole('button', { name: 'Middle', exact: true })
+    await middle.waitFor()
+    assert.equal(await initialCatalog.locator('.pane').getByRole('heading').count(), 0)
+    await middle.click()
+    await initialCatalog.getByRole('heading', { name: 'Navigation Middle' }).waitFor()
   } finally {
     await browser.close()
   }
 })
+
+async function publishDirectoryFixture() {
+  const directoryWorkspace = await call('create_workspace', { title: 'Directory order fixture' })
+  const folder = (name, parentId = null) =>
+    call('manage_folder', {
+      workspaceId: directoryWorkspace.id,
+      action: 'create',
+      name,
+      parentId,
+    })
+  const publish = (title, folderId = null) =>
+    call('publish_content', {
+      workspaceId: directoryWorkspace.id,
+      title,
+      folderId,
+      kind: 'markdown',
+      entry: 'index.md',
+      files: [file('index.md', '# ' + title)],
+    })
+  const olderFolder = await folder('A older folder')
+  const newerFolder = await folder('Z newer folder')
+  await folder('Nested folder', newerFolder.id)
+  const home = await publish('Fixture Home', olderFolder.id)
+  await call('update_workspace', { workspaceId: directoryWorkspace.id, homeContentId: home.id })
+  const updatedFile = await publish('Original file')
+  await publish('Older update')
+  await call('update_content', {
+    workspaceId: directoryWorkspace.id,
+    contentId: updatedFile.id,
+    title: 'Z latest update',
+  })
+  await publish('Nested file', newerFolder.id)
+
+  return directoryWorkspace
+}
+
+test('Workspace directory pins Home and aligns and sorts each folder level', async () => {
+  const directoryWorkspace = await publishDirectoryFixture()
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
+    await page.goto(origin + '/w/' + directoryWorkspace.id + '?view=contents')
+    const directory = page.getByRole('list', { name: '文件夹', exact: true })
+    const row = (name) => directory.getByRole('button', { name, exact: true })
+    const labels = () => directory.locator('.explorer-label strong').allTextContents()
+    const iconX = async (name) => (await row(name).locator('.explorer-item-icon').boundingBox()).x
+    await checkDirectoryOrder(row, labels)
+    await checkDirectoryIconLayout(row, iconX)
+    if (process.env.WORKPANE_DIRECTORY_EVIDENCE) {
+      await directory.screenshot({ path: process.env.WORKPANE_DIRECTORY_EVIDENCE })
+    }
+    await row('A older folder').click()
+    assert.equal(await row('工作空间主页').count(), 1)
+    await row('工作空间主页').click()
+    await page.getByRole('heading', { name: 'Fixture Home', exact: true }).waitFor()
+  } finally {
+    await browser.close()
+  }
+})
+
+async function checkDirectoryOrder(row, labels) {
+  await row('工作空间主页').waitFor()
+  assert.deepEqual(await labels(), [
+    'Fixture Home',
+    'Z newer folder',
+    'A older folder',
+    'Z latest update',
+    'Older update',
+  ])
+  await row('Z newer folder').click()
+  assert.equal(await row('Z newer folder').getAttribute('aria-expanded'), 'true')
+  assert.deepEqual(await labels(), [
+    'Fixture Home',
+    'Z newer folder',
+    'Nested folder',
+    'Nested file',
+    'A older folder',
+    'Z latest update',
+    'Older update',
+  ])
+}
+
+async function checkDirectoryIconLayout(row, iconX) {
+  const rootX = await iconX('工作空间主页')
+  assert.equal(await iconX('Z newer folder'), rootX)
+  assert.equal(await iconX('Z latest update'), rootX)
+  const nestedX = await iconX('Nested folder')
+  assert.ok(nestedX > rootX)
+  assert.equal(await iconX('Nested file'), nestedX)
+  assert.ok(
+    await row('Nested file').evaluate(
+      (el) => parseFloat(getComputedStyle(el, '::before').width) > 0,
+    ),
+  )
+}
 
 test('MCP publishes two workspaces and reads immutable revisions with conflict checks', async () => {
   const { tools } = await mcp.listTools()
