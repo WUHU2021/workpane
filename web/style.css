@@ -1162,7 +1162,6 @@ dialog p {
   }
 }
 
-.explorer-home,
 .explorer-row,
 .explorer-tabs {
   display: flex;
@@ -1170,9 +1169,8 @@ dialog p {
   min-width: 0;
 }
 .explorer-home {
-  margin: 0 8px;
   border-bottom: 1px solid var(--line);
-  padding-bottom: 2px;
+  margin-bottom: 3px;
 }
 .explorer-tabs {
   gap: 2px;
@@ -1204,7 +1202,8 @@ dialog p {
 .explorer-row-button {
   flex: 1;
   min-width: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
   align-items: center;
   gap: 6px;
   padding: 4px 6px;
@@ -1217,14 +1216,11 @@ dialog p {
   font-size: 0.825rem;
 }
 .explorer-row-button > svg {
-  flex: none;
   color: var(--muted);
 }
-.explorer-home .explorer-row-button {
+.explorer-home .explorer-label strong {
   font-weight: 650;
-  min-height: 33px;
 }
-.explorer-home .explorer-row-button > span,
 .explorer-label > * {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1238,10 +1234,6 @@ dialog p {
   background: var(--accent-soft);
   color: var(--accent-ink);
 }
-.explorer-row-button:disabled {
-  color: var(--muted);
-  cursor: default;
-}
 .explorer-label {
   min-width: 0;
   display: grid;
@@ -1254,33 +1246,42 @@ dialog p {
   color: var(--muted);
   font-size: 0.725rem;
 }
-.explorer-row > .button,
-.explorer-home > .button {
+.explorer-row > .button {
   min-height: 30px;
   min-width: 34px;
   width: 34px;
   padding: 0;
 }
-.explorer-row .explorer-chevron {
-  margin-right: -3px;
+.explorer-directory {
+  --tree-indent: 16px;
 }
-.explorer-row .depth-1 {
-  padding-left: 13px;
+.explorer-directory .explorer-row-button {
+  --tree-offset: calc(var(--tree-depth) * var(--tree-indent));
+  position: relative;
+  grid-template-columns: 13px 16px minmax(0, 1fr);
+  padding-inline-start: calc(6px + var(--tree-offset));
 }
-.explorer-row .depth-2 {
-  padding-left: 21px;
+.explorer-directory .explorer-row-button::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 12px;
+  inline-size: var(--tree-offset);
+  background: repeating-linear-gradient(
+    to right,
+    var(--line) 0 1px,
+    transparent 1px var(--tree-indent)
+  );
+  pointer-events: none;
 }
-.explorer-row .depth-3 {
-  padding-left: 29px;
+.explorer-directory .explorer-chevron {
+  grid-column: 1;
 }
-.explorer-row .depth-4 {
-  padding-left: 37px;
+.explorer-directory .explorer-item-icon {
+  grid-column: 2;
 }
-.explorer-row .depth-5 {
-  padding-left: 45px;
-}
-.explorer-row .depth-6 {
-  padding-left: 53px;
+.explorer-directory .explorer-label {
+  grid-column: 3;
 }
 .explorer-view-title {
   margin: 5px 14px;
@@ -1299,8 +1300,7 @@ dialog p {
   color: #ac2b46;
 }
 @media (pointer: coarse) {
-  .explorer-row > .button,
-  .explorer-home > .button {
+  .explorer-row > .button {
     min-width: 44px;
     width: 44px;
     min-height: 44px;

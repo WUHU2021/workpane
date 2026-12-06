@@ -122,6 +122,15 @@ test(
     await pane2.getByRole('button', { name: '打开内容到窗格 2' }).click()
     await page.getByRole('button', { name: '所有工作空间', exact: true }).click()
     await page.getByRole('button', { name: 'Separate workspace', exact: true }).click()
+    const otherDocument = page
+      .locator('aside.library')
+      .getByRole('button', { name: 'Independent pane document', exact: true })
+    await otherDocument.waitFor()
+    assert.equal(
+      await pane2.getByRole('heading', { name: 'Original pane document' }).isVisible(),
+      true,
+    )
+    await otherDocument.click()
     await pane2.getByRole('heading', { name: 'Independent pane document' }).waitFor()
     assert.equal(
       await pane1.getByRole('heading', { name: 'Original pane document' }).isVisible(),

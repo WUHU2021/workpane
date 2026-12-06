@@ -446,6 +446,7 @@ test(
     await home.getByRole('link', { name: '浏览全部' }).click()
     await rowIcon.locator('.workspace-emoji').getByText('🎿').waitFor()
     await workspaceRow.click()
+    await page.getByRole('button', { name: '工作空间主页', exact: true }).click()
     await page.getByRole('heading', { name: '新版交接' }).waitFor()
     await page.getByRole('button', { name: '工作台菜单' }).click()
     await page.getByRole('menuitem', { name: '设置工作空间图标' }).click()

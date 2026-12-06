@@ -152,7 +152,7 @@ function readRecent(id) {
   const saved = readLocal('workpane.recent.' + id)
   return Array.isArray(saved) ? saved : []
 }
-function getLayout(id, reference) {
+function getLayout(id, reference, startsInCatalog) {
   const cached = { ...emptyLayout, ...readLocal('workpane.layout.' + id), trails: [[], []] }
   if (reference) {
     return {
@@ -161,6 +161,9 @@ function getLayout(id, reference) {
       spaces: [id, cached.spaces[1]],
       panes: [reference, cached.panes[1]],
     }
+  }
+  if (startsInCatalog) {
+    return { ...cached, panes: [null, cached.panes[1]], spaces: [id, cached.spaces[1]] }
   }
   const navigation = galleryMode ? null : history.state?.workpanePaneNavigation
   return navigation?.workspaceId === id
@@ -718,6 +721,7 @@ function App({
 }) {
   const query = new URLSearchParams(entrySearch)
   const revision = query.get('revision')
+  const startsInCatalog = query.get('view') === 'contents'
   const deepLink = query.has('content')
     ? { id: query.get('content'), rev: revision ?? undefined, follow: !revision }
     : null
@@ -820,10 +824,11 @@ function App({
   const [archivedWorkspaces, setArchivedWorkspaces] = useState(false)
   const [changingWorkspaceStatus, setChangingWorkspaceStatus] = useState(false)
   const [hasNext, setHasNext] = useState(false)
-  const [layout, setLayout] = useState(() => getLayout(initialId || '', deepLink))
+  const [layout, setLayout] = useState(() => getLayout(initialId || '', deepLink, startsInCatalog))
+  const [awaitingFirstSelection, setAwaitingFirstSelection] = useState(startsInCatalog && !deepLink)
   const [active, setActive] = useState(() => (layout.split && layout.active === 1 ? 1 : 0))
   const [max, setMax] = useState(null)
-  const [drawer, setDrawer] = useState(false)
+  const [drawer, setDrawer] = useState(startsInCatalog)
   const [sidebar, setSidebar] = useState(true)
   const [fileBrowserAvailable, setFileBrowserAvailable] = useState(false)
   const [taskPortalAvailable, setTaskPortalAvailable] = useState(false)
@@ -838,6 +843,7 @@ function App({
     return () => controller.abort()
   }, [directory])
   const [mode, setMode] = useState(directory ? 'workspaces' : 'content')
+  const [browsedWorkspaceId, setBrowsedWorkspaceId] = useState(null)
   const [refresh, setRefresh] = useState(0)
   const spaceIds = layout.spaces.map((id) => id || layoutId)
   const firstSpace = usePaneWorkspace(spaceIds[0], refresh, api)
@@ -849,7 +855,12 @@ function App({
   const paneSpaces = [firstSpace, spaceIds[1] === spaceIds[0] ? firstSpace : secondSpace]
   const workspaceId = spaceIds[active]
   const workspace = paneSpaces[active]?.data
-  const [recent, setRecent] = useState(() => readRecent(workspaceId))
+  const libraryWorkspaceId = browsedWorkspaceId ?? workspaceId
+  const libraryPane = spaceIds.indexOf(libraryWorkspaceId)
+  const browsedSpace = usePaneWorkspace(libraryPane < 0 ? libraryWorkspaceId : null, refresh, api)
+  const librarySpace = libraryPane < 0 ? browsedSpace : paneSpaces[libraryPane]
+  const libraryWorkspace = librarySpace.data
+  const [recent, setRecent] = useState(() => readRecent(libraryWorkspaceId))
   const [error, setError] = useState('')
   const [notice, setNotice] = useState(null)
   const [newTitle, setNewTitle] = useState('')
@@ -913,6 +924,21 @@ function App({
       noticeDialog.current.showModal()
     }
   }, [notice])
+  function browseWorkspace(id) {
+    if (directory) {
+      navigate('/w/' + id + '?view=contents')
+      return
+    }
+    if (appLocation().pathname === '/workspaces') {
+      navigate('/w/' + layoutId)
+    }
+
+    setBrowsedWorkspaceId(id)
+    setMode('content')
+    setSidebar(true)
+    setDrawer(true)
+  }
+
   function selectWorkspace(id) {
     if (!id) {
       return
@@ -924,6 +950,7 @@ function App({
     setError('')
     setMode('content')
     setDrawer(false)
+    setBrowsedWorkspaceId(null)
     if (!layoutId) {
       writeLocal('workpane.last', id)
       history.replaceState(null, '', appHref('/w/' + id))
@@ -979,7 +1006,7 @@ function App({
     setLayout((previous) => {
       let changed = false
       const panes = previous.panes.map((pane, index) => {
-        if (pane || (index === 1 && !previous.split)) {
+        if (pane || (index === 0 ? awaitingFirstSelection : !previous.split)) {
           return pane
         }
         const space = paneSpaces[index].data
@@ -996,7 +1023,15 @@ function App({
       })
       return changed ? { ...previous, panes } : previous
     })
-  }, [firstSpace.data, secondSpace.data, layout.spaces, layout.split, layout.panes, layoutId])
+  }, [
+    firstSpace.data,
+    secondSpace.data,
+    layout.spaces,
+    layout.split,
+    layout.panes,
+    layoutId,
+    awaitingFirstSelection,
+  ])
   useEffect(() => {
     if (!layoutId || directory || suspended) {
       return
@@ -1015,8 +1050,8 @@ function App({
     }
   }, [layoutId, layout, active, directory, suspended])
   useEffect(() => {
-    setRecent(readRecent(workspaceId))
-  }, [workspaceId])
+    setRecent(readRecent(libraryWorkspaceId))
+  }, [libraryWorkspaceId])
   useEffect(() => {
     panels.current?.style.setProperty('--ratio', layout.ratio / (100 - layout.ratio) + 'fr')
   }, [layout.ratio, workspaceId])
@@ -1024,6 +1059,9 @@ function App({
   function setReference(index, reference, nextWorkspace) {
     if (suspended) {
       return
+    }
+    if (index === 0 && reference) {
+      setAwaitingFirstSelection(false)
     }
     if (layoutId && appLocation().search) {
       history.replaceState(history.state, '', appHref('/w/' + layoutId))
@@ -1049,25 +1087,25 @@ function App({
         ...readRecent(id).filter((visit) => visit.id !== contentId),
       ].slice(0, 50)
       writeLocal('workpane.recent.' + id, entries)
-      if (id === workspaceId) {
+      if (id === libraryWorkspaceId) {
         setRecent(entries)
       }
     },
-    [workspaceId],
+    [libraryWorkspaceId],
   )
   useEffect(() => {
-    const key = 'workpane.recent.' + workspaceId
+    const key = 'workpane.recent.' + libraryWorkspaceId
     const sync = (event) => {
       if (event.key === key) {
-        setRecent(readRecent(workspaceId))
+        setRecent(readRecent(libraryWorkspaceId))
       }
     }
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
-  }, [workspaceId])
+  }, [libraryWorkspaceId])
   function forget(contentId) {
-    const entries = readRecent(workspaceId).filter((visit) => visit.id !== contentId)
-    writeLocal('workpane.recent.' + workspaceId, entries)
+    const entries = readRecent(libraryWorkspaceId).filter((visit) => visit.id !== contentId)
+    writeLocal('workpane.recent.' + libraryWorkspaceId, entries)
     setRecent(entries)
   }
   async function mutate(operation, input) {
@@ -1094,6 +1132,7 @@ function App({
     }
   }
   function openLibrary(index) {
+    setBrowsedWorkspaceId(null)
     setActive(index)
     setSidebar(true)
     setDrawer(true)
@@ -1109,7 +1148,12 @@ function App({
       openWorkspaceCatalog()
     }
   }, [showCatalog])
+  function closeLibrary() {
+    setBrowsedWorkspaceId(null)
+    setDrawer(false)
+  }
   function toggleLibrary() {
+    setBrowsedWorkspaceId(null)
     setMode('content')
     if (floatingLibrary) {
       setSidebar(true)
@@ -1192,7 +1236,6 @@ function App({
     )
     setLayout((previous) => ({ ...previous, ratio: Math.min(75, Math.max(25, ratio)) }))
   }
-  const content = workspace?.content ?? []
   const Library = directory ? 'main' : 'aside'
   const LibraryHeading = directory ? 'h1' : 'h2'
 
@@ -1344,25 +1387,29 @@ function App({
             type="button"
             className="backdrop"
             aria-label={t('main.close-sidebar')}
-            onClick={() => setDrawer(false)}
+            onClick={closeLibrary}
           />
         )}
         <Library
           className={`library ${sidebar ? '' : 'collapsed'} ${drawer ? 'drawer-open' : ''}`}
           onDragOver={(event) => {
-            if (mode === 'content' && workspace && event.dataTransfer.types.includes('Files')) {
+            if (
+              mode === 'content' &&
+              libraryWorkspace &&
+              event.dataTransfer.types.includes('Files')
+            ) {
               event.preventDefault()
               event.dataTransfer.dropEffect = 'copy'
             }
           }}
           onDrop={(event) => {
-            if (mode !== 'content' || !workspace || !event.dataTransfer.files.length) {
+            if (mode !== 'content' || !libraryWorkspace || !event.dataTransfer.files.length) {
               return
             }
             event.preventDefault()
             const folderId =
               event.target.closest('[data-upload-folder]')?.dataset.uploadFolder ?? null
-            upload.current?.drop(workspace.id, folderId, event.dataTransfer.files[0])
+            upload.current?.drop(libraryWorkspace.id, folderId, event.dataTransfer.files[0])
           }}
         >
           <div className="library-header">
@@ -1371,7 +1418,7 @@ function App({
                 ? archivedWorkspaces
                   ? t('main.archived-workspace')
                   : t('main.all-workspaces')
-                : workspace?.title || t('main.content')}
+                : libraryWorkspace?.title || t('main.content')}
             </LibraryHeading>
             <div className="library-actions">
               {mode === 'workspaces' && (
@@ -1412,40 +1459,72 @@ function App({
                   {t('main.all-workspaces')}
                 </Button>
               )}
-              {!galleryMode && mode === 'content' && workspace && (
+              {mode === 'content' &&
+                libraryWorkspace?.status === 'archived' &&
+                browsedWorkspaceId && (
+                  <Button
+                    icon={ArchiveRestore}
+                    label={t('main.restoring-workspace')}
+                    disabled={changingWorkspaceStatus}
+                    onClick={() => changeWorkspaceStatus(libraryWorkspace)}
+                  />
+                )}
+              {!galleryMode && mode === 'content' && libraryWorkspace && (
                 <Button
                   icon={Upload}
                   label={t('assets.upload-file')}
-                  onClick={() => upload.current.pick(workspace.id)}
+                  onClick={() => upload.current.pick(libraryWorkspace.id)}
                 />
               )}
               {floatingLibrary && !directory && (
-                <Button icon={X} label={t('main.close-sidebar')} onClick={() => setDrawer(false)} />
+                <Button icon={X} label={t('main.close-sidebar')} onClick={closeLibrary} />
               )}
             </div>
           </div>
-          {mode === 'content' && workspace && (
+          {mode === 'content' && libraryWorkspace && (
             <Explorer
-              key={workspace.id}
-              workspace={workspace}
-              content={content}
-              activeId={layout.panes[active]?.id}
+              key={libraryWorkspace.id}
+              workspace={libraryWorkspace}
+              content={libraryWorkspace.content}
+              activeId={libraryWorkspaceId === workspaceId ? layout.panes[active]?.id : undefined}
               recent={recent}
               readLocal={readLocal}
               writeLocal={writeLocal}
-              open={(item, home) =>
+              open={(item, home) => {
                 setReference(
                   active,
                   home ? { id: item.id, follow: true } : { id: item.id, rev: item.revisionId },
+                  libraryWorkspace.id,
                 )
-              }
+                setBrowsedWorkspaceId(null)
+              }}
               forget={forget}
-              mutate={mutate}
+              mutate={(operation, input) =>
+                mutate(operation, { ...input, workspaceId: libraryWorkspace.id })
+              }
               announce={report}
               upload={
-                galleryMode ? undefined : (folderId) => upload.current.pick(workspace.id, folderId)
+                galleryMode
+                  ? undefined
+                  : (folderId) => upload.current.pick(libraryWorkspace.id, folderId)
               }
             />
+          )}
+          {mode === 'content' && libraryWorkspaceId && !libraryWorkspace && !librarySpace.error && (
+            <p className="empty-list" role="status">
+              {t('main.loading-workspace')}
+            </p>
+          )}
+          {mode === 'content' && libraryWorkspaceId !== workspaceId && librarySpace.error && (
+            <p className="empty-list" role="alert">
+              {librarySpace.error}
+              <Button
+                label={t('assets.try-again')}
+                onClick={() => setRefresh((value) => value + 1)}
+              >
+                {t('assets.try-again')}
+              </Button>
+            </p>
           )}
           {mode === 'workspaces' && (
             <>
@@ -1465,7 +1544,9 @@ function App({
                 {sections.map((item) => (
                   <li
                     key={item.id}
-                    className={'workspace-list-row' + (item.id === workspaceId ? ' selected' : '')}
+                    className={
+                      'workspace-list-row' + (item.id === libraryWorkspaceId ? ' selected' : '')
+                    }
                   >
                     <button
                       type="button"
@@ -1485,7 +1566,7 @@ function App({
                     <button
                       type="button"
                       className="workspace-open"
-                      onClick={() => selectWorkspace(item.id)}
+                      onClick={() => browseWorkspace(item.id)}
                     >
                       <span className="list-title">
                         <strong>{item.title}</strong>
@@ -1539,18 +1620,16 @@ function App({
               </Button>
             </div>
           )}
-          {workspace && (
+          {libraryWorkspace && (
             <footer className="library-footer">
               <span
                 className={
-                  online && !error && !paneSpaces[active]?.error
-                    ? 'connection'
-                    : 'connection disconnected'
+                  online && !error && !librarySpace.error ? 'connection' : 'connection disconnected'
                 }
               />
               {!online
                 ? t('main.offline-loaded-and-still-available')
-                : error || paneSpaces[active]?.error
+                : error || librarySpace.error
                   ? t('main.connection-is-not-currently-available')
                   : t(galleryMode ? 'gallery.demo-label' : 'main.connected')}
               <span className="quiet">v{version}</span>
@@ -1929,11 +2008,10 @@ function CoreRouter() {
         (item) =>
           item.dataset.coreFocus === route.restore.focus && !item.closest('[inert],[hidden]'),
       )
-    const heading =
-      home || settings
-        ? document.querySelector(home ? '.home-content h1' : '.settings-content h1')
-        : null
-    const target = link || heading
+    const headingSelector = [home && '.home-content h1', settings && '.settings-content h1']
+      .filter(Boolean)
+      .join(',')
+    const target = link || (headingSelector ? document.querySelector(headingSelector) : null)
     target?.focus({ preventScroll: true })
     if (!isWorkspace) {
       window.scrollTo(0, route.restore?.scroll || 0)
