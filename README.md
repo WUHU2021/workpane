@@ -2,9 +2,13 @@
 
 [![Checks](https://github.com/ltxom/workpane/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/ltxom/workpane/actions/workflows/checks.yml)&nbsp;[![MIT license](https://img.shields.io/github/license/ltxom/workpane)](LICENSE) [![Node.js 22.13 or later](https://img.shields.io/badge/Node.js-22.13%2B-3C873A?logo=nodedotjs&logoColor=white)](#start-locally)&nbsp;[![MCP over stdio](https://img.shields.io/badge/MCP-stdio-6B4F9F)](#connect-an-agent)
 
-[简体中文](README.zh-CN.md) · [Quick start](#start-locally) · [Connect an agent](#connect-an-agent) · [Try Workpane](https://ltxom.github.io/workpane/?lang=en-US) · [Showcase](docs/showcase/README.md) · [Documentation](docs/INDEX.md)
+[简体中文](README.zh-CN.md) · [Quick start](#start-locally) · [Connect an agent](#connect-an-agent) · [Showcase](docs/showcase/README.md) · [Documentation](docs/INDEX.md)
 
 **Give your AI agent a workspace.** Workpane is a self-hosted workspace where your agent builds interactive tools. Adjust a floor plan, compare quotes, or mark a task complete. The next time you ask for an update, the agent can pick up from the values you saved.
+
+## [Try the interactive Gallery →](https://ltxom.github.io/workpane/?lang=en-US)
+
+Open a travel plan, explore an interactive Transformer diagram, or try managing tasks in your browser. No installation required.
 
 <a href="docs/showcase/film/workpane-demo-en.mp4"><img src="docs/screenshots/readme-preview-en.gif" width="720" alt="Six interactive pages, then close-ups of a floor plan, a traffic chart and a memory diagram"></a>
 
