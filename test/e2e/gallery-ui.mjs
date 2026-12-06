@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { chromium, webkit } from 'playwright'
 import { preview } from 'vite'
 import { checkDemoFixtures, checkGalleryLocalization } from './gallery-localization.mjs'
+import { resetGallery } from './gallery-navigation.mjs'
 
 checkDemoFixtures()
 
@@ -143,13 +144,6 @@ async function checkEnglishTutorial(page) {
   assert.doesNotMatch(await page.locator('.pane').first().textContent(), /\p{Script=Han}/u)
   await capture(page, 'tutorial-english-320')
   await page.setViewportSize({ width: 390, height: 844 })
-}
-
-async function resetGallery(page) {
-  await Promise.all([
-    page.waitForEvent('framenavigated', (frame) => frame === page.mainFrame()),
-    page.getByRole('button', { name: 'Reset', exact: true }).click(),
-  ])
 }
 
 async function exploreTutorial(page) {
