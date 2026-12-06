@@ -1,6 +1,9 @@
 import { t, locale } from '../i18n.js'
 import { useEffect, useId, useState } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
+import { timeProblem } from './time-problem.js'
+
+export { timeProblem } from './time-problem.js'
 export const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 export function useDeviceZone() {
   const [value, setValue] = useState(deviceZone)
@@ -73,25 +76,6 @@ export function wallTime(delay = 15, timeZone = deviceZone(), tomorrow = false) 
   const next = now.add({ minutes: delay }).round({ smallestUnit: 'minute', roundingMode: 'floor' })
   const result = wallAt(next.epochMilliseconds, timeZone)
   return { ...result, local: result.local.slice(0, 16) }
-}
-export function timeProblem(value) {
-  try {
-    if (!value.local) {
-      return { error: t('time-ui.please-select-the-date-and-time') }
-    }
-    const wall = Temporal.PlainDateTime.from(value.local)
-    const early = wall.toZonedDateTime(value.zone, { disambiguation: 'earlier' })
-    const late = wall.toZonedDateTime(value.zone, { disambiguation: 'later' })
-    if (!early.toPlainDateTime().equals(wall) || !late.toPlainDateTime().equals(wall)) {
-      return { error: t('time-ui.this-time-does-not-exist-because-of') }
-    }
-    return {
-      ambiguous: !early.equals(late),
-      instant: (value.fold === 'later' ? late : early).epochMilliseconds,
-    }
-  } catch {
-    return { error: t('time-ui.the-date-or-time-zone-is-invalid') }
-  }
 }
 export function ZoneField({ value, onChange }) {
   const id = useId()
