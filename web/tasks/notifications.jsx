@@ -22,6 +22,7 @@ import {
   ListFilter,
 } from 'lucide-react'
 import {
+  DetailPanel,
   ErrorLine,
   levels,
   Pager,
@@ -464,88 +465,81 @@ function ReminderTime({ value, timeZone }) {
 function NoticeDetail({ item, refresh, onClose, notify, timeZone }) {
   const submit = useSubmit()
   return (
-    <MobilePanel
-      title={t('notifications.notification-details')}
-      onClose={onClose}
-      variant="mobile-modal task-panel"
-      overlay
-    >
-      <div className="task-form ux-notice-detail">
-        <div className={'ux-detail-emblem ' + levelVisuals[item.level].tone}>
-          <Symbol icon={levelVisuals[item.level].icon} label={levels[item.level]} />
-        </div>
-        <h3>{item.title}</h3>
-        <p className="task-meta">
-          {levels[item.level]} · <ReminderTime value={item.scheduledAt} timeZone={timeZone} />
-        </p>
-        {item.body && <p className="task-pre">{item.body}</p>}
-        <p className="ux-detail-status">
-          {noticeHandled(item) ? t('notice-feed.read') : t('notifications.unread')}
-        </p>
-        <div className="task-row">
-          {item.taskId && (
-            <a className="task-action" href={taskUrl(item.taskId)}>
-              {t('notifications.open-task')}
-            </a>
-          )}
-          {!noticeHandled(item) && (
-            <button
-              disabled={submit.busy}
-              onClick={() =>
-                submit.send(
-                  'notifications/receipt',
-                  { id: item.id, event: 'opened' },
-                  () => {
-                    refresh()
-                    onClose()
-                    notify(t('notice-feed.read'))
-                  },
-                  false,
-                )
-              }
-            >
-              {t('notice-feed.mark-as-read-2')}
-            </button>
-          )}
-        </div>
-        <ErrorLine error={submit.error} />
-        <details className="task-detail ux-audit">
-          <summary>{t('notifications.scheduling-and-device-delivery')}</summary>
-          <p className="task-meta">
-            {t('notifications.planned')} {stamp(item.scheduledAt)} {t('notifications.start')}{' '}
-            {stamp(item.startedAt)} {t('notifications.disparities')}{' '}
-            {(item.startedAt - item.scheduledAt) / 1000} {t('notifications.sec')}
-          </p>
-          <p className="task-meta">UTC {new Date(item.scheduledAt).toISOString()}</p>
-          <p className="task-meta">
-            {item.openedAt
-              ? t('notifications.opened-read') + stamp(item.openedAt)
-              : t('notifications.no-records-opened-or-read')}{' '}
-            ·{' '}
-            {item.acknowledgedAt
-              ? t('notifications.old-confirmation-record') + stamp(item.acknowledgedAt)
-              : ''}
-          </p>
-          {!item.attempts.length && (
-            <p className="task-meta">{t('notifications.only-the-centre-has-been-notified-that')}</p>
-          )}
-          {item.attempts.map((a) => (
-            <p key={a.deviceId} className="task-meta">
-              {t('notifications.equipment')} {a.deviceId.slice(0, 6)} · {attemptLabels[a.state]} ·{' '}
-              {a.count} {t('notifications.times')}
-              {a.status ? ' · HTTP ' + a.status : ''}
-            </p>
-          ))}
-          {item.deliveryLog.map((line, i) => (
-            <p key={i} className="task-meta">
-              {stamp(line.at)} · {attemptLabels[line.state]} {t('notifications.paragraph')}{' '}
-              {line.attemptNumber} {t('notifications.times')}
-            </p>
-          ))}
-          <p className="task-meta">{t('notifications.the-delivery-of-the-service-is-not')}</p>
-        </details>
+    <div className="task-form ux-notice-detail">
+      <div className={'ux-detail-emblem ' + levelVisuals[item.level].tone}>
+        <Symbol icon={levelVisuals[item.level].icon} label={levels[item.level]} />
       </div>
-    </MobilePanel>
+      <h3>{item.title}</h3>
+      <p className="task-meta">
+        {levels[item.level]} · <ReminderTime value={item.scheduledAt} timeZone={timeZone} />
+      </p>
+      {item.body && <p className="task-pre">{item.body}</p>}
+      <p className="ux-detail-status">
+        {noticeHandled(item) ? t('notice-feed.read') : t('notifications.unread')}
+      </p>
+      <div className="task-row">
+        {item.taskId && (
+          <a className="task-action" href={taskUrl(item.taskId)}>
+            {t('notifications.open-task')}
+          </a>
+        )}
+        {!noticeHandled(item) && (
+          <button
+            disabled={submit.busy}
+            onClick={() =>
+              submit.send(
+                'notifications/receipt',
+                { id: item.id, event: 'opened' },
+                () => {
+                  refresh()
+                  onClose()
+                  notify(t('notice-feed.read'))
+                },
+                false,
+              )
+            }
+          >
+            {t('notice-feed.mark-as-read-2')}
+          </button>
+        )}
+      </div>
+      <ErrorLine error={submit.error} />
+      <details className="task-detail ux-audit">
+        <summary>{t('notifications.scheduling-and-device-delivery')}</summary>
+        <p className="task-meta">
+          {t('notifications.planned')} {stamp(item.scheduledAt)} {t('notifications.start')}{' '}
+          {stamp(item.startedAt)} {t('notifications.disparities')}{' '}
+          {(item.startedAt - item.scheduledAt) / 1000} {t('notifications.sec')}
+        </p>
+        <p className="task-meta">UTC {new Date(item.scheduledAt).toISOString()}</p>
+        <p className="task-meta">
+          {item.openedAt
+            ? t('notifications.opened-read') + stamp(item.openedAt)
+            : t('notifications.no-records-opened-or-read')}{' '}
+          ·{' '}
+          {item.acknowledgedAt
+            ? t('notifications.old-confirmation-record') + stamp(item.acknowledgedAt)
+            : ''}
+        </p>
+        {!item.attempts.length && (
+          <p className="task-meta">{t('notifications.only-the-centre-has-been-notified-that')}</p>
+        )}
+        {item.attempts.map((a) => (
+          <p key={a.deviceId} className="task-meta">
+            {t('notifications.equipment')} {a.deviceId.slice(0, 6)} · {attemptLabels[a.state]} ·{' '}
+            {a.count} {t('notifications.times')}
+            {a.status ? ' · HTTP ' + a.status : ''}
+          </p>
+        ))}
+        {item.deliveryLog.map((line, i) => (
+          <p key={i} className="task-meta">
+            {stamp(line.at)} · {attemptLabels[line.state]} {t('notifications.paragraph')}{' '}
+            {line.attemptNumber} {t('notifications.times')}
+          </p>
+        ))}
+        <p className="task-meta">{t('notifications.the-delivery-of-the-service-is-not')}</p>
+      </details>
+    </div>
   )
 }
 export default function Notifications({
@@ -579,7 +573,6 @@ export default function Notifications({
   const data = useResource(
     query('notifications', {
       task: taskId,
-      selected: detail,
       offset,
       workspace: scope,
       level,
@@ -589,6 +582,12 @@ export default function Notifications({
     2500,
     scope + ':' + taskId,
   )
+  const noticeRead = useResource(
+    detail ? query('notifications', { view: 'upcoming', selected: detail }) : null,
+    2500,
+  )
+  const notice = noticeRead.data?.selected
+  const noticeMissing = noticeRead.data && !notice
   const task = useResource(taskId ? query('tasks', { selected: taskId }) : null)
   const planRead = useResource(planId ? query('reminders/item', { id: planId }) : null)
   const readPlan = planRead.data?.id === planId ? planRead.data : null
@@ -871,200 +870,210 @@ export default function Notifications({
           }}
         />
       )}
-      {detail && !data.pending && center && !center.selected && (
-        <div role="alert" className="task-error">
-          {t('notifications.this-notification-does-not-exist-or-the')}
-          <button onClick={closeDetail}>{t('notifications.return-list')}</button>
-        </div>
-      )}
-      {detail && center?.selected && (
-        <NoticeDetail
-          timeZone={timeZone}
-          notify={notify}
-          item={center.selected}
-          refresh={data.load}
+      {detail && (
+        <DetailPanel
+          key={detail}
+          title={t('notifications.notification-details')}
+          loadingLabel={t('notifications.loading-detail')}
           onClose={closeDetail}
-        />
+          variant="mobile-modal task-panel"
+          error={
+            noticeRead.error ||
+            (noticeMissing ? t('notifications.this-notification-does-not-exist-or-the') : '')
+          }
+          retry={noticeRead.error ? noticeRead.load : null}
+        >
+          {notice?.id === detail && (
+            <NoticeDetail
+              timeZone={timeZone}
+              notify={notify}
+              item={notice}
+              refresh={data.load}
+              onClose={closeDetail}
+            />
+          )}
+        </DetailPanel>
       )}
-      {planId && planRead.error && !planDetail && (
-        <ErrorLine error={planRead.error} retry={planRead.load} />
-      )}
-      {planDetail && (!editor || editor.field) && (
-        <MobilePanel
+      {planId && (!editor || editor.field) && (
+        <DetailPanel
           key={planId}
           title={t('notifications.reminder-details')}
+          loadingLabel={t('notifications.loading-reminder-detail')}
           onClose={closePlan}
           variant="mobile-modal task-panel"
-          overlay
+          error={planRead.error}
+          retry={planRead.load}
         >
-          <div className="task-form">
-            {editPlanProperty('title', t('notifications.edit-reminder-contents'), (props) => (
-              <h3>
-                <button
-                  className="object-text"
-                  type="button"
-                  disabled={Boolean(blocked) || planDetail.runState !== 'scheduled'}
-                  {...props}
-                >
-                  {planDetail.schedule.title}
-                </button>
-              </h3>
-            ))}
-            {planDetail.schedule.body && <p className="task-pre">{planDetail.schedule.body}</p>}
-            <div className="ux-detail-properties">
-              {editPlanProperty('time', t('notifications.edit-reminder-time'), (props) => (
-                <Property
-                  icon={CalendarDays}
-                  label={t('notifications.reminder-time')}
-                  value={
-                    planDetail.state === 'paused' ? (
-                      t('notice-feed.paused')
-                    ) : (
-                      <ReminderTime value={planDetail.scheduledAt} timeZone={timeZone} />
-                    )
-                  }
-                  {...props}
-                />
-              ))}
-              {editPlanProperty('repeat', t('notifications.edit-repeat-frequency'), (props) => (
-                <Property
-                  icon={Clock3}
-                  label={t('notifications.repeat-2')}
-                  value={repeatLabel(planDetail.schedule.recurrence)}
-                  {...props}
-                />
-              ))}
-              {editPlanProperty('level', t('notifications.edit-alarm-level'), (props) => (
-                <Property
-                  icon={Bell}
-                  label={t('notifications.alarm-level')}
-                  value={levels[planDetail.schedule.level]}
-                  {...props}
-                />
-              ))}
-              {editPlanProperty('delivery', t('notifications.edit-delivery-options'), (props) => (
-                <Property
-                  icon={Settings}
-                  label={t('notifications.delivery-options')}
-                  value={
-                    planDetail.schedule.overrideQuiet
-                      ? t('notifications.cover-free-of-disturbance')
-                      : ''
-                  }
-                  {...props}
-                />
-              ))}
-            </div>
-            {planDetail.schedule.when.zone !== timeZone && (
-              <details className="property-disclosure">
-                <summary>{t('notifications.original-schedule-time-zone')}</summary>
-                <p className="task-meta">
-                  <ReminderTime
-                    value={planDetail.scheduledAt}
-                    timeZone={planDetail.schedule.when.zone}
-                  />{' '}
-                  · {planDetail.schedule.when.zone}
-                </p>
-              </details>
-            )}
-            {planDetail.taskId ? (
-              <a href={taskUrl(planDetail.taskId)}>{t('notifications.open-linked-task')}</a>
-            ) : (
-              <span className="task-meta">{t('notifications.standalone-reminder')}</span>
-            )}
-            {planDetail.schedule.recurrence && planDetail.state !== 'cancelled' && (
-              <div className="task-row ux-repeat-actions">
-                {(planDetail.state === 'paused'
-                  ? ['resume']
-                  : planDetail.runState === 'scheduled'
-                    ? ['pause', 'skip']
-                    : []
-                ).map((action) => (
+          {planDetail && (
+            <div className="task-form">
+              {editPlanProperty('title', t('notifications.edit-reminder-contents'), (props) => (
+                <h3>
                   <button
-                    key={action}
+                    className="object-text"
                     type="button"
-                    disabled={cancel.busy}
-                    onClick={() =>
-                      cancel.send(
-                        'reminders/save',
-                        { id: planDetail.id, expectedVersion: planDetail.version, action },
-                        async (result) => {
-                          setPlanPreview({
-                            ...planDetail,
-                            ...result,
-                            runState: result.nextOccurrence
-                              ? 'scheduled'
-                              : action === 'skip'
-                                ? 'skipped'
-                                : 'cancelled',
-                            scheduledAt:
-                              result.nextOccurrence?.scheduledAt ?? planDetail.scheduledAt,
-                          })
-                          notify(
-                            {
-                              pause: t('notice-feed.paused'),
-                              resume: t('notifications.restored'),
-                              skip: t('notifications.skipped-next'),
-                            }[action],
-                          )
-                          data.load()
-                          planRead.load()
-                        },
+                    disabled={Boolean(blocked) || planDetail.runState !== 'scheduled'}
+                    {...props}
+                  >
+                    {planDetail.schedule.title}
+                  </button>
+                </h3>
+              ))}
+              {planDetail.schedule.body && <p className="task-pre">{planDetail.schedule.body}</p>}
+              <div className="ux-detail-properties">
+                {editPlanProperty('time', t('notifications.edit-reminder-time'), (props) => (
+                  <Property
+                    icon={CalendarDays}
+                    label={t('notifications.reminder-time')}
+                    value={
+                      planDetail.state === 'paused' ? (
+                        t('notice-feed.paused')
+                      ) : (
+                        <ReminderTime value={planDetail.scheduledAt} timeZone={timeZone} />
                       )
                     }
-                  >
-                    {
-                      {
-                        pause: t('experience-visual-components.pause'),
-                        resume: t('notifications.recovery-plan'),
-                        skip: t('notifications.skip-next-time'),
-                      }[action]
+                    {...props}
+                  />
+                ))}
+                {editPlanProperty('repeat', t('notifications.edit-repeat-frequency'), (props) => (
+                  <Property
+                    icon={Clock3}
+                    label={t('notifications.repeat-2')}
+                    value={repeatLabel(planDetail.schedule.recurrence)}
+                    {...props}
+                  />
+                ))}
+                {editPlanProperty('level', t('notifications.edit-alarm-level'), (props) => (
+                  <Property
+                    icon={Bell}
+                    label={t('notifications.alarm-level')}
+                    value={levels[planDetail.schedule.level]}
+                    {...props}
+                  />
+                ))}
+                {editPlanProperty('delivery', t('notifications.edit-delivery-options'), (props) => (
+                  <Property
+                    icon={Settings}
+                    label={t('notifications.delivery-options')}
+                    value={
+                      planDetail.schedule.overrideQuiet
+                        ? t('notifications.cover-free-of-disturbance')
+                        : ''
                     }
-                  </button>
+                    {...props}
+                  />
                 ))}
               </div>
-            )}
-            {!blocked && planDetail.state !== 'paused' && planDetail.runState !== 'scheduled' && (
-              <button onClick={() => setEditor({ plan: planDetail })}>
-                {t('notifications.rearrange')}
-              </button>
-            )}
-            {planDetail.state !== 'cancelled' &&
-              (planDetail.state === 'paused' ||
-                ['scheduled', 'materialized'].includes(planDetail.runState)) &&
-              (deleteConfirm ? (
-                <div className="task-form">
-                  <p>{t('notifications.a-follow-up-reminder-to-discontinue-the')}</p>
-                  <div className="task-row">
-                    <button onClick={() => setDeleteConfirm(false)}>
-                      {t('notifications.keep-reminder')}
-                    </button>
+              {planDetail.schedule.when.zone !== timeZone && (
+                <details className="property-disclosure">
+                  <summary>{t('notifications.original-schedule-time-zone')}</summary>
+                  <p className="task-meta">
+                    <ReminderTime
+                      value={planDetail.scheduledAt}
+                      timeZone={planDetail.schedule.when.zone}
+                    />{' '}
+                    · {planDetail.schedule.when.zone}
+                  </p>
+                </details>
+              )}
+              {planDetail.taskId ? (
+                <a href={taskUrl(planDetail.taskId)}>{t('notifications.open-linked-task')}</a>
+              ) : (
+                <span className="task-meta">{t('notifications.standalone-reminder')}</span>
+              )}
+              {planDetail.schedule.recurrence && planDetail.state !== 'cancelled' && (
+                <div className="task-row ux-repeat-actions">
+                  {(planDetail.state === 'paused'
+                    ? ['resume']
+                    : planDetail.runState === 'scheduled'
+                      ? ['pause', 'skip']
+                      : []
+                  ).map((action) => (
                     <button
+                      key={action}
+                      type="button"
                       disabled={cancel.busy}
                       onClick={() =>
                         cancel.send(
-                          'reminders/cancel',
-                          { id: planDetail.id, expectedVersion: planDetail.version },
-                          () => {
-                            closePlan()
+                          'reminders/save',
+                          { id: planDetail.id, expectedVersion: planDetail.version, action },
+                          async (result) => {
+                            setPlanPreview({
+                              ...planDetail,
+                              ...result,
+                              runState: result.nextOccurrence
+                                ? 'scheduled'
+                                : action === 'skip'
+                                  ? 'skipped'
+                                  : 'cancelled',
+                              scheduledAt:
+                                result.nextOccurrence?.scheduledAt ?? planDetail.scheduledAt,
+                            })
+                            notify(
+                              {
+                                pause: t('notice-feed.paused'),
+                                resume: t('notifications.restored'),
+                                skip: t('notifications.skipped-next'),
+                              }[action],
+                            )
                             data.load()
-                            notify(t('notifications.reminder-deleted'))
+                            planRead.load()
                           },
                         )
                       }
                     >
-                      {t('notifications.confirm-delete')}
+                      {
+                        {
+                          pause: t('experience-visual-components.pause'),
+                          resume: t('notifications.recovery-plan'),
+                          skip: t('notifications.skip-next-time'),
+                        }[action]
+                      }
                     </button>
-                  </div>
+                  ))}
                 </div>
-              ) : (
-                <button disabled={cancel.busy} onClick={() => setDeleteConfirm(true)}>
-                  {t('notifications.delete-reminder')}
+              )}
+              {!blocked && planDetail.state !== 'paused' && planDetail.runState !== 'scheduled' && (
+                <button onClick={() => setEditor({ plan: planDetail })}>
+                  {t('notifications.rearrange')}
                 </button>
-              ))}
-            <ErrorLine error={cancel.error} />
-          </div>
-        </MobilePanel>
+              )}
+              {planDetail.state !== 'cancelled' &&
+                (planDetail.state === 'paused' ||
+                  ['scheduled', 'materialized'].includes(planDetail.runState)) &&
+                (deleteConfirm ? (
+                  <div className="task-form">
+                    <p>{t('notifications.a-follow-up-reminder-to-discontinue-the')}</p>
+                    <div className="task-row">
+                      <button onClick={() => setDeleteConfirm(false)}>
+                        {t('notifications.keep-reminder')}
+                      </button>
+                      <button
+                        disabled={cancel.busy}
+                        onClick={() =>
+                          cancel.send(
+                            'reminders/cancel',
+                            { id: planDetail.id, expectedVersion: planDetail.version },
+                            () => {
+                              closePlan()
+                              data.load()
+                              notify(t('notifications.reminder-deleted'))
+                            },
+                          )
+                        }
+                      >
+                        {t('notifications.confirm-delete')}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button disabled={cancel.busy} onClick={() => setDeleteConfirm(true)}>
+                    {t('notifications.delete-reminder')}
+                  </button>
+                ))}
+              <ErrorLine error={cancel.error} />
+            </div>
+          )}
+        </DetailPanel>
       )}
       {filter && (
         <MobilePanel
