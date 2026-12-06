@@ -1,3 +1,4 @@
+import { appHref, appRequest } from '../browser-runtime.js'
 import { t } from '../i18n.js'
 import { PropertyPopover } from './property-popover.jsx'
 import { DueFields, QuickChoices } from './fields.jsx'
@@ -76,7 +77,7 @@ function ReferenceFields({ refs, setRefs, workspaces, initialWorkspace }) {
     const path = '/api/library?' + new URLSearchParams({ workspaceId, search, limit: '40' })
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch(path, { signal: controller.signal })
+        const response = await appRequest(path, { signal: controller.signal })
         if (!response.ok) {
           throw Error(t('tasks.couldn-t-load-the-available-options'))
         }
@@ -555,7 +556,7 @@ function Detail({ selected, workspaces, refresh, close, changed, initial, openLi
               </button>
             ))}
           <a
-            href={query('/notifications', { task: task.id })}
+            href={appHref(query('/notifications', { task: task.id }))}
             onClick={(event) => openLinked(event, task.id)}
           >
             <Bell size={18} />
@@ -868,9 +869,9 @@ export default function Tasks({
       {active && view === 'focus' && nextPlan && (
         <a
           className="ux-next-reminder"
-          href={
-            '/' + query('notifications', { workspace: scope, view: 'upcoming', plan: nextPlan.id })
-          }
+          href={appHref(
+            '/' + query('notifications', { workspace: scope, view: 'upcoming', plan: nextPlan.id }),
+          )}
         >
           <Bell size={20} aria-hidden="true" />
           <span>

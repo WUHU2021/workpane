@@ -1,3 +1,4 @@
+import { galleryMode } from '../browser-runtime.js'
 import { t } from '../i18n.js'
 import { deviceZone } from './time-ui.jsx'
 import { useState, useEffect } from 'react'
@@ -9,7 +10,7 @@ export default function PushSettings({ worker, workerError }) {
   const [quiet, setQuiet] = useState(null)
   const [deviceId, setDevice] = useState(() => {
     try {
-      return localStorage.getItem('workpane.push.device')
+      return galleryMode ? null : localStorage.getItem('workpane.push.device')
     } catch {
       return null
     }
@@ -27,7 +28,7 @@ export default function PushSettings({ worker, workerError }) {
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   const standalone =
     matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
-  const reason = !window.isSecureContext
+  const deviceReason = !window.isSecureContext
     ? t('push-settings.need-to-open-workpane-through-https')
     : ios && !standalone
       ? t('push-settings.please-select-add-to-main-screen-in')
@@ -44,6 +45,7 @@ export default function PushSettings({ worker, workerError }) {
                 : !key
                   ? t('push-settings.this-example-has-not-yet-been-activated')
                   : ''
+  const reason = galleryMode ? t('gallery.no-device-push') : deviceReason
   const compatible = !reason && worker?.pushManager
   useEffect(() => {
     const sync = () => setPermission(window.Notification?.permission || 'unavailable')

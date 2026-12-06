@@ -1,3 +1,4 @@
+import { galleryMode } from './browser-runtime.js'
 import en from './locales/en-US.json' with { type: 'json' }
 import zh from './locales/zh-CN.json' with { type: 'json' }
 
@@ -63,6 +64,12 @@ export function localizeError(message) {
 
 export function chooseLanguage(language) {
   if (language === locale || !Object.hasOwn(catalogs, language)) {
+    return
+  }
+  if (galleryMode) {
+    const url = new URL(location.href)
+    url.searchParams.set('lang', language)
+    location.assign(url)
     return
   }
   try {

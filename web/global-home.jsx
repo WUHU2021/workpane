@@ -1,3 +1,4 @@
+import { appHref, appRequest, galleryMode } from './browser-runtime.js'
 import { t, locale } from './i18n.js'
 import { useEffect, useState } from 'react'
 import { Bell, CheckSquare, ChevronRight, LayoutTemplate } from 'lucide-react'
@@ -10,7 +11,7 @@ import { dateKey, timeLabel, useDeviceZone } from './tasks/time-ui.jsx'
 import './global-home.css'
 
 async function readShell(path, signal) {
-  const response = await fetch(path, { signal })
+  const response = await appRequest(path, { signal })
   if (!response.ok) {
     const error = new Error(t('global-home.can-t-load-this-right-now'))
     error.status = response.status
@@ -54,7 +55,7 @@ function taskHint(item, timeZone) {
 }
 function HomeLink({ href, id, icon: Icon, workspace, title, secondary }) {
   return (
-    <a className="home-row" href={href} data-core-focus={id}>
+    <a className="home-row" href={appHref(href)} data-core-focus={id}>
       {workspace ? <WorkspaceIcon icon={workspace.icon} /> : <Icon size={19} aria-hidden="true" />}
       <span>
         <strong>{title}</strong>
@@ -69,7 +70,7 @@ function Heading({ title, href, label }) {
     <div className="home-section-heading">
       <h2>{title}</h2>
       {href && (
-        <a href={href}>
+        <a href={appHref(href)}>
           {label}
           <ChevronRight size={15} aria-hidden="true" />
         </a>
@@ -135,6 +136,24 @@ export default function GlobalHome({ install, active }) {
             timeZone,
           }).format(new Date())}
         </p>
+        {galleryMode && (
+          <p className="gallery-notice">
+            <span>
+              {t('gallery.demo-label')} · {t('gallery.local-demo-hint')}
+            </span>
+            <a
+              href={
+                locale === 'zh-CN'
+                  ? 'https://github.com/ltxom/workpane/blob/main/README.zh-CN.md'
+                  : 'https://github.com/ltxom/workpane#start-locally'
+              }
+            >
+              {t('gallery.install')}
+            </a>
+            {import.meta.env.PROD && <a href="./licenses/NOTICES.txt">{t('gallery.licenses')}</a>}
+          </p>
+        )}
+
         {!online && (
           <p className="home-read-status" role="status">
             {loaded
@@ -147,7 +166,7 @@ export default function GlobalHome({ install, active }) {
           <section aria-label={t('global-home.pending-attention')}>
             <Heading
               title={t('global-home.pending-attention')}
-              href="/tasks"
+              href={appHref('/tasks')}
               label={t('global-home.view-tasks')}
             />
             <ReadStatus resource={focus} />
@@ -180,14 +199,14 @@ export default function GlobalHome({ install, active }) {
             <a
               className="home-next"
               data-core-focus={'plan-' + plan.id}
-              href={
+              href={appHref(
                 '/' +
-                query('notifications', {
-                  workspace: plan.workspaceId || 'personal',
-                  view: 'upcoming',
-                  plan: plan.id,
-                })
-              }
+                  query('notifications', {
+                    workspace: plan.workspaceId || 'personal',
+                    view: 'upcoming',
+                    plan: plan.id,
+                  }),
+              )}
             >
               <Bell size={20} aria-hidden="true" />
               <span>
@@ -204,7 +223,7 @@ export default function GlobalHome({ install, active }) {
         <section aria-label={t('collaboration.workspace')}>
           <Heading
             title={t('collaboration.workspace')}
-            href="/workspaces"
+            href={appHref('/workspaces')}
             label={t('global-home.browse-all')}
           />
           <ReadStatus resource={workspaces} />
@@ -212,7 +231,7 @@ export default function GlobalHome({ install, active }) {
             <>
               <p className="home-empty">{t('global-home.there-is-no-active-space')}</p>
               <HomeLink
-                href="/examples/object-comparison"
+                href={appHref('/examples/object-comparison')}
                 id="quote-example"
                 icon={LayoutTemplate}
                 title={t('global-home.try-quote-example')}
@@ -225,7 +244,7 @@ export default function GlobalHome({ install, active }) {
               {spaces.map((space) => (
                 <li key={space.id}>
                   <HomeLink
-                    href={'/w/' + space.id}
+                    href={appHref('/w/' + space.id)}
                     id={'workspace-' + space.id}
                     workspace={space}
                     title={space.title}
@@ -254,7 +273,7 @@ export default function GlobalHome({ install, active }) {
             />
           </section>
         )}
-        <InstallHelp install={install} />
+        {!galleryMode && <InstallHelp install={install} />}
       </main>
     </div>
   )

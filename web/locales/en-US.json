@@ -811,14 +811,11 @@
   "workspace-icon.travel": "Travel",
   "workspace-icon.work": "Work",
   "workspace-icon.workspace-icon": "Workspace Icon",
+  "gallery.install": "Install Workpane",
+  "gallery.licenses": "Third-party licenses",
   "gallery.title": "Try Workpane",
-  "gallery.reset-explanation": "Explore two interactive examples. Your changes reset when you reload.",
-  "gallery.examples": "Examples",
-  "gallery.transformer": "Transformer",
-  "gallery.transformer-instruction": "Switch the attention view, or scroll to adjust layers and heads.",
-  "gallery.quotes": "Quote comparison",
-  "gallery.quotes-instruction": "Change the budget to see which quote meets the deadline.",
   "gallery.reset": "Reset",
-  "gallery.install": "Install",
-  "gallery.licenses": "License notices"
+  "gallery.demo-label": "Workpane demo",
+  "gallery.no-device-push": "Device push is disabled in this demo.",
+  "gallery.local-demo-hint": "Changes reset on refresh"
 }

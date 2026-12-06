@@ -1,3 +1,4 @@
+import { appRequest, writePreference } from './browser-runtime.js'
 import { chooseLanguage, languages, locale, t } from './i18n.js'
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { Bell, Check, Languages, Palette } from 'lucide-react'
@@ -45,7 +46,7 @@ export function useAppearance() {
   function choose(value) {
     setPalette(value)
     try {
-      localStorage.setItem(paletteKey, value)
+      writePreference(paletteKey, value)
     } catch {}
   }
   return { palette, choose }
@@ -55,7 +56,7 @@ export function SettingsPage({ appearance, worker, workerError }) {
   const [tasks, setTasks] = useState(null)
   useEffect(() => {
     const controller = new AbortController()
-    fetch('/api/version', { signal: controller.signal })
+    appRequest('/api/version', { signal: controller.signal })
       .then((response) => {
         if (!response.ok) {
           throw new Error('Unable to read Workpane capabilities')

@@ -1,3 +1,4 @@
+import { appHref } from './browser-runtime.js'
 import { t } from './i18n.js'
 import { mergeSaveResponse, sameStateValue } from './experience-save-response.js'
 import { canCompleteTask } from './experience-task.js'
@@ -793,7 +794,7 @@ export function ExperienceDocument({
         }
         setStatus(t('experience.operation-completed-and-read-back'))
         if (result.link && result.link.startsWith('/w/')) {
-          location.assign(result.link)
+          location.assign(appHref(result.link))
         }
         return result
       } catch (error) {

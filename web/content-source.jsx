@@ -1,3 +1,4 @@
+import { readPreference, writePreference } from './browser-runtime.js'
 import { t } from './i18n.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -17,7 +18,7 @@ export function SourceView({ content, api }) {
   const [error, setError] = useState('')
   const [wrap, setWrap] = useState(() => {
     try {
-      return localStorage.getItem(wrapPreference) !== 'off'
+      return readPreference(wrapPreference) !== 'off'
     } catch {
       return true
     }
@@ -94,7 +95,7 @@ export function SourceView({ content, api }) {
             const next = !wrap
             setWrap(next)
             try {
-              localStorage.setItem(wrapPreference, next ? 'on' : 'off')
+              writePreference(wrapPreference, next ? 'on' : 'off')
             } catch {
               /* Storage can be disabled. */
             }
