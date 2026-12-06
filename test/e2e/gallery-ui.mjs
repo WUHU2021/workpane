@@ -231,8 +231,8 @@ async function manageWorkspace(page) {
   await nav(page, 'Home')
   await visible(page, 'Temporary demo workspace')
   await resetGallery(page)
-  await page.getByText('Temporary demo workspace', { exact: true }).waitFor({ state: 'hidden' })
   await visible(page, 'Tutorial')
+  assert.equal(await page.getByText('Temporary demo workspace', { exact: true }).count(), 0)
 }
 
 async function exploreFiles(page) {
