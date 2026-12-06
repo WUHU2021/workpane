@@ -1459,6 +1459,16 @@ function App({
                   {t('main.all-workspaces')}
                 </Button>
               )}
+              {mode === 'content' &&
+                libraryWorkspace?.status === 'archived' &&
+                browsedWorkspaceId && (
+                  <Button
+                    icon={ArchiveRestore}
+                    label={t('main.restoring-workspace')}
+                    disabled={changingWorkspaceStatus}
+                    onClick={() => changeWorkspaceStatus(libraryWorkspace)}
+                  />
+                )}
               {!galleryMode && mode === 'content' && libraryWorkspace && (
                 <Button
                   icon={Upload}

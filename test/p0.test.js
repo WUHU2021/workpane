@@ -64,6 +64,36 @@ test('workspace archive is reversible from the switcher and preserves a publishe
     await browser.close()
   }
 })
+test('Restore an empty archived workspace while another workspace remains open', async () => {
+  const showing = await call('create_workspace', { title: 'Visible pane workspace' })
+  const archived = await call('create_workspace', { title: 'Empty archived workspace' })
+  await call('publish_content', {
+    ...makePackage(showing.id, 'Visible document'),
+    files: [file('index.md', '# Keep this document open')],
+  })
+  await call('set_workspace_lifecycle', { workspaceId: archived.id, action: 'archive' })
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    await page.goto(origin + '/w/' + showing.id)
+    const original = page.getByRole('heading', { name: 'Keep this document open', exact: true })
+    await original.waitFor()
+    const node = await original.elementHandle()
+    const nav = page.getByRole('navigation', { name: '工作台导航' })
+    await nav.getByRole('link', { name: '工作空间', exact: true }).click()
+    const library = page.locator('aside.library')
+    await library.getByRole('button', { name: '查看已归档工作空间' }).click()
+    await library.getByRole('button', { name: archived.title, exact: true }).click()
+    await library.getByRole('button', { name: '恢复工作空间', exact: true }).click()
+    await page.getByRole('heading', { name: '工作空间已恢复' }).waitFor()
+    assert.equal(await node.evaluate((element) => element.isConnected), true)
+    assert.equal((await call('get_workspace', { workspaceId: archived.id })).status, 'active')
+    assert.equal((await call('get_workspace', { workspaceId: showing.id })).status, 'active')
+  } finally {
+    await browser.close()
+  }
+})
+
 async function request(path, data, auth = true, headers = {}) {
   return fetch(origin + path, {
     method: data ? 'POST' : 'GET',
