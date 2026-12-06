@@ -12,8 +12,12 @@ See [code style](CODE-STYLE.md), the [architecture map](ARCHITECTURE.md), the [g
 
 ## Browser Gallery
 
-Run `npm run dev:gallery` to open the Gallery. Build the static site with `npm run build:gallery` and run `npm run test:gallery` to serve it under the GitHub Pages project path. A normal app build clears `dist`, so build the Gallery afterward.
+Run `npm run dev:gallery` from the repository root to open the standalone Gallery. `npm run build:gallery` builds the static site and license notices under `dist/gallery`. Run `npm run test:gallery` after building to verify the site under the GitHub Pages project path without a Workpane server. Rebuild Gallery after a normal application build, which clears `dist`.
 
-Gallery starts the shared application shell with an in-memory data adapter and hash routes. Put synthetic records in `web/gallery/sample-data/` and sample media in `web/gallery/media/`. Unsupported demo operations fail locally, and each tab starts with fresh demo data. Main application requests and preferences use the existing HTTP and browser storage paths.
+The Gallery entry reuses the main application shell and every viewer. `web/browser-runtime.js` selects the in-browser data adapter and static hash routes when the Gallery entry loads. Keep transport fixtures in `web/gallery/sample-data/`, SVG and interaction programs in the corresponding Workspace module, and illustrative files in `web/gallery/media/`. The demo adapter handles local examples and never forwards unsupported operations to a server. Business data and layout changes live in memory until reload.
 
-On the official repository, use **Settings → Pages → GitHub Actions**. The Checks workflow deploys only a successful build of the current official `main`.
+Build and verify under the `/workpane/` project path before sharing. Put synthetic facts and references in fixture code and file metadata. Verify mobile navigation, reset and at least one real flow in each major surface. Gallery shell strings use the same locale catalogs as the main app.
+
+The Gallery starts with three sample workspaces for the selected language. English and Simplified Chinese demo records have different IDs, while their examples share layouts and calculations. To extend a sample, update its authored copy and any localized files together. The main application lists workspaces independently of the interface language.
+
+On the official repository, configure Pages under **Settings → Pages** with **GitHub Actions** as the source. The Checks workflow exercises the Gallery on pull requests and deploys the verified static artifact only for a successful run on official `main`. The deployment checks that the commit still matches `main` before publishing.

@@ -3,6 +3,9 @@ import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium, webkit } from 'playwright'
 import { preview } from 'vite'
+import { checkDemoFixtures, checkGalleryLocalization } from './gallery-localization.mjs'
+
+checkDemoFixtures()
 
 const externalOrigin = process.env.GALLERY_URL
 const server = externalOrigin
@@ -57,6 +60,61 @@ const nav = (page, label) =>
     .click()
 const metric = (page, value) =>
   page.locator('[data-experience-id="metrics"]').getByText(String(value), { exact: true }).waitFor()
+
+async function exploreTravel(page) {
+  await clickText(page, 'Travel planning')
+  await visible(page, 'Settle the Banff stay and shuttle')
+  await capture(page, 'travel-mobile')
+  await clickText(page, 'International')
+  await clickText(page, 'Open full plan')
+  await visible(page, 'Make the train after Schiphol arrival')
+  await page.getByRole('slider', { name: 'Outbound time needed' }).press('End')
+  await visible(page, 'Neither train has enough margin')
+  await clickText(page, 'Return')
+  await visible(page, 'The earlier airport train offers more margin')
+  await capture(page, 'travel-transfer')
+  await clickText(page, 'Open supporting documents')
+  await visible(page, 'Matching records: 10')
+  await page.getByRole('textbox', { name: 'Search documents' }).fill('FN-312')
+  await visible(page, 'Matching records: 1')
+  await visible(page, 'Fernie lodging refund')
+  await capture(page, 'travel-archive')
+  await clickText(page, 'View PDF')
+  await page.locator('.file-pdf canvas').first().waitFor({ timeout: 15000 })
+  await capture(page, 'travel-pdf')
+}
+
+async function exploreRentals(page) {
+  await nav(page, 'Home')
+  await clickText(page, 'Rental management')
+  await visible(page, 'Finish the last fitting before handoff')
+  await capture(page, 'rentals-mobile')
+  await clickText(page, 'Halifax')
+  const deposit = page.getByRole('textbox', { name: /Actual bank deposit/ })
+  await deposit.fill('1840')
+  await visible(page, 'Amount matches')
+  await deposit.fill('1730')
+  await visible(page, 'Short payment or split deposit')
+  await capture(page, 'rentals-reconciliation')
+  await clickText(page, 'Water')
+  await visible(page, 'Reconcile the new water statement')
+  await clickText(page, 'Renewals')
+  await visible(page, 'Confirm the final signed renewal')
+  await clickText(page, 'Ottawa')
+  await clickText(page, 'Assume frame measurements are confirmed')
+  await clickText(page, 'Assume the matching blind is purchased')
+  await page.getByRole('textbox', { name: /Candidate date/ }).fill('2028-01-18')
+  await visible(page, 'Proposed visit: 2028-01-18')
+  await clickText(page, 'Handoff')
+  await page.getByRole('textbox', { name: /Trial move-in date/ }).fill('2028-01-28')
+  await visible(page, 'Days ahead of the lease: 5')
+  await capture(page, 'rentals-handoff')
+  await clickText(page, 'Utilities')
+  await visible(page, 'Send a verified utility checklist')
+  await clickText(page, 'Payments')
+  await page.getByRole('textbox', { name: /Actual first rent received/ }).fill('2165.40')
+  await visible(page, 'Amount matches')
+}
 
 async function checkEnglishTutorial(page) {
   await page.setViewportSize({ width: 320, height: 700 })
@@ -128,18 +186,16 @@ async function exploreTutorial(page) {
 async function exploreShell(page) {
   await nav(page, 'Home')
   await nav(page, 'Tasks')
-  await visible(page, 'Trace the cross-attention connection')
-  await page
-    .getByRole('button', { name: /Complete.*Trace the cross-attention connection/i })
-    .click()
+  await visible(page, 'Reconcile the Halifax deposit')
+  await page.getByRole('button', { name: /Complete.*Reconcile the Halifax deposit/i }).click()
   await page
     .getByText(/Completed/)
     .last()
     .waitFor()
   await capture(page, 'tasks')
   await nav(page, 'Notifications')
-  await visible(page, 'Tutorial materials added')
-  await clickText(page, 'Tutorial materials added')
+  await visible(page, 'Repair estimate ready to review')
+  await clickText(page, 'Repair estimate ready to review')
   await clickText(page, 'Mark as read')
   await capture(page, 'notifications')
   await nav(page, 'Settings')
@@ -170,24 +226,27 @@ async function manageWorkspace(page) {
 
 async function exploreFiles(page) {
   await page.goto(url.href + '#/files/demo')
-  await clickText(page, 'Calgary–Banff itinerary.pdf')
-  await page.locator('.file-pdf canvas').first().waitFor({ timeout: 15000 })
+  await clickText(page, 'Rockies transfer diagram.png')
+  const img = page.locator('.file-media img')
+  await img.waitFor()
+  await page.waitForFunction(
+    () => document.querySelector('.file-media img')?.naturalWidth > 0,
+    null,
+    { timeout: 15000 },
+  )
   await capture(page, 'file-viewer')
-}
-
-async function checkPublicLinks(page) {
-  const legacyQuote = new URL(url)
-  legacyQuote.searchParams.set('example', 'quote-comparison')
-  await page.goto(legacyQuote.href)
-  await visible(page, 'Corner Print')
-  await page.getByRole('textbox', { name: /Budget/ }).fill('100')
-  await page
-    .getByText(/No on-time quote fits the budget/)
-    .first()
-    .waitFor()
-  await page.goto(new URL('/workpane/?lang=zh-CN', url).href)
-  await clickText(page, '互动教程')
-  await visible(page, 'Transformer 架构')
+  await page.goBack()
+  if (!process.env.GALLERY_SKIP_VIDEO) {
+    await clickText(page, 'Interactive comparisons.mp4')
+    await page.waitForFunction(
+      () => document.querySelector('.file-media video')?.readyState >= 1,
+      null,
+      { timeout: 15000 },
+    )
+    await page.goBack()
+  }
+  await clickText(page, 'Terminal connection notes.md')
+  await visible(page, 'Terminal connection notes')
 }
 
 let browser
@@ -204,8 +263,12 @@ try {
   page.setDefaultTimeout(5000)
   observe(page)
   await page.goto(url.href)
-  await visible(page, 'Tutorial')
+  await visible(page, 'Travel planning')
   await capture(page, 'home-mobile')
+  console.log('Checking travel and PDF preview')
+  await exploreTravel(page)
+  console.log('Checking property views')
+  await exploreRentals(page)
   console.log('Checking Tutorial, state isolation and split view')
   await exploreTutorial(page)
   console.log('Checking tasks, notifications and appearance')
@@ -216,13 +279,14 @@ try {
   await page.setViewportSize({ width: 320, height: 700 })
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto(url.href)
-  await visible(page, 'Tutorial')
+  await visible(page, 'Travel planning')
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
   await capture(page, 'home-dark')
-  await checkPublicLinks(page)
+  await checkGalleryLocalization(page, url, capture)
   assert.deepEqual(errors, [])
   console.log(
-    'Gallery passes the shared shell, public examples, tab isolation, tasks, notifications, and a PDF preview.',
+    'Gallery passes the app shell, three samples, tab isolation, tasks, notifications, appearance and file previews.' +
+      (process.env.GALLERY_SKIP_VIDEO ? ' Video preview was skipped.' : ''),
   )
 } catch (error) {
   const page = browser?.contexts().flatMap((context) => context.pages())[0]
