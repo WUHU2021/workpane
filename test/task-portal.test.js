@@ -9,6 +9,43 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { chromium, webkit } from '@playwright/test'
 
+async function openDelayedDetail(page, trigger, title, loaded) {
+  await page.evaluate(() => {
+    const original = window.fetch
+    window.fetch = async (input, options) => {
+      const url = new URL(input, location.href)
+      if (url.searchParams.has('selected') || url.pathname === '/api/browser/reminders/item') {
+        await new Promise((resolve) => setTimeout(resolve, 1500))
+      }
+      return original(input, options)
+    }
+    window.restoreDetailFetch = () => {
+      window.fetch = original
+    }
+  })
+  const dialog = page.getByRole('dialog', { name: title, exact: true })
+  try {
+    await trigger.click()
+    const skeleton = dialog.locator('.loading-placeholder[data-visible]')
+    await skeleton.waitFor({ timeout: 1200 })
+    assert.equal(await skeleton.locator('[role="status"]').textContent(), '正在载入' + title + '…')
+    assert.equal(await dialog.getByRole('button', { name: '关闭', exact: true }).isEnabled(), true)
+    assert.equal(await loaded(dialog).count(), 0)
+    assert.equal(
+      await skeleton
+        .locator('.loading-shapes i')
+        .first()
+        .evaluate((el) => getComputedStyle(el).animationName),
+      'workpane-sweep',
+    )
+    const panel = await dialog.elementHandle()
+    await loaded(dialog).waitFor()
+    assert.equal(await panel.evaluate((el) => el.isConnected), true)
+    assert.equal(await skeleton.count(), 0)
+  } finally {
+    await page.evaluate(() => window.restoreDetailFetch())
+  }
+}
 test(
   'Standalone mobile task portal, idempotent failure recovery, reminders, PWA and restart',
   { timeout: 60_000 },
@@ -178,7 +215,12 @@ test(
     await page.getByLabel('任务标题').fill('Workspace fixture task')
     await page.getByRole('button', { name: '添加任务', exact: true }).focus()
     await page.keyboard.press('Enter')
-    await page.getByRole('button', { name: 'Workspace fixture task', exact: true }).click()
+    await openDelayedDetail(
+      page,
+      page.getByRole('button', { name: 'Workspace fixture task', exact: true }),
+      '任务详情',
+      (dialog) => dialog.getByRole('link', { name: '关联提醒', exact: true }),
+    )
     const task = new URL(page.url()).searchParams.get('task')
     await page.getByRole('link', { name: '关联提醒' }).click()
     await page.getByRole('button', { name: '新建关联提醒' }).click()
@@ -309,7 +351,12 @@ test(
       .getByRole('listitem')
       .filter({ hasText: 'Standalone fixture alert' })
     await row.waitFor()
-    await row.getByRole('button', { name: '查看通知 Standalone fixture alert' }).click()
+    await openDelayedDetail(
+      page,
+      row.getByRole('button', { name: '查看通知 Standalone fixture alert' }),
+      '通知详情',
+      (dialog) => dialog.getByRole('heading', { name: 'Standalone fixture alert' }),
+    )
     await page.getByRole('button', { name: '标记已读', exact: true }).click()
     await row.waitFor({ state: 'hidden' })
     await page.getByRole('button', { name: '历史', exact: true }).click()

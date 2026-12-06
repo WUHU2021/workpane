@@ -35,6 +35,7 @@ import {
 } from 'lucide-react'
 import {
   closed,
+  DetailPanel,
   ErrorLine,
   LocalTime,
   Options,
@@ -329,7 +330,7 @@ function TaskPropertyEditor({ task, field, workspaces, onSave, onClose, reload }
   )
 }
 
-function Detail({ selected, workspaces, refresh, close, changed, initial, openLinked }) {
+function TaskDetail({ selected, workspaces, refresh, changed, initial, openLinked }) {
   const { task, comments } = selected
   const [edit, setEdit] = useState(initial === 'defer' ? 'defer' : null)
   const [resumeAt, setResumeAt] = useState(() =>
@@ -442,207 +443,200 @@ function Detail({ selected, workspaces, refresh, close, changed, initial, openLi
     ))
   }
   return (
-    <MobilePanel
-      title={t('tasks.task-details')}
-      onClose={close}
-      variant="task-panel ux-task-detail"
-      overlay
-    >
-      <div className="task-selected">
-        <div className="ux-detail-title">
-          <button
-            className={'ux-complete ' + (closed(task) ? 'is-done' : '')}
+    <div className="task-selected">
+      <div className="ux-detail-title">
+        <button
+          className={'ux-complete ' + (closed(task) ? 'is-done' : '')}
+          disabled={submit.busy}
+          aria-label={closed(task) ? t('inline-review.reopen') : t('tasks.complete-task')}
+          onClick={() =>
+            submit.send(
+              'tasks/update',
+              {
+                id: task.id,
+                expectedVersion: task.version,
+                state: closed(task) ? 'open' : 'completed',
+              },
+              (result) => changed(result, task),
+            )
+          }
+        >
+          <Check size={20} />
+        </button>
+        {editField('title', (props) => (
+          <h3>
+            <button
+              type="button"
+              className="object-text"
+              aria-label={t('tasks.edit-title')}
+              {...props}
+            >
+              {task.title}
+            </button>
+          </h3>
+        ))}
+      </div>
+      {editField('description', (props) => (
+        <button
+          type="button"
+          className="object-text ux-description task-pre"
+          aria-label={t('tasks.edit-description')}
+          {...props}
+        >
+          {task.description || t('tasks.add-description')}
+        </button>
+      ))}
+      <div className="ux-detail-properties">
+        {property(
+          'due',
+          CalendarDays,
+          t('experience-components.deadline'),
+          dueLabel(task) || t('tasks.not-scheduled'),
+        )}
+        {task.deferUntil &&
+          (closed(task) ? (
+            <Property
+              icon={Clock3}
+              label={t('experience-components.snoozed-until')}
+              value={stamp(task.deferUntil)}
+            />
+          ) : (
+            postpone((props) => (
+              <Property
+                icon={Clock3}
+                label={t('experience-components.snoozed-until')}
+                value={stamp(task.deferUntil)}
+                {...props}
+              />
+            ))
+          ))}
+        <div className="inline-workspace">
+          <Layers3 size={19} />
+          <span>{t('tasks.workspace')}</span>
+          <select
+            aria-label={t('tasks.workspace')}
+            value={task.workspaceId || ''}
             disabled={submit.busy}
-            aria-label={closed(task) ? t('inline-review.reopen') : t('tasks.complete-task')}
-            onClick={() =>
+            onChange={(event) =>
               submit.send(
                 'tasks/update',
                 {
                   id: task.id,
                   expectedVersion: task.version,
-                  state: closed(task) ? 'open' : 'completed',
+                  workspaceId: event.target.value || null,
                 },
                 (result) => changed(result, task),
               )
             }
           >
-            <Check size={20} />
-          </button>
-          {editField('title', (props) => (
-            <h3>
-              <button
-                type="button"
-                className="object-text"
-                aria-label={t('tasks.edit-title')}
-                {...props}
-              >
-                {task.title}
-              </button>
-            </h3>
+            <option value="">{t('tasks.individual-tasks')}</option>
+            <WorkspaceOptions
+              items={workspaces.filter(
+                (item) => item.status !== 'archived' || item.id === task.workspaceId,
+              )}
+              includeArchived
+            />
+          </select>
+        </div>
+        {property('priority', Flag, t('tasks.priority'), priorities[task.priority])}
+        {!closed(task) && property('state', Check, t('tasks.status'), states[task.state])}
+      </div>
+      <div className="ux-detail-actions">
+        {!closed(task) &&
+          !task.deferUntil &&
+          postpone((props) => (
+            <button type="button" {...props}>
+              <Clock3 size={18} />
+              {t('tasks.snooze')}
+            </button>
           ))}
-        </div>
-        {editField('description', (props) => (
-          <button
-            type="button"
-            className="object-text ux-description task-pre"
-            aria-label={t('tasks.edit-description')}
-            {...props}
-          >
-            {task.description || t('tasks.add-description')}
-          </button>
-        ))}
-        <div className="ux-detail-properties">
+        <a
+          href={appHref(query('/notifications', { task: task.id }))}
+          onClick={(event) => openLinked(event, task.id)}
+        >
+          <Bell size={18} />
+          {t('notifications.linked-reminders')}
+        </a>
+        <button onClick={() => setNoteOpen((v) => !v)}>
+          <MessageSquare size={18} />
+          {t('tasks.add-remarks')}
+        </button>
+      </div>
+      {!!task.references.length && (
+        <ul className="task-refs">
+          {task.references.map((ref, i) => (
+            <li key={i}>
+              {referenceHref(ref) ? (
+                <a href={referenceHref(ref)} target="_blank" rel="noopener noreferrer">
+                  {ref.label || ref.url || ref.contentId}
+                </a>
+              ) : (
+                <span>Agent Request · {ref.requestId}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <details className="property-disclosure">
+        <summary>{t('tasks.more-properties')}</summary>
+        <div className="task-form">
           {property(
-            'due',
-            CalendarDays,
-            t('experience-components.deadline'),
-            dueLabel(task) || t('tasks.not-scheduled'),
+            'assignee',
+            Layers3,
+            t('tasks.assignee'),
+            task.assignee || t('tasks.not-specified'),
           )}
-          {task.deferUntil &&
-            (closed(task) ? (
-              <Property
-                icon={Clock3}
-                label={t('experience-components.snoozed-until')}
-                value={stamp(task.deferUntil)}
-              />
-            ) : (
-              postpone((props) => (
-                <Property
-                  icon={Clock3}
-                  label={t('experience-components.snoozed-until')}
-                  value={stamp(task.deferUntil)}
-                  {...props}
-                />
-              ))
-            ))}
-          <div className="inline-workspace">
-            <Layers3 size={19} />
-            <span>{t('tasks.workspace')}</span>
-            <select
-              aria-label={t('tasks.workspace')}
-              value={task.workspaceId || ''}
-              disabled={submit.busy}
-              onChange={(event) =>
-                submit.send(
-                  'tasks/update',
-                  {
-                    id: task.id,
-                    expectedVersion: task.version,
-                    workspaceId: event.target.value || null,
-                  },
-                  (result) => changed(result, task),
-                )
-              }
-            >
-              <option value="">{t('tasks.individual-tasks')}</option>
-              <WorkspaceOptions
-                items={workspaces.filter(
-                  (item) => item.status !== 'archived' || item.id === task.workspaceId,
-                )}
-                includeArchived
-              />
-            </select>
-          </div>
-          {property('priority', Flag, t('tasks.priority'), priorities[task.priority])}
-          {!closed(task) && property('state', Check, t('tasks.status'), states[task.state])}
+          {closed(task) && property('state', Check, t('tasks.status'), states[task.state])}
+          {property(
+            'references',
+            Plus,
+            t('tasks.add-or-manage-references'),
+            task.references.length || '',
+          )}
         </div>
-        <div className="ux-detail-actions">
-          {!closed(task) &&
-            !task.deferUntil &&
-            postpone((props) => (
-              <button type="button" {...props}>
-                <Clock3 size={18} />
-                {t('tasks.snooze')}
+      </details>
+      {noteOpen && (
+        <form onSubmit={write} className="task-form ux-note-composer">
+          <DictationField
+            multiline
+            autoFocus
+            label={t('tasks.additional-remarks')}
+            rows="3"
+            maxLength={4000}
+            value={note}
+            onValueChange={setNote}
+            placeholder={t('tasks.add-a-note')}
+          />
+          <div className="task-row">
+            <button value="comment" disabled={!note.trim() || submit.busy}>
+              {t('tasks.save-remarks')}
+            </button>
+            {!closed(task) && (
+              <button className="task-primary" value="complete" disabled={submit.busy}>
+                {note.trim() ? t('tasks.complete-and-save-note') : t('tasks.complete-task')}
               </button>
-            ))}
-          <a
-            href={appHref(query('/notifications', { task: task.id }))}
-            onClick={(event) => openLinked(event, task.id)}
-          >
-            <Bell size={18} />
-            {t('notifications.linked-reminders')}
-          </a>
-          <button onClick={() => setNoteOpen((v) => !v)}>
-            <MessageSquare size={18} />
-            {t('tasks.add-remarks')}
-          </button>
-        </div>
-        {!!task.references.length && (
-          <ul className="task-refs">
-            {task.references.map((ref, i) => (
-              <li key={i}>
-                {referenceHref(ref) ? (
-                  <a href={referenceHref(ref)} target="_blank" rel="noopener noreferrer">
-                    {ref.label || ref.url || ref.contentId}
-                  </a>
-                ) : (
-                  <span>Agent Request · {ref.requestId}</span>
-                )}
+            )}
+          </div>
+        </form>
+      )}
+      <ErrorLine error={submit.error} retry={submit.conflict ? refresh : null} />
+      {!!comments.length && (
+        <section className="ux-comments">
+          <h3>
+            <MessageSquare size={15} />
+            {t('image-annotations.remarks')} <small>{comments.length}</small>
+          </h3>
+          <ul className="task-comments">
+            {comments.map((comment) => (
+              <li key={comment.id}>
+                <p className="task-pre">{comment.note}</p>
+                <small>{localStamp(comment.at)}</small>
               </li>
             ))}
           </ul>
-        )}
-        <details className="property-disclosure">
-          <summary>{t('tasks.more-properties')}</summary>
-          <div className="task-form">
-            {property(
-              'assignee',
-              Layers3,
-              t('tasks.assignee'),
-              task.assignee || t('tasks.not-specified'),
-            )}
-            {closed(task) && property('state', Check, t('tasks.status'), states[task.state])}
-            {property(
-              'references',
-              Plus,
-              t('tasks.add-or-manage-references'),
-              task.references.length || '',
-            )}
-          </div>
-        </details>
-        {noteOpen && (
-          <form onSubmit={write} className="task-form ux-note-composer">
-            <DictationField
-              multiline
-              autoFocus
-              label={t('tasks.additional-remarks')}
-              rows="3"
-              maxLength={4000}
-              value={note}
-              onValueChange={setNote}
-              placeholder={t('tasks.add-a-note')}
-            />
-            <div className="task-row">
-              <button value="comment" disabled={!note.trim() || submit.busy}>
-                {t('tasks.save-remarks')}
-              </button>
-              {!closed(task) && (
-                <button className="task-primary" value="complete" disabled={submit.busy}>
-                  {note.trim() ? t('tasks.complete-and-save-note') : t('tasks.complete-task')}
-                </button>
-              )}
-            </div>
-          </form>
-        )}
-        <ErrorLine error={submit.error} retry={submit.conflict ? refresh : null} />
-        {!!comments.length && (
-          <section className="ux-comments">
-            <h3>
-              <MessageSquare size={15} />
-              {t('image-annotations.remarks')} <small>{comments.length}</small>
-            </h3>
-            <ul className="task-comments">
-              {comments.map((comment) => (
-                <li key={comment.id}>
-                  <p className="task-pre">{comment.note}</p>
-                  <small>{localStamp(comment.at)}</small>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
-    </MobilePanel>
+        </section>
+      )}
+    </div>
   )
 }
 
@@ -750,11 +744,12 @@ export default function Tasks({
       ...filter,
       state: view === 'completed' ? 'completed' : filter.state,
       workspace: scope,
-      selected: selectedId,
     }),
     0,
     scope,
   )
+  const detail = useResource(selectedId ? query('tasks', { selected: selectedId }) : null)
+  const selected = detail.data?.selected
   useEffect(() => {
     setOffset(0)
     setCreateScope(scope === 'personal' ? '' : scope)
@@ -831,6 +826,7 @@ export default function Tasks({
       setFeedback(t('tasks.task-updated'))
     }
     data.load()
+    detail.load()
   }
   return (
     <>
@@ -1096,17 +1092,27 @@ export default function Tasks({
       </Toast>
       <ErrorLine error={action.error} retry={action.conflict ? data.load : null} />
       <ErrorLine error={data.error} retry={data.load} />
-      {active && data.data?.selected?.task.id === selectedId && (
-        <Detail
-          openLinked={openLinked}
+      {active && selectedId && (
+        <DetailPanel
           key={selectedId}
-          selected={data.data.selected}
-          workspaces={workspaces}
-          initial={detailMode}
-          refresh={data.load}
-          close={closeDetail}
-          changed={changed}
-        />
+          title={t('tasks.task-details')}
+          loadingLabel={t('tasks.loading-detail')}
+          onClose={closeDetail}
+          variant="task-panel ux-task-detail"
+          error={detail.error}
+          retry={detail.load}
+        >
+          {selected?.task.id === selectedId && (
+            <TaskDetail
+              openLinked={openLinked}
+              selected={selected}
+              workspaces={workspaces}
+              initial={detailMode}
+              refresh={detail.load}
+              changed={changed}
+            />
+          )}
+        </DetailPanel>
       )}
       {!data.data && !data.error && <p role="status">{t('experience-components.reading-tasks')}</p>}
       {data.data && !groups.size && (

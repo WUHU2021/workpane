@@ -1,3 +1,5 @@
+import { LoadingPlaceholder } from '../loading-feedback.jsx'
+import { MobilePanel } from '../mobile-ui.jsx'
 import { appHref, appRequest } from '../browser-runtime.js'
 import { localizeError, t, locale } from '../i18n.js'
 import { FriendlyTime, ZoneField } from './time-ui.jsx'
@@ -204,6 +206,21 @@ export function ErrorLine({ error, retry }) {
         )}
       </div>
     )
+  )
+}
+export function DetailPanel({ title, loadingLabel, onClose, variant, error, retry, children }) {
+  let body = children
+  if (!body) {
+    body = error ? (
+      <ErrorLine error={error} retry={retry} />
+    ) : (
+      <LoadingPlaceholder label={loadingLabel} shape="detail" immediate />
+    )
+  }
+  return (
+    <MobilePanel title={title} onClose={onClose} variant={variant} overlay>
+      {body}
+    </MobilePanel>
   )
 }
 export function LocalTime({ value, onChange, label, required }) {
