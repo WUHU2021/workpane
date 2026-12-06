@@ -1,3 +1,10 @@
+import {
+  appHref,
+  appLocation,
+  appRequest,
+  readPreference,
+  writePreference,
+} from './browser-runtime.js'
 import { localizeError, t, locale } from './i18n.js'
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
@@ -75,7 +82,7 @@ const pending = (
   </div>
 )
 async function fetchEntry(parts, signal, params = {}) {
-  const response = await fetch(
+  const response = await appRequest(
     routePath(parts, '/files/_entry') + '?' + new URLSearchParams(params),
     { signal },
   )
@@ -87,7 +94,7 @@ async function fetchEntry(parts, signal, params = {}) {
 }
 
 export default function FileBrowser() {
-  const [pathname, setPathname] = useState(location.pathname)
+  const [pathname, setPathname] = useState(appLocation().pathname)
   const [roots, setRoots] = useState([])
   const [entry, setEntry] = useState(null)
   const [siblings, setSiblings] = useState([])
@@ -95,7 +102,7 @@ export default function FileBrowser() {
   const [source, setSource] = useState(false)
   const [wrap, setWrap] = useState(() => {
     try {
-      return localStorage.getItem(wrapPreference) !== 'off'
+      return readPreference(wrapPreference) !== 'off'
     } catch {
       return true
     }
@@ -113,7 +120,7 @@ export default function FileBrowser() {
 
   useEffect(() => {
     const update = () => {
-      setPathname(location.pathname)
+      setPathname(appLocation().pathname)
       setEntry(null)
       setSiblings([])
       setOffset(0)
@@ -204,7 +211,7 @@ export default function FileBrowser() {
     if (target === pathname) {
       return
     }
-    history.pushState(null, '', target)
+    history.pushState(null, '', appHref(target))
     setEntry(null)
     setSource(false)
     setCopied(false)
@@ -217,7 +224,7 @@ export default function FileBrowser() {
     }
   }
   const link = (target, content, attributes = {}) => (
-    <a href={target} onClick={(event) => navigate(event, target)} {...attributes}>
+    <a href={appHref(target)} onClick={(event) => navigate(event, target)} {...attributes}>
       {content}
     </a>
   )
@@ -258,7 +265,7 @@ export default function FileBrowser() {
     const next = !wrap
     setWrap(next)
     try {
-      localStorage.setItem(wrapPreference, next ? 'on' : 'off')
+      writePreference(wrapPreference, next ? 'on' : 'off')
     } catch {
       /* Storage can be disabled. */
     }
@@ -267,7 +274,7 @@ export default function FileBrowser() {
   return (
     <div className="file-browser">
       <header className="topbar file-topbar">
-        <a href="/" className="wordmark">
+        <a href={appHref('/')} className="wordmark">
           <span className="logo">
             <Layers3 size={21} />
           </span>

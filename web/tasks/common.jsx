@@ -1,3 +1,4 @@
+import { appHref, appRequest } from '../browser-runtime.js'
 import { localizeError, t, locale } from '../i18n.js'
 import { FriendlyTime, ZoneField } from './time-ui.jsx'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -25,14 +26,14 @@ export const levels = {
 export const closed = (task) => ['completed', 'cancelled'].includes(task?.state)
 export const stamp = (value) =>
   value ? new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'medium' }) : ''
-export const taskUrl = (id) => '/tasks?task=' + id
+export const taskUrl = (id) => appHref('/tasks?task=' + id)
 export const query = (route, fields) =>
   route + '?' + new URLSearchParams(Object.entries(fields).filter(([, v]) => v !== '' && v != null))
 const resourceCache = new Map()
 export async function request(path, payload, signal) {
   let response
   try {
-    response = await fetch('/api/browser/' + path, {
+    response = await appRequest('/api/browser/' + path, {
       method: payload === undefined ? 'GET' : 'POST',
       headers: {
         'X-Workpane-UI': 'tasks',

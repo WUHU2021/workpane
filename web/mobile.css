@@ -275,10 +275,6 @@ body:has(.mobile-sheet-layer.is-modal) {
 .pane-select {
   line-height: 1.05;
 }
-.panels.split-horizontal {
-  grid-template-columns: minmax(0, var(--ratio)) var(--pane-gap, 6px) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-}
 .split-horizontal .grip {
   cursor: col-resize;
 }

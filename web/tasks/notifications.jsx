@@ -1,3 +1,4 @@
+import { appHref, appLocation } from '../browser-runtime.js'
 import { t } from '../i18n.js'
 import { RepeatFields, repeatLabel } from './repeat.jsx'
 import { PropertyPopover } from './property-popover.jsx'
@@ -608,9 +609,9 @@ export default function Notifications({
   const closeDetail = () => {
     setDetail('')
     if (selected) {
-      const url = new URL(location.href)
+      const url = appLocation()
       url.searchParams.delete('notice')
-      history.replaceState(null, '', url)
+      history.replaceState(null, '', appHref(url.pathname + url.search))
       window.dispatchEvent(new PopStateEvent('popstate'))
     }
   }

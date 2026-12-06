@@ -1,3 +1,4 @@
+import { appHref, galleryMode } from './browser-runtime.js'
 import { t } from './i18n.js'
 import { useLayoutEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -86,7 +87,7 @@ export function ShellBar({
               <a
                 key={key}
                 data-core-focus={key}
-                href={href}
+                href={appHref(href)}
                 aria-label={label}
                 title={label}
                 aria-current={current === key ? 'page' : undefined}
@@ -100,8 +101,8 @@ export function ShellBar({
           <button
             type="button"
             className="core-nav-reload"
-            aria-label={t('mobile-ui.refresh-page')}
-            title={t('mobile-ui.refresh-page')}
+            aria-label={t(galleryMode ? 'gallery.reset' : 'mobile-ui.refresh-page')}
+            title={t(galleryMode ? 'gallery.reset' : 'mobile-ui.refresh-page')}
             onClick={() => window.location.reload()}
           >
             <RotateCw size={20} aria-hidden="true" />

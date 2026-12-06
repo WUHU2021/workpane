@@ -13,11 +13,11 @@ function loadPdf(url) {
     disableFontFace: true,
     maxImageSize: 25_000_000,
     canvasMaxAreaInBytes: 40_000_000,
-    cMapUrl: '/static/pdfjs/cmaps/',
+    cMapUrl: import.meta.env.BASE_URL + 'static/pdfjs/cmaps/',
     cMapPacked: true,
-    standardFontDataUrl: '/static/pdfjs/standard_fonts/',
-    wasmUrl: '/static/pdfjs/wasm/',
-    iccUrl: '/static/pdfjs/iccs/',
+    standardFontDataUrl: import.meta.env.BASE_URL + 'static/pdfjs/standard_fonts/',
+    wasmUrl: import.meta.env.BASE_URL + 'static/pdfjs/wasm/',
+    iccUrl: import.meta.env.BASE_URL + 'static/pdfjs/iccs/',
   })
 }
 

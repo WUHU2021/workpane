@@ -1,3 +1,11 @@
+import {
+  appHref,
+  appLocation,
+  appRequest,
+  galleryMode,
+  readPreference,
+  writePreference,
+} from './browser-runtime.js'
 import { localizeError, t, locale } from './i18n.js'
 import { WorkspaceActivity } from './workspace-activity.jsx'
 import { usePaneWorkspace } from './pane-workspace.jsx'
@@ -108,7 +116,7 @@ const densities = {
 }
 
 async function api(path, input, signal) {
-  const response = await fetch(path, {
+  const response = await appRequest(path, {
     method: input ? 'POST' : 'GET',
     headers: input ? { 'Content-Type': 'application/json' } : undefined,
     body: input ? JSON.stringify(input) : undefined,
@@ -126,14 +134,14 @@ async function api(path, input, signal) {
 }
 function readLocal(key) {
   try {
-    return JSON.parse(localStorage.getItem(key))
+    return JSON.parse(readPreference(key))
   } catch {
     return null
   }
 }
 function writeLocal(key, value) {
   try {
-    localStorage.setItem(key, JSON.stringify(value))
+    writePreference(key, JSON.stringify(value))
   } catch {
     /* Storage can be disabled. */
   }
@@ -383,7 +391,7 @@ function Pane({
   }
 
   async function copyLink() {
-    const url = new URL(data.link, location.origin).href
+    const url = new URL(appHref(data.link), location.origin).href
     try {
       await navigator.clipboard.writeText(url)
       announce(t('main.link-copied'))
@@ -858,13 +866,13 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
   const secondaryViews = spaceIds[0] !== spaceIds[1] ? viewsFor(spaceIds[1]) : []
   const primaryDisplay = useDisplaySession(
     api,
-    !suspended && primaryViews.length ? spaceIds[0] : null,
+    !galleryMode && !suspended && primaryViews.length ? spaceIds[0] : null,
     primaryViews,
     applyDisplay,
   )
   const secondaryDisplay = useDisplaySession(
     api,
-    !suspended && secondaryViews.length ? spaceIds[1] : null,
+    !galleryMode && !suspended && secondaryViews.length ? spaceIds[1] : null,
     secondaryViews,
     applyDisplay,
   )
@@ -892,7 +900,7 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
     setDrawer(false)
     if (!layoutId) {
       writeLocal('workpane.last', id)
-      history.replaceState(null, '', '/w/' + id)
+      history.replaceState(null, '', appHref('/w/' + id))
       setLayoutId(id)
       return
     }
@@ -976,8 +984,8 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
     if (suspended) {
       return
     }
-    if (layoutId && location.search) {
-      history.replaceState(history.state, '', '/w/' + layoutId)
+    if (layoutId && appLocation().search) {
+      history.replaceState(history.state, '', appHref('/w/' + layoutId))
     }
     setLayout((previous) =>
       openPaneReference(previous, {
@@ -1233,7 +1241,9 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
                     {fileBrowserAvailable && (
                       <ShellMenuItem
                         icon={FolderOpen}
-                        onClick={() => run(() => location.assign('/files'))}
+                        onClick={() =>
+                          run(() => (galleryMode ? navigate('/files') : location.assign('/files')))
+                        }
                       >
                         {t('file-browser.file-browser')}
                       </ShellMenuItem>
@@ -1308,7 +1318,7 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
             event.preventDefault()
             const folderId =
               event.target.closest('[data-upload-folder]')?.dataset.uploadFolder ?? null
-            upload.current.drop(workspace.id, folderId, event.dataTransfer.files[0])
+            upload.current?.drop(workspace.id, folderId, event.dataTransfer.files[0])
           }}
         >
           <div className="library-header">
@@ -1358,7 +1368,7 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
                   {t('main.all-workspaces')}
                 </Button>
               )}
-              {mode === 'content' && workspace && (
+              {!galleryMode && mode === 'content' && workspace && (
                 <Button
                   icon={Upload}
                   label={t('assets.upload-file')}
@@ -1388,7 +1398,9 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
               forget={forget}
               mutate={mutate}
               announce={report}
-              upload={(folderId) => upload.current.pick(workspace.id, folderId)}
+              upload={
+                galleryMode ? undefined : (folderId) => upload.current.pick(workspace.id, folderId)
+              }
             />
           )}
           {mode === 'workspaces' && (
@@ -1496,7 +1508,7 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
                 ? t('main.offline-loaded-and-still-available')
                 : error || paneSpaces[active]?.error
                   ? t('main.connection-is-not-currently-available')
-                  : t('main.connected')}
+                  : t(galleryMode ? 'gallery.demo-label' : 'main.connected')}
               <span className="quiet">v{version}</span>
             </footer>
           )}
@@ -1694,7 +1706,9 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
           </div>
         </form>
       </dialog>
-      <AssetUploader controls={upload} onSaved={() => setRefresh((value) => value + 1)} />
+      {!galleryMode && (
+        <AssetUploader controls={upload} onSaved={() => setRefresh((value) => value + 1)} />
+      )}
       <dialog ref={noticeDialog} onClose={() => setNotice(null)}>
         <h2>{notice?.title}</h2>
         {notice?.clipboard ? (
@@ -1723,8 +1737,8 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
 // stays laid out so returning cannot reset nested scroll containers or running frames.
 const workspacePath = (path) => /^\/w\/[0-9a-f-]{36}\/?$/.test(path)
 const readRoute = () => ({
-  path: location.pathname,
-  search: location.search,
+  path: appLocation().pathname,
+  search: appLocation().search,
   restore: history.state?.workpaneReturn,
 })
 function CoreRouter() {
@@ -1753,15 +1767,15 @@ function CoreRouter() {
     mounted.current = { path: route.path, search: route.search, key: crypto.randomUUID() }
   }
   const navigate = useCallback((path, link) => {
-    if (mounted.current?.path === location.pathname) {
-      mounted.current.search = location.search
+    if (mounted.current?.path === appLocation().pathname) {
+      mounted.current.search = appLocation().search
     }
     const prior = {
       ...history.state,
       workpaneReturn: { scroll: window.scrollY, focus: link?.dataset.coreFocus },
     }
     history.replaceState(prior, '', location.href)
-    history.pushState(null, '', path)
+    history.pushState(null, '', appHref(path))
     window.dispatchEvent(new PopStateEvent('popstate'))
   }, [])
   useEffect(() => {
@@ -1779,6 +1793,9 @@ function CoreRouter() {
         .finally(() => {
           update = null
         })
+    }
+    if (galleryMode) {
+      return
     }
     registerWorker()
       .then((value) => {
@@ -1820,7 +1837,7 @@ function CoreRouter() {
       if (!link.closest('.mobile-shell-links,.global-home,.task-portal,.task-panel')) {
         return
       }
-      const url = new URL(link.href, location.href)
+      const url = appLocation(link.href)
       if (
         url.origin !== location.origin ||
         !(
@@ -1904,8 +1921,8 @@ function ExperiencePreview({ example = false }) {
   useAppearance()
   useEffect(() => {
     const controller = new AbortController()
-    const search = example ? '?locale=' + encodeURIComponent(locale) : location.search
-    api('/api' + location.pathname + search, null, controller.signal)
+    const search = example ? '?locale=' + encodeURIComponent(locale) : appLocation().search
+    api('/api' + appLocation().pathname + search, null, controller.signal)
       .then(setPreview)
       .catch((error) => {
         if (!controller.signal.aborted) {
@@ -1918,7 +1935,7 @@ function ExperiencePreview({ example = false }) {
     <main className="craft-theme experience-preview">
       {example && (
         <header className="experience-document experience-example-header">
-          <a href="/">{t('experience.example-back')}</a>
+          <a href={appHref('/')}>{t('experience.example-back')}</a>
           <p>{t('experience.example-unsaved')}</p>
         </header>
       )}
@@ -1941,9 +1958,9 @@ function ExperiencePreview({ example = false }) {
     </main>
   )
 }
-const browserExample = location.pathname === '/examples/object-comparison'
+const browserExample = appLocation().pathname === '/examples/object-comparison'
 createRoot(document.getElementById('root')).render(
-  browserExample || location.pathname.startsWith('/experience-preview/') ? (
+  browserExample || appLocation().pathname.startsWith('/experience-preview/') ? (
     <ExperiencePreview example={browserExample} />
   ) : (
     <CoreRouter />

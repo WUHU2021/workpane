@@ -1,3 +1,4 @@
+import { appHref, appLocation } from '../browser-runtime.js'
 import { t } from '../i18n.js'
 import { MobilePanel, ShellBar } from '../mobile-ui.jsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -9,16 +10,16 @@ import './tasks.css'
 import './experience.css'
 
 export default function TaskPortal() {
-  const [params, setParams] = useState(() => new URLSearchParams(location.search))
+  const [params, setParams] = useState(() => new URLSearchParams(appLocation().search))
   const [workspaces, setWorkspaces] = useState([])
   const [workspaceError, setWorkspaceError] = useState('')
   const [scopeOpen, setScopeOpen] = useState(false)
   const [search, setSearch] = useState('')
-  const notifications = location.pathname === '/notifications'
+  const notifications = appLocation().pathname === '/notifications'
   const continuation = useRef(null)
   const linked = notifications && params.get('task') === continuation.current?.id
   function publishNavigation(path, state = null) {
-    history.pushState(state, '', path)
+    history.pushState(state, '', appHref(path))
     window.dispatchEvent(new PopStateEvent('popstate'))
   }
   function openLinked(event, id) {
@@ -28,7 +29,7 @@ export default function TaskPortal() {
     event.preventDefault()
     continuation.current = {
       id,
-      path: location.pathname + location.search,
+      path: appLocation().pathname + appLocation().search,
       params,
       scroll: window.scrollY,
     }
@@ -72,7 +73,7 @@ export default function TaskPortal() {
         setWorkspaceError(error.message)
       }
     })
-    const update = () => setParams(new URLSearchParams(location.search))
+    const update = () => setParams(new URLSearchParams(appLocation().search))
     window.addEventListener('popstate', update)
     return () => {
       controller.abort()
@@ -90,7 +91,7 @@ export default function TaskPortal() {
       if (
         event.source === navigator.serviceWorker.controller &&
         event.data?.type === 'workpane.notification.open' &&
-        event.data?.path === location.pathname + location.search
+        event.data?.path === appLocation().pathname + appLocation().search
       ) {
         mark()
       }
@@ -103,7 +104,7 @@ export default function TaskPortal() {
     }
   }, [notice])
   function update(changes) {
-    const next = new URLSearchParams(location.search)
+    const next = new URLSearchParams(appLocation().search)
     for (const [key, value] of Object.entries(changes)) {
       if (value) {
         next.set(key, value)
@@ -111,7 +112,7 @@ export default function TaskPortal() {
         next.delete(key)
       }
     }
-    history.pushState(null, '', location.pathname + (next.size ? '?' + next : ''))
+    history.pushState(null, '', appHref(appLocation().pathname + (next.size ? '?' + next : '')))
     setParams(next)
   }
   const scope = params.get('workspace') || ''

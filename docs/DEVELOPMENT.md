@@ -12,8 +12,8 @@ See [code style](CODE-STYLE.md), the [architecture map](ARCHITECTURE.md), the [g
 
 ## Browser Gallery
 
-Run `npm run dev:gallery` from the repository root to open the standalone Gallery. `npm run build:gallery` builds the static site and license notices under `dist/gallery`. Run `npm run test:gallery` after building to verify the site under the GitHub Pages project path without a Workpane server. Rebuild Gallery after a normal application build, which clears `dist`.
+Run `npm run dev:gallery` to open the Gallery. Build the static site with `npm run build:gallery` and run `npm run test:gallery` to serve it under the GitHub Pages project path. A normal app build clears `dist`, so build the Gallery afterward.
 
-The entry, style and example registry live in `web/gallery/`. Add an approved standalone artifact or a factory that returns it in `examples.js`. Keep sample programs in their owning fixture or author-pattern module. Use the shared renderer in preview mode and declare no external resources or host actions. Gallery keeps sample input in memory. Add interface strings to both locale catalogs. Gallery input resets on reload and when switching examples.
+Gallery starts the shared application shell with an in-memory data adapter and hash routes. Put synthetic records in `web/gallery/sample-data/` and sample media in `web/gallery/media/`. Unsupported demo operations fail locally, and each tab starts with fresh demo data. Main application requests and preferences use the existing HTTP and browser storage paths.
 
-On the official repository, configure Pages under **Settings → Pages** with **GitHub Actions** as the source. The Checks workflow exercises the Gallery on pull requests and deploys the verified static artifact only for a successful run on official `main`. The deployment checks that the commit still matches `main` before publishing.
+On the official repository, use **Settings → Pages → GitHub Actions**. The Checks workflow deploys only a successful build of the current official `main`.

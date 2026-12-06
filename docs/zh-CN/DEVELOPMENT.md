@@ -12,8 +12,8 @@
 
 ## 浏览器 Gallery
 
-在仓库根目录运行 `npm run dev:gallery` 打开独立 Gallery。`npm run build:gallery` 将静态页面和许可证声明输出到 `dist/gallery`。构建后运行 `npm run test:gallery`，在 GitHub Pages 项目子路径下验证页面，测试无需 Workpane 服务。常规应用构建会清空 `dist`，之后可重新构建 Gallery。
+运行 `npm run dev:gallery` 打开 Gallery。用 `npm run build:gallery` 生成静态站点，再运行 `npm run test:gallery` 验证 GitHub Pages 项目子路径。常规应用构建会清空 `dist`，之后再构建 Gallery。
 
-入口、样式和示例清单位于 `web/gallery/`。在 `examples.js` 中登记可公开的独立 Artifact 或返回 Artifact 的工厂函数。示例程序保留在原有夹具或作者示例模块中。使用共用渲染器的预览模式，示例不声明外部资源或宿主动作，示例输入不会保存。界面文案同步到两份语言配置。刷新页面或切换示例时会恢复初始输入。
+Gallery 用内存数据和 hash 路由启动共用应用界面。合成记录放在 `web/gallery/sample-data/`，示例素材放在 `web/gallery/media/`。演示不支持的操作会在浏览器内返回错误，每个标签页从初始示例开始。主应用的请求和偏好沿用 HTTP 和浏览器存储。
 
-在官方仓库的 **Settings → Pages** 中，将发布来源设置为 **GitHub Actions**。Checks 工作流在 PR 中验证 Gallery，仅在官方 `main` 的检查成功后发布静态产物。发布前会确认该提交仍是 `main` 的最新版本。
+在正式仓库的 **Settings → Pages → GitHub Actions** 选择部署来源。Checks 工作流只部署已成功验证的正式仓库最新 `main` 构建。

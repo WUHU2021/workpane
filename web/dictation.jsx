@@ -1,3 +1,4 @@
+import { appRequest } from './browser-runtime.js'
 import { localizeError, t } from './i18n.js'
 import {
   createContext,
@@ -29,7 +30,7 @@ export function DictationProvider({ children }) {
       return
     }
     const controller = new AbortController()
-    fetch('/api/dictation', { signal: controller.signal })
+    appRequest('/api/dictation', { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
       .then((value) => setConfig(value?.available ? value : null))
       .catch(() => {})
@@ -131,7 +132,7 @@ export function DictationField({
       if (!clip.size) {
         throw new Error(t('dictation.no-audio-please-record-again'))
       }
-      const response = await fetch('/api/dictation', {
+      const response = await appRequest('/api/dictation', {
         method: 'POST',
         signal: run.request.signal,
         headers: { 'Content-Type': clip.type || 'application/octet-stream' },
