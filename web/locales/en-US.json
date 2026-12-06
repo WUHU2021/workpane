@@ -810,5 +810,15 @@
   "workspace-icon.save-icon": "Save Icon",
   "workspace-icon.travel": "Travel",
   "workspace-icon.work": "Work",
-  "workspace-icon.workspace-icon": "Workspace Icon"
+  "workspace-icon.workspace-icon": "Workspace Icon",
+  "gallery.title": "Try Workpane",
+  "gallery.reset-explanation": "Explore two interactive examples. Your changes reset when you reload.",
+  "gallery.examples": "Examples",
+  "gallery.transformer": "Transformer",
+  "gallery.transformer-instruction": "Switch the attention view, or scroll to adjust layers and heads.",
+  "gallery.quotes": "Quote comparison",
+  "gallery.quotes-instruction": "Change the budget to see which quote meets the deadline.",
+  "gallery.reset": "Reset",
+  "gallery.install": "Install",
+  "gallery.licenses": "License notices"
 }
