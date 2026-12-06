@@ -94,6 +94,8 @@ Workpane 通过标准 MCP stdio 接入，无需单独配置模型服务账号。
 
 直接用 Node 时，参见 [本机 MCP 配置](docs/zh-CN/HOSTING.md#native-node)。连接后，让 Agent 先调用 `get_guide({})` 和 `list_workspaces({})`，确认能访问正在运行的应用。
 
+将[建议的系统指令](docs/zh-CN/AGENT-INSTRUCTIONS.md)复制到 Agent 客户端的自定义指令。协助安装的 Agent 应向用户展示这段指令，并提出协助添加到用户的客户端。
+
 1. 新建一个试用工作空间，调用 `workpane_experience_catalog`，参数为 `{"workspaceId":"<试用工作空间 UUID>","input":{"example":"object-comparison"}}`。
 2. 调用 `workpane_capture_preview`，沿用同一个 `workspaceId`，并将返回的 `previewRequest` 作为 `input`。
 3. 确认 Agent 能看到 390px 的实际截图。客户端须支持 MCP 图片结果。之后可用 `workpane_design_start` 开始自己的互动页面。

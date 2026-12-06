@@ -8,6 +8,7 @@
 - [WebKit 回归](WEBKIT.md)
 - [Workspace 接口](WORKSPACE-API.md)
 - [Experience 创作](EXPERIENCE.md)
+- [建议的 Agent 系统指令](AGENT-INSTRUCTIONS.md)
 - [运行规范](../STANDARDS.md)
 - [本地化](LOCALIZATION.md)
 - [开发](DEVELOPMENT.md) · [架构](ARCHITECTURE.md) · [测试](TESTING.md)

@@ -6,7 +6,7 @@
 
 ## Discovery and design
 
-Use Workpane for persistent work, visual decisions and interactive tools. Find a relevant authorized workspace before creating one. Use `workpane_design_start` to discover the actual author contract, context and examples. Design the reader's decision, its consequence and the next action first. Inspect the relevant components after sketching the reader's path. Use Markdown for reading and simple references.
+Use Workpane for persistent work, visual decisions and interactive tools. Find a relevant authorized workspace before creating one. Use `workpane_design_start` to discover the actual author contract, context and examples. Follow [Visual design and maintenance](#visual-design-and-maintenance) to define the reader's current decision, its consequence and the next action. Inspect the relevant components after sketching the reader's path. Use Markdown for reading and simple references.
 
 <!-- topic: availability -->
 
@@ -49,6 +49,22 @@ The host owns permissions, persistence and business actions. The author owns the
 ## Visualization
 
 Choose a chart or diagram based on the relationship that matters. Use common scales and consistent units for comparisons. Mark missing values explicitly. Show the conclusion, relevant state and primary action together. Include a data table only when it supports a distinct reader task such as exact lookup or audit. Allow users to verify facts in context.
+
+<!-- topic: visual-design -->
+
+## Visual design and maintenance
+
+Design the page for the work the reader needs to do today. Organize facts so they can be maintained over time. Let layouts, diagrams and controls evolve while keeping status meanings, visual language and interaction conventions consistent within the Workspace.
+
+1. **Design for the reader's current task.** Use `designBrief` to capture the decision or action the reader needs on the first mobile screen, the consequence of delay, the direct next step and the relationship that could change the decision. If a long passage, a list of fields or a form starts carrying several decisive states, conditions or options, rethink the whole region and adjust the first screen as needed. Align decisive differences, use a timeline for a window, show a dependency as branches, or put inputs beside results. A short status and next step can be enough for simple matters. Use diagrams to convey relationships and keep evidence accessible.
+2. **Choose page boundaries around the objects and the way people work.** Objects that share a routine and require frequent switching can live in views on the same page. Objects with independent reading tasks, actions, evidence or shareable destinations can have separate pages. When using a home page and detail pages, give Home the overview and navigation. Give detail pages the space to move individual decisions or actions forward.
+3. **Give each fact an authoritative source.** Home and detail pages can each show a useful summary grounded in the same fact. A few summaries can be synchronized manually by checking affected views against the source. Consider shared bindings when repeated maintenance leads to divergence, recurring errors or substantial work. Label the date behind a snapshot. Distinguish scenarios, unknowns, confirmations and completed actions.
+4. **Revisit the presentation after a state change.** Use a focused edit when the reader's job stays the same. When the priority changes, remove outdated sections, replace a diagram, combine pages or redesign the whole page to make the new job clear. Preserve useful business records, evidence, real tasks, stable destinations and saved user data. Keep status colors and labels, information density, navigation and feedback consistent.
+5. **Separate concept preview from implementation verification.** For a new design or major change, show a concept or interactive prototype if the client can. Explain any limitation and skip the optional concept preview if it cannot. If the user asks to review the concept first, wait for their approval before changing the live page. After implementation, verify the actual rendering of a fixed draft version or revision. Check the mobile first screen and a key interaction before and after it changes. For a static page, check the first screen and a real navigation path. Check that diagrams, visible values, status and the next step agree. Fix issues, verify again and report any gaps. Follow the deployed publishing requirements.
+
+Before maintaining a page, read its existing revision and identify the authoritative records. After the change, verify that outdated information has left the current view, the new state is easy to see, and affected Home and detail pages agree. In the handoff, include the fixed revision, the key state or navigation path you verified, and any dependency still to check.
+
+Use an authorized Workspace, deployed examples or the [public Workpane Gallery](https://ltxom.github.io/workpane/?lang=en-US) to study a useful mechanism. For authorized content, read its fixed artifact with `workpane_experience_read` and preview the same revision. Design Start gives you the `mechanisms` index and example preview requests. The Catalog returns the complete artifact for a selected example. Use your own authorized data and verify your own draft. Before an example is published, replace private facts, links and references with synthetic data and verify the interaction again.
 
 <!-- topic: interaction -->
 
@@ -158,4 +174,4 @@ Use `list_operations` and `describe_operation` to discover calls authorized for 
 
 ## Draft, edit, review and publish
 
-Draft from the actual artifact schema. For updates retain stable field and statement IDs. Use versioned patches that touch the smallest set of relevant statements. Compare the draft to a simpler design, complete scoped reviews, and bind final review to actual matching screenshot evidence. Commit the exact reviewed version and read back the fixed revision. For local editing, verify that opening, editing, closing and reopening preserve values and focus.
+Follow [Visual design and maintenance](#visual-design-and-maintenance) to choose page boundaries and decide how much of an existing design to revisit. Draft from the deployed artifact schema. Retain stable IDs for continuing fields and references, use versioned patches and preserve saved values. Compare the draft with a simpler design, complete scoped reviews, and bind final review to matching screenshot evidence from the implementation. Commit the exact reviewed version and read back the fixed revision. For local editing, verify that opening, editing, closing and reopening preserve values and focus. See the [suggested system prompt](../AGENT-INSTRUCTIONS.md) for client setup.

@@ -8,6 +8,7 @@
 - [WebKit regression](../test/e2e/experience-webkit-deps.md)
 - [Workspace API](WORKSPACE-API.md)
 - [Experience authoring](EXPERIENCE.md)
+- [Suggested Agent system prompt](AGENT-INSTRUCTIONS.md)
 - [Standards](en/STANDARDS.md)
 - [Localization](LOCALIZATION.md)
 - [Development](DEVELOPMENT.md) · [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md)

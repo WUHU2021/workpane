@@ -127,9 +127,9 @@ An intentionally invalid edit can be inspected: after an action, `calculationSta
 
 Assets are authorized Workpane file references, never arbitrary remote image URLs. `TaskRef(sourceId, actionId?)` reads the title, status and dates of a declared `type:"task"` source. Its optional action must be `task.complete` for that same task; local records never complete it. Keep the active Task visible, refresh its host state, and use explicit completion separately. Supported host actions also include `content.navigate` and `asset.open`; the host rechecks Workspace identity and authority. No renderer network client, backend model service or automatic Agent invocation is available.
 
-## Short Agent instruction
+## Agent instructions
 
-> 持续视觉或交互成果先调用 workpane_design_start，按部署 catalog 创作。明确读者判断、后果与下一步；比较先看多个候选的决定性差异，再局部编辑，主试算与结果相邻。修改或撤回条件后同步摘要、状态、结论和下一步；历史证据标日期，未知、零与估算分开。活跃真实 Task 用 TaskRef 显示宿主状态。Policy 挑战初稿，实看预览，commit 后固定回读。维护保留用户值，如实报告错误和未测边界。
+Use the [suggested system prompt](AGENT-INSTRUCTIONS.md) in the agent client. Follow [Visual design and maintenance](en/STANDARDS.md#visual-design-and-maintenance) to choose page boundaries, revisit a design after a state change and decide when to show a concept to the user.
 
 ## Composable state, diagrams and calculations
 

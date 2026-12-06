@@ -94,6 +94,8 @@ Configure your MCP client to launch the stdio server on the Workpane host. For C
 
 For native Node, see the [native MCP configuration](docs/HOSTING.md#native-node). Once connected, have the agent call `get_guide({})` and `list_workspaces({})` to verify access to the running app.
 
+Copy the [suggested system prompt](docs/AGENT-INSTRUCTIONS.md) into your agent client's custom instructions. If you are an agent setting up Workpane for someone, show them the prompt and offer to help add it to their client.
+
 1. Create a trial workspace and call `workpane_experience_catalog` with `{"workspaceId":"<trial workspace UUID>","input":{"example":"object-comparison"}}`.
 2. Call `workpane_capture_preview` with the same `workspaceId` and the returned `previewRequest` as `input`.
 3. Verify that the agent can see the rendered 390px screenshot. The client must support MCP image results. From there, use `workpane_design_start` for your own interactive page.
