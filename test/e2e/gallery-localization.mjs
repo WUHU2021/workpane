@@ -89,6 +89,8 @@ export async function checkGalleryLocalization(page, url, capture) {
   await checkWorkspaceDirectory(page, 'zh-CN', '工作空间')
   await text(page, '互动教程').click()
   assert.match(page.url(), new RegExp(demoIds('zh-CN').spaces.tutorial))
+  const directory = page.locator('aside.library')
+  await directory.getByRole('button', { name: '工作空间主页', exact: true }).click()
   await text(page, '交叉').click()
   await text(page, '交叉注意力：查询 Q 来自解码器，键 K 和值 V 来自编码器输出。').waitFor()
   await navigate(page, '首页')
