@@ -228,17 +228,16 @@ export function Explorer({
   const groups = new Map()
   let rows
   if (directory) {
-    for (const item of [
-      ...workspace.folders,
-      ...matching.filter((item) => item.id !== home?.id),
-    ].sort(bySort)) {
+    const folders = [...workspace.folders].sort(bySort)
+    const files = matching.filter((item) => item.id !== home?.id).sort(bySort)
+    for (const item of [...folders, ...files]) {
       const parent = item.name ? item.parentId : item.folderId
       if (!groups.has(parent)) {
         groups.set(parent, [])
       }
       groups.get(parent).push(item)
     }
-    rows = []
+    rows = home ? [{ item: home, depth: 0, pinned: true }] : []
     const stack = (groups.get(null) ?? []).map((item) => ({ item, depth: 0 })).reverse()
     while (stack.length) {
       const row = stack.pop()
@@ -389,21 +388,6 @@ export function Explorer({
 
   return (
     <>
-      <div className="explorer-home">
-        <button
-          type="button"
-          className="explorer-row-button"
-          aria-label={t('explorer.workspace-home-page')}
-          title={home?.title ?? t('explorer.home-page-not-set-yet')}
-          aria-current={home && home.id === activeId ? 'page' : undefined}
-          disabled={!home}
-          onClick={() => open(home, true)}
-        >
-          <Home size={16} aria-hidden="true" />
-          <span>{home?.title ?? t('explorer.workspace-home-page')}</span>
-        </button>
-        {home && itemMenu(home, true)}
-      </div>
       <div className="explorer-tabs">
         <button
           className="button"
@@ -493,40 +477,43 @@ export function Explorer({
         <h3 className="explorer-view-title">{labels[view]}</h3>
       )}
       <ul
-        className="explorer-list"
+        className={directory ? 'explorer-list explorer-directory' : 'explorer-list'}
         aria-label={needle ? t('explorer.title-search-results') : labels[view]}
       >
-        {rows.map(({ item, depth }) => {
+        {rows.map(({ item, depth, pinned }) => {
           const isFolder = Boolean(item.name)
           const opened = expandedIds.has(item.id)
           const Chevron = opened ? ChevronDown : ChevronRight
-          const Icon = isFolder ? (opened ? FolderOpen : Folder) : (types[item.kind] ?? FileText)
+          const FolderIcon = opened ? FolderOpen : Folder
+          const ContentIcon = pinned ? Home : (types[item.kind] ?? FileText)
+          const Icon = isFolder ? FolderIcon : ContentIcon
           const path = index.get(item.folderId)?.names.join(' / ') || t('explorer.root-directory')
           const label = itemTitle(item)
           return (
             <li
               key={item.id}
-              className="explorer-row"
+              className={pinned ? 'explorer-row explorer-home' : 'explorer-row'}
+              style={{ '--tree-depth': Math.min(depth, 6) }}
               data-upload-folder={isFolder ? item.id : undefined}
             >
               <button
                 type="button"
-                className={'explorer-row-button depth-' + Math.min(depth, 6)}
+                className="explorer-row-button"
                 title={directory ? label : label + ' · ' + path}
-                aria-label={label}
+                aria-label={pinned ? t('explorer.workspace-home-page') : label}
                 aria-description={directory ? undefined : path}
                 aria-current={!isFolder && activeId === item.id ? 'page' : undefined}
                 aria-expanded={isFolder ? opened : undefined}
-                onClick={() => (isFolder ? expand(item.id) : open(item))}
+                onClick={() => (isFolder ? expand(item.id) : open(item, pinned))}
               >
                 {isFolder && <Chevron size={13} className="explorer-chevron" aria-hidden="true" />}
-                <Icon size={16} aria-hidden="true" />
+                <Icon size={16} className="explorer-item-icon" aria-hidden="true" />
                 <span className="explorer-label">
                   <strong>{label}</strong>
                   {!directory && view !== 'recent' && <small>{path}</small>}
                 </span>
               </button>
-              {itemMenu(item)}
+              {itemMenu(item, pinned)}
             </li>
           )
         })}
