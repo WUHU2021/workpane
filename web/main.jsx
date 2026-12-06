@@ -848,7 +848,7 @@ function App({
   const [drawer, setDrawer] = useState(startsInCatalog)
   const [sidebar, setSidebar] = useState(true)
   const [fileBrowserAvailable, setFileBrowserAvailable] = useState(false)
-  const [taskPortalAvailable, setTaskPortalAvailable] = useState(false)
+  const [taskPortalAvailable, setTaskPortalAvailable] = useState(null)
   useEffect(() => {
     const controller = new AbortController()
     api('/api/file-browser', null, controller.signal)
@@ -1270,7 +1270,7 @@ function App({
       <ShellBar
         current="workspaces"
         workspace={workspaceId}
-        tasks={taskPortalAvailable}
+        tasks={taskPortalAvailable !== false}
         hidden={shell.focused}
         onWorkspaceCatalog={directory ? undefined : openWorkspaceCatalog}
         catalogOpen={mode === 'workspaces' && sidebar && (!floatingLibrary || drawer)}

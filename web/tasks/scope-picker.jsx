@@ -1,3 +1,4 @@
+import { LoadingPlaceholder } from '../loading-feedback.jsx'
 import { useState } from 'react'
 import { t } from '../i18n.js'
 import { Archive, Check, Layers3, Search, UserRound } from 'lucide-react'
@@ -22,11 +23,7 @@ function ScopeRow({ label, icon, selected, count, archived, onChoose }) {
 
 function ScopeStatus({ pending, error, hasMatches, searching }) {
   if (pending) {
-    return (
-      <p className="scope-empty" role="status">
-        {t('main.loading-workspace')}
-      </p>
-    )
+    return <LoadingPlaceholder label={t('main.loading-workspace')} shape="compact" />
   }
   if (error) {
     return <ErrorLine error={error} />
