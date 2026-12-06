@@ -1528,9 +1528,7 @@ function App({
             />
           )}
           {mode === 'content' && libraryWorkspaceId && !libraryWorkspace && !librarySpace.error && (
-            <p className="empty-list" role="status">
-              {t('main.loading-workspace')}
-            </p>
+            <LoadingPlaceholder label={t('main.loading-workspace')} shape="list" />
           )}
           {mode === 'content' && libraryWorkspaceId !== workspaceId && librarySpace.error && (
             <p className="empty-list" role="alert">

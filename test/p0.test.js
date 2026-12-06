@@ -269,9 +269,23 @@ async function checkWorkspaceTab(page, first) {
   await checkCatalogPreservesPanes({ page, nav, first, heading, secondHeading })
 }
 
+async function delayWorkspaceMetadata(page) {
+  await page.evaluate(() => {
+    const original = window.fetch
+    window.fetch = async (resource, options) => {
+      const url = new URL(resource, location.href)
+      if (url.searchParams.has('metadata') && url.pathname.startsWith('/api/workspaces/')) {
+        await new Promise((resolve) => setTimeout(resolve, 1300))
+      }
+      return original(resource, options)
+    }
+  })
+}
+
 async function checkCatalogPreservesPanes({ page, nav, first, heading, secondHeading }) {
   const library = page.locator('aside.library')
   const originalHeading = await secondHeading.elementHandle()
+  await delayWorkspaceMetadata(page)
   for (const [workspaceName, pageName] of [
     ['Navigation source', 'Middle'],
     ['Navigation destination', 'Destination'],
@@ -280,6 +294,9 @@ async function checkCatalogPreservesPanes({ page, nav, first, heading, secondHea
     await library.getByRole('heading', { name: '所有工作空间' }).waitFor()
     assert.equal(new URL(page.url()).pathname, '/w/' + first.id)
     await library.getByRole('button', { name: workspaceName, exact: true }).click()
+    if (workspaceName === 'Navigation destination') {
+      await library.locator('.loading-list[data-visible]').waitFor()
+    }
     await library.getByRole('button', { name: pageName, exact: true }).waitFor()
     assert.equal(await originalHeading.evaluate((element) => element.isConnected), true)
     await library.getByRole('button', { name: '关闭内容栏' }).click()
