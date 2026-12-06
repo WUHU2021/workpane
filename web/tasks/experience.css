@@ -725,13 +725,11 @@ body .mobile-panel.task-panel .ux-notice-detail > .task-row {
     bottom: calc(20px + env(safe-area-inset-bottom));
   }
 }
-@media (prefers-color-scheme: dark) {
-  .task-portal,
-  body .mobile-panel.task-panel {
-    --ux-blue: #79aef4;
-    --ux-amber: #e8b56a;
-    --ux-red: #f28b86;
-  }
+:where(:root[data-color-scheme='dark']) .task-portal,
+:where(:root[data-color-scheme='dark']) body .mobile-panel.task-panel {
+  --ux-blue: #79aef4;
+  --ux-amber: #e8b56a;
+  --ux-red: #f28b86;
 }
 @media (prefers-reduced-motion: no-preference) {
   .ux-receipt,

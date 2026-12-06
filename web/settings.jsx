@@ -1,55 +1,37 @@
-import { appRequest, writePreference } from './browser-runtime.js'
+import { palettes } from './appearance.js'
+import { appRequest } from './browser-runtime.js'
 import { chooseLanguage, languages, locale, t } from './i18n.js'
-import { useEffect, useLayoutEffect, useState } from 'react'
-import { Bell, Check, Languages, Palette } from 'lucide-react'
-import { ShellBar } from './mobile-ui.jsx'
+import { useEffect, useState } from 'react'
+import { Bell, Check, Languages, Monitor, Moon, Palette, Sun } from 'lucide-react'
+import { Sections, ShellBar } from './mobile-ui.jsx'
 import PushSettings from './tasks/push-settings.jsx'
 import './settings.css'
 
-const paletteKey = 'workpane.appearance.palette'
-const palettes = {
-  plum: t('settings.plum'),
-  ocean: t('settings.ocean'),
-  forest: t('settings.forest'),
-  amber: t('settings.amber'),
-}
-const validatePalette = (value) => (Object.hasOwn(palettes, value) ? value : 'plum')
+const displayModes = [
+  ['system', 'settings.mode-system', Monitor],
+  ['light', 'settings.mode-light', Sun],
+  ['dark', 'settings.mode-dark', Moon],
+]
 
-export function useAppearance() {
-  const [palette, setPalette] = useState(() =>
-    validatePalette(document.documentElement.dataset.workpanePalette),
+function DisplayMode({ appearance }) {
+  const label = t('settings.display-mode')
+  return (
+    <div className="display-mode">
+      <div className="appearance-label">{label}</div>
+      <Sections
+        items={displayModes.map(([value, key, Icon]) => [
+          value,
+          <>
+            <Icon size={16} aria-hidden="true" />
+            <span>{t(key)}</span>
+          </>,
+        ])}
+        label={label}
+        value={appearance.mode}
+        onChange={(value) => appearance.choose('mode', value)}
+      />
+    </div>
   )
-  useLayoutEffect(() => {
-    document.documentElement.dataset.workpanePalette = palette
-    const scheme = matchMedia('(prefers-color-scheme: dark)')
-    const updateThemeColor = () => {
-      const color = getComputedStyle(document.documentElement)
-        .getPropertyValue('--palette-canvas')
-        .trim()
-      document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
-        meta.content = color || (meta.media.includes('dark') ? '#201a20' : '#f8f5ef')
-      })
-    }
-    updateThemeColor()
-    scheme.addEventListener('change', updateThemeColor)
-    return () => scheme.removeEventListener('change', updateThemeColor)
-  }, [palette])
-  useEffect(() => {
-    const sync = (event) => {
-      if (event.key === paletteKey) {
-        setPalette(validatePalette(event.newValue))
-      }
-    }
-    window.addEventListener('storage', sync)
-    return () => window.removeEventListener('storage', sync)
-  }, [])
-  function choose(value) {
-    setPalette(value)
-    try {
-      writePreference(paletteKey, value)
-    } catch {}
-  }
-  return { palette, choose }
 }
 
 export function SettingsPage({ appearance, worker, workerError }) {
@@ -95,23 +77,24 @@ export function SettingsPage({ appearance, worker, workerError }) {
             <Palette size={20} aria-hidden="true" />
             {t('settings.appearance')}
           </h2>
+          <DisplayMode appearance={appearance} />
           <fieldset className="palette-picker">
-            <legend>{t('settings.color-palette')}</legend>
+            <legend className="appearance-label">{t('settings.color-palette')}</legend>
             <div className="palette-options">
-              {Object.entries(palettes).map(([value, label]) => (
+              {palettes.map((value) => (
                 <label key={value} className="palette-option" data-workpane-palette={value}>
                   <input
                     type="radio"
                     name="palette"
                     checked={appearance.palette === value}
-                    onChange={() => appearance.choose(value)}
+                    onChange={() => appearance.choose('palette', value)}
                   />
                   <span className="palette-preview" aria-hidden="true">
                     <i />
                     <i />
                     <i />
                   </span>
-                  <span>{label}</span>
+                  <span>{t('settings.' + value)}</span>
                   {appearance.palette === value && (
                     <Check size={16} className="palette-check" aria-hidden="true" />
                   )}

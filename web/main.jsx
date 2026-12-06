@@ -78,7 +78,8 @@ const FileBrowser = lazy(() => import('./file-browser.jsx'))
 import TaskPortal from './tasks/portal.jsx'
 import GlobalHome from './global-home.jsx'
 import { useInstall } from './pwa.jsx'
-import { SettingsPage, useAppearance } from './settings.jsx'
+import { SettingsPage } from './settings.jsx'
+import { useAppearance } from './appearance.js'
 import { registerWorker } from './tasks/common.jsx'
 import './craft.css'
 const kinds = {

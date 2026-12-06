@@ -29,13 +29,46 @@
 .palette-check {
   color: var(--accent-ink);
 }
+.display-mode {
+  margin-block-end: 16px;
+}
+.display-mode .mobile-sections {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--control);
+}
+.display-mode .mobile-sections button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 4px;
+  border: 0;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.display-mode .mobile-sections button[aria-pressed='false'] {
+  color: var(--muted);
+  background: transparent;
+}
+.display-mode .mobile-sections svg {
+  flex: none;
+}
+.display-mode .mobile-sections button:focus-visible {
+  outline-offset: -2px;
+}
 .palette-picker {
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
-.palette-picker legend {
+.appearance-label {
   color: var(--muted);
   font-size: 0.875rem;
   margin-block-end: 10px;
