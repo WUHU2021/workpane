@@ -64,16 +64,20 @@ export function ShellBar({
   tasks = true,
   hidden = false,
   actions,
+  onWorkspaceCatalog,
+  catalogOpen,
 }) {
+  function handleWorkspaceClick(event) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return
+    }
+    event.preventDefault()
+    onWorkspaceCatalog()
+  }
   const suffix = scope ? '?workspace=' + encodeURIComponent(scope) : ''
   const links = [
     ['home', t('global-home.home'), '/', House],
-    [
-      'workspaces',
-      t('collaboration.workspace'),
-      workspace ? '/w/' + workspace : '/workspaces',
-      Layers3,
-    ],
+    ['workspaces', t('collaboration.workspace'), '/workspaces', Layers3],
     ['tasks', t('mobile-ui.tasks'), '/tasks' + suffix, ListTodo],
     ['notifications', t('mobile-ui.notifications'), '/notifications' + suffix, Bell],
     ['settings', t('mobile-ui.settings'), '/settings', Settings],
@@ -91,6 +95,10 @@ export function ShellBar({
                 aria-label={label}
                 title={label}
                 aria-current={current === key ? 'page' : undefined}
+                aria-expanded={key === 'workspaces' && onWorkspaceCatalog ? catalogOpen : undefined}
+                onClick={
+                  key === 'workspaces' && onWorkspaceCatalog ? handleWorkspaceClick : undefined
+                }
               >
                 <Icon size={20} aria-hidden="true" />
               </a>

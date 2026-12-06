@@ -144,6 +144,125 @@ async function menuAction(page, menu, action) {
     .click()
 }
 
+async function publishNavigationFixture() {
+  const first = await call('create_workspace', { title: 'Navigation source' })
+  const second = await call('create_workspace', { title: 'Navigation destination' })
+  const publish = (workspaceId, title, body) =>
+    call('publish_content', {
+      workspaceId,
+      title,
+      kind: 'markdown',
+      entry: 'index.md',
+      files: [file('index.md', body)],
+    })
+  const destination = await publish(second.id, 'Destination', '# Navigation Destination')
+  const middle = await publish(
+    first.id,
+    'Middle',
+    '# Navigation Middle\n\n[Across workspaces](/w/' +
+      second.id +
+      '?utm_source=regression&revision=' +
+      destination.revisionId +
+      '&content=' +
+      destination.id +
+      ')',
+  )
+  const source = await publish(
+    first.id,
+    'Source',
+    '# Navigation Source\n\n[Within workspace](/w/' + first.id + '?content=' + middle.id + ')',
+  )
+
+  return { first, second, destination, source }
+}
+
+async function checkPaneHistory(page, { first, second, destination, source }) {
+  await page.addInitScript(
+    ({ firstId, secondId, wrongId }) => {
+      localStorage.setItem(
+        'workpane.layout.' + firstId,
+        JSON.stringify({
+          trails: [[{ workspaceId: secondId, reference: { id: wrongId, follow: true } }], []],
+        }),
+      )
+    },
+    { firstId: first.id, secondId: second.id, wrongId: destination.id },
+  )
+  await page.goto(
+    origin + '/w/' + first.id + '?content=' + source.id + '&revision=' + source.revisionId,
+  )
+  const pane = page.getByRole('region', { name: '窗格 1' })
+  const back = pane.getByRole('button', { name: '窗格 1 返回' })
+  const heading = (name) => pane.getByRole('heading', { name, exact: true })
+  await heading('Navigation Source').waitFor()
+  assert.equal(await back.count(), 0)
+  await pane.getByRole('link', { name: 'Within workspace' }).click()
+  await heading('Navigation Middle').waitFor()
+  await pane.getByRole('link', { name: 'Across workspaces' }).click()
+  await heading('Navigation Destination').waitFor()
+  await page.reload()
+  await heading('Navigation Destination').waitFor()
+  await back.click()
+  await heading('Navigation Middle').waitFor()
+  await back.click()
+  await heading('Navigation Source').waitFor()
+  assert.equal(await back.count(), 0)
+}
+
+async function checkWorkspaceTab(page, first) {
+  const heading = (name) =>
+    page.getByRole('region', { name: '窗格 1' }).getByRole('heading', { name, exact: true })
+  await menuAction(page, '工作台菜单', '上下双窗格')
+  const secondPane = page.getByRole('region', { name: '窗格 2' })
+  await secondPane.getByRole('button', { name: '打开内容到窗格 2' }).click()
+  await page.getByRole('button', { name: 'Middle', exact: true }).click()
+  const secondHeading = secondPane.getByRole('heading', {
+    name: 'Navigation Middle',
+    exact: true,
+  })
+  const nav = (name) =>
+    page.getByRole('navigation', { name: '工作台导航' }).getByRole('link', { name, exact: true })
+  for (const [label, path] of [
+    ['任务', '/tasks'],
+    ['通知', '/notifications'],
+    ['设置', '/settings'],
+  ]) {
+    await nav(label).click()
+    await page.waitForURL((url) => url.pathname === path)
+    await nav('工作空间').click()
+    await heading('Navigation Source').waitFor()
+    await secondHeading.waitFor()
+    assert.equal(new URL(page.url()).pathname, '/w/' + first.id)
+    assert.equal(await nav('工作空间').getAttribute('aria-expanded'), 'false')
+  }
+
+  await nav('工作空间').click()
+  await page.getByRole('heading', { name: '所有工作空间' }).waitFor()
+  assert.equal(new URL(page.url()).pathname, '/w/' + first.id)
+  assert.equal(await nav('工作空间').getAttribute('aria-expanded'), 'true')
+  await page.locator('aside.library').getByRole('button', { name: '关闭内容栏' }).click()
+  await heading('Navigation Source').waitFor()
+  await secondHeading.waitFor()
+}
+
+test('Workspace tab resumes split panes and its catalog does not change pane history', async () => {
+  const fixture = await publishNavigationFixture()
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 800 } })
+    page.setDefaultTimeout(7000)
+    await checkPaneHistory(page, fixture)
+    await checkWorkspaceTab(page, fixture.first)
+    const initialCatalog = await browser.newPage({ viewport: { width: 390, height: 800 } })
+    await initialCatalog.goto(origin + '/workspaces')
+    await initialCatalog.getByRole('heading', { name: '所有工作空间' }).waitFor()
+    await initialCatalog.getByRole('button', { name: 'Navigation source', exact: true }).click()
+    await initialCatalog.waitForURL((url) => url.pathname === '/w/' + fixture.first.id)
+  } finally {
+    await browser.close()
+  }
+})
+
 test('MCP publishes two workspaces and reads immutable revisions with conflict checks', async () => {
   const { tools } = await mcp.listTools()
   const names = new Set(tools.map((tool) => tool.name))

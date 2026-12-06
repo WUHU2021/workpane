@@ -7,6 +7,7 @@ import { extname, join } from 'node:path'
 import { once } from 'node:events'
 import { fileURLToPath } from 'node:url'
 import { marked } from 'marked'
+import { readWorkspaceLink } from './workspace-link.js'
 import sanitizeHtml from 'sanitize-html'
 import { z, ZodError } from 'zod'
 import { openStore, Problem } from './store.js'
@@ -387,11 +388,7 @@ function markdown(bytes, origin) {
         let internal = false
         try {
           const url = new URL(attributes.href, origin)
-          internal =
-            url.origin === origin.origin &&
-            /^\/w\/[0-9a-f-]{36}\/?$/.test(url.pathname) &&
-            !url.hash &&
-            /^(?:\?content=[0-9a-f-]{36}(?:&revision=[0-9a-f-]{36})?)?$/.test(url.search)
+          internal = Boolean(readWorkspaceLink(url, origin.origin))
         } catch {
           /* Keep invalid URLs subject to the sanitizer. */
         }

@@ -165,11 +165,11 @@ async function exploreTutorial(page) {
   await page.getByRole('button', { name: 'Open Contents to Pane 2' }).click()
   await clickText(page, 'Learning materials')
   await clickText(page, 'Transformer reading notes')
-  await page
+  const readingNotes = page
     .locator('.pane')
     .nth(1)
     .getByRole('heading', { name: 'Transformer reading notes' })
-    .waitFor()
+  await readingNotes.waitFor()
   await page
     .locator('.pane')
     .first()
@@ -181,6 +181,9 @@ async function exploreTutorial(page) {
     assert.ok(Math.abs((await pane.boundingBox()).height - (await panels.boundingBox()).height) < 1)
   }
   await capture(page, 'tutorial-split')
+  await nav(page, 'Tasks')
+  await nav(page, 'Workspace')
+  await readingNotes.waitFor()
 }
 
 async function exploreShell(page) {
@@ -207,6 +210,7 @@ async function exploreShell(page) {
 }
 
 async function manageWorkspace(page) {
+  await nav(page, 'Workspace')
   await nav(page, 'Workspace')
   await page.getByRole('button', { name: 'Create Workspace' }).click()
   const dialog = page.getByRole('dialog')

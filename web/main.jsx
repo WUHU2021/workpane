@@ -9,6 +9,7 @@ import {
 import { localizeError, t, locale } from './i18n.js'
 import { WorkspaceActivity } from './workspace-activity.jsx'
 import { usePaneWorkspace } from './pane-workspace.jsx'
+import { readWorkspaceLink } from '../src/workspace-link.js'
 import { openPaneReference, returnFromPane } from './pane-navigation.js'
 import { IconAction, ShellBar } from './mobile-ui.jsx'
 import { ReviewDialog, useInlineReview } from './inline-review.jsx'
@@ -152,9 +153,18 @@ function readRecent(id) {
   return Array.isArray(saved) ? saved : []
 }
 function getLayout(id, reference) {
-  const cached = { ...emptyLayout, ...readLocal('workpane.layout.' + id) }
-  return reference
-    ? { ...cached, active: 0, spaces: [id, cached.spaces[1]], panes: [reference, cached.panes[1]] }
+  const cached = { ...emptyLayout, ...readLocal('workpane.layout.' + id), trails: [[], []] }
+  if (reference) {
+    return {
+      ...cached,
+      active: 0,
+      spaces: [id, cached.spaces[1]],
+      panes: [reference, cached.panes[1]],
+    }
+  }
+  const navigation = galleryMode ? null : history.state?.workpanePaneNavigation
+  return navigation?.workspaceId === id
+    ? { ...cached, panes: navigation.panes, spaces: navigation.spaces, trails: navigation.trails }
     : cached
 }
 function Button({
@@ -364,6 +374,12 @@ function Pane({
         target ? { id: target, rev: revisionId ?? undefined, follow: !revisionId } : null,
         targetSpace,
       )
+    }
+  }
+  function navigateFromExperience(link) {
+    const target = readWorkspaceLink(appLocation(link), location.origin)
+    if (target) {
+      navigateContent(target.contentId, target.revisionId, target.workspaceId)
     }
   }
   const hasBody = !trashed && data && ['html', 'markdown', 'text', 'experience'].includes(data.kind)
@@ -640,6 +656,7 @@ function Pane({
               key={data.revisionId}
               artifact={data.experience}
               reference={data}
+              navigate={navigateFromExperience}
               api={api}
               review={review.available ? review : null}
             />
@@ -691,10 +708,18 @@ function Pane({
   )
 }
 
-function App({ entryPath, entrySearch = '', directory = false, suspended = false, navigate }) {
+function App({
+  entryPath,
+  entrySearch = '',
+  directory = false,
+  suspended = false,
+  showCatalog = false,
+  navigate,
+}) {
   const query = new URLSearchParams(entrySearch)
+  const revision = query.get('revision')
   const deepLink = query.has('content')
-    ? { id: query.get('content'), rev: query.get('revision') }
+    ? { id: query.get('content'), rev: revision ?? undefined, follow: !revision }
     : null
   const initialId = directory ? '' : entryPath.split('/')[2]
 
@@ -905,6 +930,9 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
       setLayoutId(id)
       return
     }
+    if (appLocation().pathname === '/workspaces') {
+      navigate('/w/' + layoutId)
+    }
     setReference(
       active,
       id === workspaceId && workspace?.homeContentId
@@ -970,10 +998,22 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
     })
   }, [firstSpace.data, secondSpace.data, layout.spaces, layout.split, layout.panes, layoutId])
   useEffect(() => {
-    if (layoutId) {
-      writeLocal('workpane.layout.' + layoutId, { ...layout, active })
+    if (!layoutId || directory || suspended) {
+      return
     }
-  }, [layoutId, layout, active])
+    const { trails, ...savedLayout } = layout
+    writeLocal('workpane.layout.' + layoutId, { ...savedLayout, active })
+    // Scope the return trail to this browser entry, including after a reload.
+    if (!galleryMode && appLocation().pathname.replace(/\/$/, '') === '/w/' + layoutId) {
+      const workpanePaneNavigation = {
+        workspaceId: layoutId,
+        panes: layout.panes,
+        spaces: layout.spaces,
+        trails,
+      }
+      history.replaceState({ ...history.state, workpanePaneNavigation }, '', location.href)
+    }
+  }, [layoutId, layout, active, directory, suspended])
   useEffect(() => {
     setRecent(readRecent(workspaceId))
   }, [workspaceId])
@@ -1059,6 +1099,16 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
     setDrawer(true)
     setMode('content')
   }
+  function openWorkspaceCatalog() {
+    setMode('workspaces')
+    setSidebar(true)
+    setDrawer(true)
+  }
+  useEffect(() => {
+    if (showCatalog) {
+      openWorkspaceCatalog()
+    }
+  }, [showCatalog])
   function toggleLibrary() {
     setMode('content')
     if (floatingLibrary) {
@@ -1162,6 +1212,8 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
         workspace={workspaceId}
         tasks={taskPortalAvailable}
         hidden={shell.focused}
+        onWorkspaceCatalog={directory ? undefined : openWorkspaceCatalog}
+        catalogOpen={mode === 'workspaces' && sidebar && (!floatingLibrary || drawer)}
         actions={
           !directory && (
             <div className="workspace-nav-actions" aria-label={t('main.workspace-actions')}>
@@ -1189,16 +1241,7 @@ function App({ entryPath, entrySearch = '', directory = false, suspended = false
               >
                 {({ run }) => (
                   <>
-                    <ShellMenuItem
-                      icon={Layers3}
-                      onClick={() =>
-                        run(() => {
-                          setSidebar(true)
-                          setDrawer(true)
-                          setMode('workspaces')
-                        })
-                      }
-                    >
+                    <ShellMenuItem icon={Layers3} onClick={() => run(openWorkspaceCatalog)}>
                       {t('main.toggle-workspace')}
                     </ShellMenuItem>
                     {workspace && (
@@ -1753,6 +1796,7 @@ function CoreRouter() {
   const isWorkspace = workspacePath(route.path)
   const home = route.path === '/'
   const directory = route.path === '/workspaces'
+  const workspaceTab = isWorkspace || directory
   const settings = route.path === '/settings'
   const appearance = useAppearance()
   const taskPortal = ['/tasks', '/notifications'].includes(route.path)
@@ -1849,6 +1893,16 @@ function CoreRouter() {
         return
       }
       event.preventDefault()
+      const previousWorkspace = mounted.current
+      // The tab resumes the workbench. Home's catalog link opens its sidebar.
+      if (
+        url.pathname === '/workspaces' &&
+        link.dataset.coreFocus === 'workspaces' &&
+        previousWorkspace
+      ) {
+        navigate(previousWorkspace.path + previousWorkspace.search, link)
+        return
+      }
       if (link.getAttribute('aria-current') === 'page') {
         return
       }
@@ -1896,14 +1950,17 @@ function CoreRouter() {
       {settings && (
         <SettingsPage appearance={appearance} worker={worker} workerError={workerError} />
       )}
-      {directory && <App key="directory" entryPath="/workspaces" directory navigate={navigate} />}
+      {directory && !mounted.current && (
+        <App key="catalog" entryPath="/workspaces" directory navigate={navigate} />
+      )}
       {mounted.current && (
-        <div hidden={!isWorkspace}>
+        <div hidden={!workspaceTab}>
           <App
             key={mounted.current.key}
             entryPath={mounted.current.path}
             entrySearch={mounted.current.search}
-            suspended={!isWorkspace}
+            suspended={!workspaceTab}
+            showCatalog={directory}
             navigate={navigate}
           />
         </div>

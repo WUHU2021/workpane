@@ -659,6 +659,7 @@ export function ExperienceDocument({
   reference,
   api,
   review,
+  navigate,
   preview = false,
   showSave = true,
   fixtureState,
@@ -794,7 +795,11 @@ export function ExperienceDocument({
         }
         setStatus(t('experience.operation-completed-and-read-back'))
         if (result.link && result.link.startsWith('/w/')) {
-          location.assign(appHref(result.link))
+          if (navigate) {
+            navigate(result.link)
+          } else {
+            location.assign(appHref(result.link))
+          }
         }
         return result
       } catch (error) {
@@ -809,6 +814,7 @@ export function ExperienceDocument({
     [
       preview,
       onAction,
+      navigate,
       api,
       requestReference,
       artifact.actions,

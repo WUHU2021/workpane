@@ -9,6 +9,8 @@ import {
   useRef,
   useState,
 } from 'react'
+import { readWorkspaceLink } from '../src/workspace-link.js'
+import { appLocation } from './browser-runtime.js'
 import { createPortal } from 'react-dom'
 import './asset.css'
 import './file-browser.css'
@@ -66,18 +68,11 @@ export function MarkdownDocument({ markup, embeds, navigate }) {
     if (!link || link.target || link.hasAttribute('download')) {
       return
     }
-    const url = new URL(link.href)
-    const workspace = /^\/w\/([0-9a-f-]{36})\/?$/.exec(url.pathname)
-    if (
-      url.origin !== location.origin ||
-      !workspace ||
-      url.hash ||
-      !/^(?:\?content=[0-9a-f-]{36}(?:&revision=[0-9a-f-]{36})?)?$/.test(url.search)
-    ) {
-      return
+    const target = readWorkspaceLink(appLocation(link.href), location.origin)
+    if (target) {
+      event.preventDefault()
+      navigate(target.contentId, target.revisionId, target.workspaceId)
     }
-    event.preventDefault()
-    navigate(url.searchParams.get('content'), url.searchParams.get('revision'), workspace[1])
   }
   return (
     <>
