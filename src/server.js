@@ -121,7 +121,9 @@ const taskUi =
         config.webHiddenWorkspaces,
       )
       return {
-        items: rows.slice(0, 40).map(({ id, title, status }) => ({ id, title, status })),
+        items: rows
+          .slice(0, 40)
+          .map(({ id, title, status, icon }) => ({ id, title, status, icon })),
         hasMore: rows.length > 40,
       }
     },

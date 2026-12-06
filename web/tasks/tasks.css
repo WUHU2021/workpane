@@ -258,23 +258,6 @@
 .task-scope-sidebar {
   display: none;
 }
-.task-scope-content {
-  display: grid;
-  gap: 4px;
-}
-.task-scope-content .scope-row {
-  display: flex;
-  width: 100%;
-  justify-content: space-between;
-  text-align: start;
-}
-.task-scope-content label {
-  display: grid;
-  gap: 4px;
-  color: var(--muted);
-  font-size: 0.85rem;
-  margin-block: 8px;
-}
 .task-list-heading {
   justify-content: space-between;
   align-items: center;

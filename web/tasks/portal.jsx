@@ -2,10 +2,11 @@ import { appHref, appLocation } from '../browser-runtime.js'
 import { t } from '../i18n.js'
 import { MobilePanel, ShellBar } from '../mobile-ui.jsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ErrorLine, query, request } from './common.jsx'
+import { query, request } from './common.jsx'
 import { useDeviceZone } from './time-ui.jsx'
 import Notifications from './notifications.jsx'
 import Tasks from './tasks.jsx'
+import { WorkspaceScopePicker } from './scope-picker.jsx'
 import './tasks.css'
 import './experience.css'
 
@@ -14,7 +15,7 @@ export default function TaskPortal() {
   const [workspaces, setWorkspaces] = useState([])
   const [workspaceError, setWorkspaceError] = useState('')
   const [scopeOpen, setScopeOpen] = useState(false)
-  const [search, setSearch] = useState('')
+  const [workspacesLoading, setWorkspacesLoading] = useState(true)
   const notifications = appLocation().pathname === '/notifications'
   const continuation = useRef(null)
   const linked = notifications && params.get('task') === continuation.current?.id
@@ -68,11 +69,17 @@ export default function TaskPortal() {
       }
       setWorkspaces(all)
     }
-    load().catch((error) => {
-      if (!controller.signal.aborted) {
-        setWorkspaceError(error.message)
-      }
-    })
+    load()
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setWorkspaceError(error.message)
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setWorkspacesLoading(false)
+        }
+      })
     const update = () => setParams(new URLSearchParams(appLocation().search))
     window.addEventListener('popstate', update)
     return () => {
@@ -122,40 +129,21 @@ export default function TaskPortal() {
     update({ workspace: id || null, task: null, notice: null, plan: null })
     setScopeOpen(false)
   }
-  const picker = (
-    <div className="task-scope-content">
-      <button className="scope-row" aria-pressed={!scope} onClick={() => choose('')}>
-        {notifications ? t('portal.all-notification-space') : t('portal.all-task-workspaces')}
-      </button>
-      <button
-        className="scope-row"
-        aria-pressed={scope === 'personal'}
-        onClick={() => choose('personal')}
-      >
-        {t('notifications.personal')} <small>{!notifications && (counts.personal ?? '')}</small>
-      </button>
-      <label>
-        {t('main.search-workspace')}
-        <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
-      </label>
-      {workspaces
-        .filter((row) => row.title.toLowerCase().includes(search.trim().toLowerCase()))
-        .map((row) => (
-          <button
-            className="scope-row"
-            key={row.id}
-            aria-pressed={scope === row.id}
-            onClick={() => choose(row.id)}
-          >
-            <span>
-              {row.title}
-              {row.status === 'archived' ? t('portal.archived') : ''}
-            </span>
-            <small>{!notifications && (counts[row.id] ?? '')}</small>
-          </button>
-        ))}
-    </div>
+  const scopeTitle = t(
+    notifications ? 'portal.scope-of-notification' : 'portal.scope-of-the-mandate',
   )
+  const picker = (
+    <WorkspaceScopePicker
+      workspaces={workspaces}
+      scope={scope}
+      onChoose={choose}
+      allLabel={t(notifications ? 'portal.all-notification-space' : 'portal.all-task-workspaces')}
+      counts={notifications ? null : counts}
+      pending={workspacesLoading}
+      error={workspaceError}
+    />
+  )
+
   return (
     <div className="task-portal craft-theme workbench density-normal">
       <ShellBar
@@ -164,12 +152,11 @@ export default function TaskPortal() {
         current={notifications ? 'notifications' : 'tasks'}
       />
       <div className="task-layout">
-        <aside className="task-scope-sidebar" aria-label={t('portal.scope-of-the-mandate')}>
+        <aside className="task-scope-sidebar" aria-label={scopeTitle}>
           <h2 className="ux-sidebar-label">{t('collaboration.workspace')}</h2>
           {!scopeOpen && picker}
         </aside>
         <main className="task-content">
-          <ErrorLine error={workspaceError} />
           {notifications && (
             <Notifications
               workspaces={workspaces}
@@ -198,9 +185,7 @@ export default function TaskPortal() {
       </div>
       {scopeOpen && (
         <MobilePanel
-          title={
-            notifications ? t('portal.scope-of-notification') : t('portal.scope-of-the-mandate')
-          }
+          title={scopeTitle}
           onClose={() => setScopeOpen(false)}
           variant="mobile-modal task-panel"
           overlay
