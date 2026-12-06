@@ -810,5 +810,15 @@
   "workspace-icon.save-icon": "保存图标",
   "workspace-icon.travel": "旅行",
   "workspace-icon.work": "工作",
-  "workspace-icon.workspace-icon": "工作空间图标"
+  "workspace-icon.workspace-icon": "工作空间图标",
+  "gallery.title": "试用 Workpane",
+  "gallery.reset-explanation": "体验两个可交互的示例。刷新页面会恢复初始状态。",
+  "gallery.examples": "示例",
+  "gallery.transformer": "Transformer",
+  "gallery.transformer-instruction": "切换注意力视图，或往下调整层数和头数。",
+  "gallery.quotes": "报价对照",
+  "gallery.quotes-instruction": "调整预算，看看哪份报价能按时交付。",
+  "gallery.reset": "重置",
+  "gallery.install": "安装",
+  "gallery.licenses": "许可证声明"
 }

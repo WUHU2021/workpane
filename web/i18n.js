@@ -6,7 +6,21 @@ const defaultLanguage = 'zh-CN'
 const catalogs = { 'zh-CN': zh, 'en-US': en }
 export const languages = { 'zh-CN': '简体中文', 'en-US': 'English' }
 
+function browserLanguage() {
+  const requested = new URLSearchParams(location.search).get('lang')
+  if (Object.hasOwn(catalogs, requested)) {
+    return requested
+  }
+  return navigator.language.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en-US'
+}
+
 function initialLanguage() {
+  if (
+    typeof document !== 'undefined' &&
+    document.documentElement.dataset.localeSource === 'browser'
+  ) {
+    return browserLanguage()
+  }
   // The renderer sets <html lang> from the caller's preview locale.
   if (typeof document !== 'undefined' && location.pathname.startsWith('/experience-preview/')) {
     const language = navigator.language
