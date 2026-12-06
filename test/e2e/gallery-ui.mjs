@@ -145,6 +145,13 @@ async function checkEnglishTutorial(page) {
   await page.setViewportSize({ width: 390, height: 844 })
 }
 
+async function resetGallery(page) {
+  await Promise.all([
+    page.waitForEvent('framenavigated', (frame) => frame === page.mainFrame()),
+    page.getByRole('button', { name: 'Reset', exact: true }).click(),
+  ])
+}
+
 async function exploreTutorial(page) {
   await nav(page, 'Home')
   await clickText(page, 'Tutorial')
@@ -157,7 +164,7 @@ async function exploreTutorial(page) {
   await second.goto(page.url())
   await metric(second, 12)
   await second.close()
-  await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  await resetGallery(page)
   await metric(page, 12)
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.getByRole('button', { name: /^Workspace menu$/i }).click()
@@ -223,7 +230,7 @@ async function manageWorkspace(page) {
     .waitFor()
   await nav(page, 'Home')
   await visible(page, 'Temporary demo workspace')
-  await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  await resetGallery(page)
   await page.getByText('Temporary demo workspace', { exact: true }).waitFor({ state: 'hidden' })
   await visible(page, 'Tutorial')
 }
