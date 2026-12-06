@@ -87,7 +87,7 @@ jobs:
       id-token: write
     concurrency:
       group: workpane-gallery
-      cancel-in-progress: false
+      queue: max
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
