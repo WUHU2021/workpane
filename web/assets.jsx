@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { embeddedAssetIds } from '../src/asset-embeds.js'
 import { readWorkspaceLink } from '../src/workspace-link.js'
 import { appLocation } from './browser-runtime.js'
 import { createPortal } from 'react-dom'
@@ -52,7 +53,12 @@ export function MarkdownDocument({ markup, embeds, navigate }) {
   const rendered = useMemo(() => ({ __html: markup }), [markup])
   const records = new Map(embeds?.map((asset) => [asset.id, asset]))
   useLayoutEffect(() => {
-    setTargets([...body.current.querySelectorAll('[data-wp-asset]')].slice(0, 24))
+    const allowed = new Set(embeddedAssetIds(markup))
+    setTargets(
+      [...body.current.querySelectorAll('[data-wp-asset]')].filter((element) =>
+        allowed.has(element.dataset.wpAsset),
+      ),
+    )
   }, [markup])
   function openLink(event) {
     if (

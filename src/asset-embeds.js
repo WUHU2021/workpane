@@ -6,4 +6,4 @@ export const embeddedAssetIds = (markup) =>
         .map((match) => match[1])
         .filter((id) => assetIdentifier.test(id)),
     ),
-  ].slice(0, 8)
+  ].slice(0, 24)
