@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -161,17 +161,68 @@ test(
       assert.deepEqual(await readdir(join(dir, 'file-assets', 'blobs')), [hash])
 
       browser = await chromium.launch()
-      const page = await browser.newPage()
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+      const embedIds = [asset.assetId]
+      for (let index = 2; index <= 25; index++) {
+        const response = await upload(
+          { ...payload, filename: `Embed-${index}.png`, requestId: randomUUID() },
+          picture,
+        )
+        assert.equal(response.status, 201, await response.clone().text())
+        embedIds.push((await response.json()).assetId)
+      }
+      const markdown = [embedIds[0], ...embedIds]
+        .map((id) => `![Fixture](workpane-asset:${id})`)
+        .join('\n\n')
       const md = await jsonPost('/api/content', {
         workspaceId: scope,
         title: 'Markdown fixture',
         kind: 'markdown',
         entry: 'doc.md',
-        files: [{ path: 'doc.md', data: '![Fixture](workpane-asset:' + asset.assetId + ')' }],
+        files: [{ path: 'doc.md', data: markdown }],
       })
       const item = await md.json()
       await page.goto(origin + item.link)
-      await page.getByRole('img', { name: 'Test.png' }).waitFor()
+      const lastEmbed = page.getByRole('img', { name: 'Embed-24.png' })
+      await lastEmbed.scrollIntoViewIfNeeded()
+      await page.waitForFunction(() =>
+        Array.from(document.images).some(
+          (image) => image.alt === 'Embed-24.png' && image.naturalWidth > 0,
+        ),
+      )
+      assert.equal(await page.locator('.document [data-wp-asset] img').count(), 24)
+      assert.equal(await page.getByRole('img', { name: 'Embed-25.png' }).count(), 0)
+      const pdf = await readFile(
+        new URL('../web/gallery/media/repair-estimate.pdf', import.meta.url),
+      )
+      const pdfUpload = await upload(
+        {
+          ...payload,
+          filename: 'Repeated.pdf',
+          requestId: randomUUID(),
+          sizeBytes: pdf.length,
+          sha256: createHash('sha256').update(pdf).digest('hex'),
+        },
+        pdf,
+      )
+      assert.equal(pdfUpload.status, 201, await pdfUpload.clone().text())
+      const pdfId = (await pdfUpload.json()).assetId
+      const repeatedMarkdown = [...Array(32).fill(pdfId), ...embedIds.slice(0, 23)]
+        .map((id) => `![Fixture](workpane-asset:${id})`)
+        .join('\n\n')
+      const repeated = await jsonPost('/api/content', {
+        workspaceId: scope,
+        title: 'Repeated PDF fixture',
+        kind: 'markdown',
+        entry: 'doc.md',
+        files: [{ path: 'doc.md', data: repeatedMarkdown }],
+      })
+      assert.equal(repeated.status, 201, await repeated.clone().text())
+      await page.goto(origin + (await repeated.json()).link)
+      await page.getByRole('img', { name: 'Embed-23.png' }).waitFor()
+      assert.equal(await page.locator('.document .embedded-pdf').count(), 1)
+      assert.equal(await page.getByRole('link', { name: /Repeated\.pdf/ }).count(), 32)
+      await page.goto(origin + item.link)
       const folder = await (
         await jsonPost('/api/organization/folder', {
           workspaceId: scope,
@@ -200,7 +251,7 @@ test(
       await mutate('trash')
       assert.equal((await fetch(origin + path)).status, 410)
       await page.reload()
-      await page.getByText('文件不可用').waitFor()
+      await page.getByText('文件不可用').first().waitFor()
       await mutate('restore')
       await browser.close()
       browser = null

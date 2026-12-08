@@ -3,7 +3,8 @@ services:
     image: workpane-local:${WORKPANE_IMAGE_TAG:-dev}
     build: .
     init: true
-    command: ['node', 'scripts/local-install.mjs', 'server']
+    command:
+      ['node', '--disable-warning=ExperimentalWarning', 'scripts/local-install.mjs', 'server']
     # Linux: keep browser and local MCP on the same explicit host loopback.
     network_mode: host
     environment:

@@ -38,7 +38,9 @@ test(
       WORKPANE_DATA_DIR: dir,
       WORKPANE_PUSH_DISABLED: 'true',
     }
+    const nodeFlags = ['--disable-warning=ExperimentalWarning']
     let child
+    let serverStderr = ''
     async function stop() {
       if (child?.exitCode !== null || child.signalCode) {
         return
@@ -49,9 +51,12 @@ test(
     }
     t.after(stop)
     async function start(extra = {}) {
-      child = spawn(process.execPath, ['scripts/local-install.mjs', 'server'], {
-        stdio: ['ignore', 'pipe', 'inherit'],
+      child = spawn(process.execPath, [...nodeFlags, 'scripts/local-install.mjs', 'server'], {
+        stdio: ['ignore', 'pipe', 'pipe'],
         env: { ...env, ...extra },
+      })
+      child.stderr.on('data', (chunk) => {
+        serverStderr += chunk
       })
       await Promise.race([
         new Promise((resolve) =>
@@ -74,13 +79,17 @@ test(
     const token = (await readFile(tokenPath, 'utf8')).trim()
     assert.equal((await stat(tokenPath)).mode & 0o777, 0o600)
     const client = new Client({ name: 'hosting-regression', version: '1' })
-    await client.connect(
-      new StdioClientTransport({
-        command: process.execPath,
-        args: ['scripts/local-install.mjs', 'mcp'],
-        env,
-      }),
-    )
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [...nodeFlags, 'scripts/local-install.mjs', 'mcp'],
+      env,
+      stderr: 'pipe',
+    })
+    let mcpStderr = ''
+    transport.stderr.on('data', (chunk) => {
+      mcpStderr += chunk
+    })
+    await client.connect(transport)
     t.after(() => client.close())
     const created = await client.callTool({
       name: 'create_workspace',
@@ -108,13 +117,19 @@ test(
     assert.ok(!task.isError, task.content[0].text)
 
     await stop()
+    assert.doesNotMatch(serverStderr, /SQLite is an experimental feature/)
+    assert.doesNotMatch(mcpStderr, /SQLite is an experimental feature/)
     await start({
       WORKPANE_WEB_ORIGIN: browserOrigin,
       WORKPANE_WEB_HOST: '0.0.0.0',
       WORKPANE_WEB_PORT: String(port),
       WORKPANE_WEB_PASSWORD: password,
     })
-    assert.equal((await fetch(upstream)).status, 403)
+    const rewritten = await fetch(upstream)
+    assert.equal(rewritten.status, 403)
+    assert.deepEqual(await rewritten.json(), {
+      error: 'Unexpected host. Expected Host: ' + externalHost,
+    })
     const web = (path, headers = {}, options = {}) =>
       new Promise((resolve, reject) => {
         const req = request(

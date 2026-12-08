@@ -57,17 +57,23 @@ const quiet = (args) => {
     run(args)
   } catch {}
 }
-async function connect() {
-  const environment = useSudo
+async function connect({ containerId } = {}) {
+  const composePrefix = useSudo
     ? ['-n', '--preserve-env=' + Object.keys(composeEnvironment).join(','), 'docker']
     : prefix
+  const execArgs = containerId
+    ? [...prefix, 'exec', '-i', containerId]
+    : [...composePrefix, ...composeArgs(['exec', '-T', 'app'])]
   const client = new Client({ name: 'isolated-release-smoke', version: '1' })
   await client.connect(
     new StdioClientTransport({
       command: docker,
       args: [
-        ...environment,
-        ...composeArgs(['exec', '-T', 'app', 'node', 'scripts/local-install.mjs', 'mcp']),
+        ...execArgs,
+        'node',
+        '--disable-warning=ExperimentalWarning',
+        'scripts/local-install.mjs',
+        'mcp',
       ],
       env: { PATH: process.env.PATH, HOME: process.env.HOME, ...composeEnvironment },
     }),
@@ -105,6 +111,14 @@ try {
   assert.ok(previewInfo.HostConfig.CapDrop.includes('ALL'))
   assert.equal(previewInfo.Config.User, 'node')
   assert.ok(previewInfo.Mounts.every((mount) => mount.Destination !== '/data'))
+
+  const direct = await connect({ containerId: run(composeArgs(['ps', '-q', 'app']), true) })
+  try {
+    const guide = await direct.callTool({ name: 'get_guide', arguments: {} })
+    assert.ok(!guide.isError, guide.content[0]?.text)
+  } finally {
+    await direct.close()
+  }
 
   const client = await connect()
   try {

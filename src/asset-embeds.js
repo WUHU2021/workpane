@@ -1,3 +1,4 @@
+export const EMBEDDED_ASSET_LIMIT = 24
 export const assetIdentifier = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export const embeddedAssetIds = (markup) =>
   [
@@ -6,4 +7,4 @@ export const embeddedAssetIds = (markup) =>
         .map((match) => match[1])
         .filter((id) => assetIdentifier.test(id)),
     ),
-  ].slice(0, 8)
+  ].slice(0, EMBEDDED_ASSET_LIMIT)

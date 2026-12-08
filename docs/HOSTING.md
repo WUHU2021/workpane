@@ -4,6 +4,31 @@
 
 The default installation is a single-owner Workpane on `http://127.0.0.1:18930`. Set `WORKPANE_LOCAL_ORIGIN` if you need a different local port. The built-in preview uses a separate renderer with no network access. The Docker Compose quickstart targets Linux, where host networking lets the app and its local MCP client use the host loopback interface.
 
+<a id="compose-buildx"></a>
+
+## Compose build requirements
+
+If `docker compose up --build -d` reports that it needs buildx 0.17 or later, upgrade buildx. If standalone `docker build` works on the host, build from the source directory and start Compose using the local image:
+
+```sh
+docker build -t workpane-local:dev .
+docker compose up -d --no-build
+```
+
+If you set `WORKPANE_IMAGE_TAG`, tag the image with the same value.
+
+<a id="compose-mcp"></a>
+
+## Connect MCP with Compose
+
+If deployment selected a project with `-p mywp`, `COMPOSE_PROJECT_NAME` or `name:` in a Compose file, select that same project in the MCP command. For example, add `--project-name mywp` after `compose` and keep the file options used during deployment. Alternatively, run `docker compose ps -q app` in the deployment directory with the original options before `ps`, then target the running app container by ID or name:
+
+```sh
+docker exec -i mywp-app-1 node --disable-warning=ExperimentalWarning scripts/local-install.mjs mcp
+```
+
+Use `docker` as the MCP client command and pass each remaining word as an argument. Keep `-i` for stdin and leave TTY allocation off. A container ID changes when Compose recreates it. Update the client configuration or use a stable container name.
+
 ## Choose a web address
 
 Set the following variables in the Compose project's `.env` file or in the service manager's environment. The sample configuration also works with direct Node.js installations using the environment loader below. Use an independent, randomly generated password and protect the file or environment that stores it.
@@ -17,6 +42,8 @@ Set the following variables in the Compose project's `.env` file or in the servi
 | `WORKPANE_WEB_PASSWORD` | A generated password of at least 24 characters | Browser login password.                                                                                          |
 
 For access from a browser on another machine, terminate HTTPS at the reverse proxy or ingress of your choice. Forward to the authenticated web port and preserve the original `Host` header, including any nonstandard port. The upstream listener speaks HTTP. Keep it private to the proxy or trusted network. Use an origin with HTTPS for PWA installation and Web Push on a remote device. The local operator port is for the machine running Workpane and its MCP process. Keep it out of proxy and port-forwarding rules.
+
+If your tunnel cannot preserve `Host`, use a trusted loopback proxy to set the fixed public host (for example, `proxy_set_header Host workpane.example.org;` in Nginx) before forwarding to the authenticated web port. Keep `WORKPANE_WEB_ORIGIN` set to the actual HTTPS URL used by the browser. The HTTP 403 response reports the expected host, including any nonstandard port.
 
 The web login and local operator both open the same owner's data. Native MCP operator requests and scoped integration tokens are accepted on the loopback listener. If different people need private data, run separate instances with separate storage and credentials.
 
@@ -34,10 +61,10 @@ See [the example configuration](../config/workpane.env.example) for setting name
 For development, install dependencies and build the frontend, then run:
 
 ```sh
-node --env-file-if-exists=workpane.env scripts/local-install.mjs server
+node --disable-warning=ExperimentalWarning --env-file-if-exists=workpane.env scripts/local-install.mjs server
 ```
 
-Use the same environment file for `node --env-file-if-exists=workpane.env scripts/local-install.mjs mcp`. Rendering requires a preview worker at the configured Unix socket. The Compose setup supplies that isolation by default. Run a separate data directory and ports if a development server shares a machine with another Workpane instance.
+Use the same environment file for `node --disable-warning=ExperimentalWarning --env-file-if-exists=workpane.env scripts/local-install.mjs mcp`. Rendering requires a preview worker at the configured Unix socket. The Compose setup supplies that isolation by default. Run a separate data directory and ports if a development server shares a machine with another Workpane instance.
 
 <a id="native-node"></a>
 
@@ -51,6 +78,7 @@ Use the absolute paths for Node and the extracted source. With the default app c
     "workpane": {
       "command": "/absolute/path/to/node",
       "args": [
+        "--disable-warning=ExperimentalWarning",
         "--env-file-if-exists=/absolute/path/to/workpane.env",
         "/absolute/path/workpane-public/scripts/local-install.mjs",
         "mcp"

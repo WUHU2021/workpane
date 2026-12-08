@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { EMBEDDED_ASSET_LIMIT, embeddedAssetIds } from '../src/asset-embeds.js'
 import { readWorkspaceLink } from '../src/workspace-link.js'
 import { appLocation } from './browser-runtime.js'
 import { createPortal } from 'react-dom'
@@ -27,15 +28,15 @@ export function AssetPdf({ url }) {
   )
 }
 
-function InlineAsset({ asset }) {
+function InlineAsset({ asset, showPreview }) {
   if (!asset?.url) {
     return <span role="status">{t('assets.file-not-available')}</span>
   }
   const { kind, filename, link, url } = asset
   return (
     <>
-      {kind === 'image' && <img loading="lazy" src={url} alt={filename} />}
-      {kind === 'pdf' && (
+      {showPreview && kind === 'image' && <img loading="lazy" src={url} alt={filename} />}
+      {showPreview && kind === 'pdf' && (
         <span className="embedded-pdf">
           <AssetPdf url={url} />
         </span>
@@ -52,7 +53,27 @@ export function MarkdownDocument({ markup, embeds, navigate }) {
   const rendered = useMemo(() => ({ __html: markup }), [markup])
   const records = new Map(embeds?.map((asset) => [asset.id, asset]))
   useLayoutEffect(() => {
-    setTargets([...body.current.querySelectorAll('[data-wp-asset]')].slice(0, 24))
+    const allowed = new Set(embeddedAssetIds(markup))
+    const elements = [...body.current.querySelectorAll('[data-wp-asset]')].filter((element) =>
+      allowed.has(element.dataset.wpAsset),
+    )
+    // Reserve a preview for each distinct asset before mounting any repeats.
+    // Each PDF preview mounts its own renderer and worker.
+    const firstById = new Map()
+    for (const element of elements) {
+      const id = element.dataset.wpAsset
+      if (!firstById.has(id)) {
+        firstById.set(id, element)
+      }
+    }
+    const previews = new Set(firstById.values())
+    for (const element of elements) {
+      if (previews.size >= EMBEDDED_ASSET_LIMIT) {
+        break
+      }
+      previews.add(element)
+    }
+    setTargets(elements.map((element) => ({ element, showPreview: previews.has(element) })))
   }, [markup])
   function openLink(event) {
     if (
@@ -83,8 +104,12 @@ export function MarkdownDocument({ markup, embeds, navigate }) {
         onClick={openLink}
         dangerouslySetInnerHTML={rendered}
       />
-      {targets.map((element, index) =>
-        createPortal(<InlineAsset asset={records.get(element.dataset.wpAsset)} />, element, index),
+      {targets.map(({ element, showPreview }, index) =>
+        createPortal(
+          <InlineAsset asset={records.get(element.dataset.wpAsset)} showPreview={showPreview} />,
+          element,
+          index,
+        ),
       )}
     </>
   )

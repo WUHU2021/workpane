@@ -47,10 +47,14 @@ async function startBrowser() {
   }
 
   // Use readiness from this child before probing its HTTP endpoint.
-  const child = spawn(process.execPath, ['scripts/local-install.mjs', 'server'], {
-    stdio: ['ignore', 'pipe', 'inherit'],
-    env: { ...process.env, WORKPANE_PUSH_DISABLED: process.env.WORKPANE_PUSH_DISABLED ?? 'true' },
-  })
+  const child = spawn(
+    process.execPath,
+    ['--disable-warning=ExperimentalWarning', 'scripts/local-install.mjs', 'server'],
+    {
+      stdio: ['ignore', 'pipe', 'inherit'],
+      env: { ...process.env, WORKPANE_PUSH_DISABLED: process.env.WORKPANE_PUSH_DISABLED ?? 'true' },
+    },
+  )
   let stopping = false
   let listening = false
   let lineBuffer = ''

@@ -4,6 +4,31 @@
 
 默认安装为单所有者实例，地址为 `http://127.0.0.1:18930`。用 `WORKPANE_LOCAL_ORIGIN` 修改本机端口。Linux Docker Compose 使用主机网络，应用与本机 MCP 可共用回环接口。预览由独立、无网络访问的渲染容器处理。
 
+<a id="compose-buildx"></a>
+
+## Compose 构建要求
+
+如果 `docker compose up --build -d` 报 buildx 版本低于 0.17，请升级 buildx。若主机的 `docker build` 仍可用，可以从源码目录单独构建，再让 Compose 使用本地镜像：
+
+```sh
+docker build -t workpane-local:dev .
+docker compose up -d --no-build
+```
+
+如设置了 `WORKPANE_IMAGE_TAG`，构建命令需使用同一个标签。
+
+<a id="compose-mcp"></a>
+
+## 用 Compose 连接 MCP
+
+启动命令若用了 `-p mywp`、`COMPOSE_PROJECT_NAME` 或配置中的 `name:`，MCP 命令也要选择同一项目。例如在 `compose` 后加 `--project-name mywp`，并保留用于部署的配置文件选项。也可在部署目录用原来的 Compose 选项运行 `docker compose ps -q app`（把这些选项放在 `ps` 前），再将获取的容器 ID 或容器名用于下面的命令：
+
+```sh
+docker exec -i mywp-app-1 node --disable-warning=ExperimentalWarning scripts/local-install.mjs mcp
+```
+
+将 `docker` 用作 MCP 客户端的命令，其余词作为参数。保留 `-i`，不要分配 TTY。若容器重建，容器 ID 会变化，请更新配置或使用稳定的容器名。
+
 ## 自定义网页入口
 
 在 Compose 的 `.env` 或服务管理器环境中配置以下变量。为网页登录单独生成随机密码，并妥善保存配置。
@@ -18,6 +43,8 @@
 
 从其他设备访问时，用你选用的反向代理或入口终止 HTTPS。向已鉴权的 HTTP 网页端口转发并保留原始 `Host`（包括非标准端口）。将上游监听端口留在代理所在的可信网络。远程 PWA 和 Web Push 使用 HTTPS。只在主机上使用本机操作员入口，避免对外转发这个端口。
 
+如果隧道会将 `Host` 改成上游地址，且无法配置保留原值，请在可信的本机代理中将其设为固定的公开 Host（例如 Nginx 的 `proxy_set_header Host workpane.example.org;`），再转发给已鉴权的网页端口。`WORKPANE_WEB_ORIGIN` 仍应设置为实际浏览器访问的 HTTPS 地址。HTTP 403 响应会显示服务端期望的 Host，包括非标准端口。
+
 网页登录和本机操作员共享同一所有者的数据。原生 MCP 和受限集成凭证均在回环入口校验。需要分开存储和权限时，可为各所有者运行独立实例。
 
 ## 可选能力
@@ -31,7 +58,7 @@
 
 ## 直接运行
 
-安装依赖并构建后，运行 `node --env-file-if-exists=workpane.env scripts/local-install.mjs server`。启动 MCP 时使用同一个环境文件并将最后的参数换成 `mcp`。视觉预览需要在所配置的 Unix socket 上启动独立渲染器。Compose 已包含这项配置。同机开发时使用独立数据目录与端口。
+安装依赖并构建后，运行 `node --disable-warning=ExperimentalWarning --env-file-if-exists=workpane.env scripts/local-install.mjs server`。启动 MCP 时使用同一个环境文件并将最后的参数换成 `mcp`。视觉预览需要在所配置的 Unix socket 上启动独立渲染器。Compose 已包含这项配置。同机开发时使用独立数据目录与端口。
 
 <a id="native-node"></a>
 
@@ -45,6 +72,7 @@
     "workpane": {
       "command": "/absolute/path/to/node",
       "args": [
+        "--disable-warning=ExperimentalWarning",
         "--env-file-if-exists=/absolute/path/to/workpane.env",
         "/absolute/path/workpane-public/scripts/local-install.mjs",
         "mcp"

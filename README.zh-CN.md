@@ -27,6 +27,8 @@ curl -fsS http://127.0.0.1:18930/api/version
 
 打开 [Workpane](http://127.0.0.1:18930)。第一次进入首页可点 **试用报价对照**，调整预算，看推荐如何变化。刷新会恢复示例的初始值。Workpane 数据卷会在重启后保留。启动失败时可用 `docker compose logs --tail=80 app preview` 查看日志。
 
+如果 Compose 报 buildx 版本低于 0.17，请升级插件，或参考[分开构建并启动](docs/zh-CN/HOSTING.md#compose-buildx)。
+
 ### macOS 与 Node.js
 
 在装有 Node.js 24 和 npm 的 Apple Silicon Mac 上，在 Finder 双击 `Start-Workpane.command`，或在 Terminal 进入解压目录运行 `./Start-Workpane.command`。启动器检查 Node 和本机端口、安装锁定依赖、构建应用，在应用就绪后打开浏览器。在 Terminal 按 Control-C 可停止。浏览器与本机 MCP 工具可以使用该实例。截图需要单独配置的隔离渲染器。
@@ -90,11 +92,13 @@ Workpane 通过标准 MCP stdio 接入，无需单独配置模型服务账号。
   "mcpServers": {
     "workpane": {
       "command": "docker",
-      "args": ["compose", "--project-directory", "/absolute/path/workpane-public", "exec", "-T", "app", "node", "scripts/local-install.mjs", "mcp"]
+      "args": ["compose", "--project-directory", "/absolute/path/workpane-public", "exec", "-T", "app", "node", "--disable-warning=ExperimentalWarning", "scripts/local-install.mjs", "mcp"]
     }
   }
 }
 ```
+
+如果部署使用了自定义 Compose 项目名或配置，MCP 应使用相同的项目设置，或[直接连接运行中的 app 容器](docs/zh-CN/HOSTING.md#compose-mcp)。
 
 直接用 Node 时，参见 [本机 MCP 配置](docs/zh-CN/HOSTING.md#native-node)。连接后，让 Agent 先调用 `get_guide({})` 和 `list_workspaces({})`，确认能访问正在运行的应用。
 
