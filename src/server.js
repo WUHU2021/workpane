@@ -444,7 +444,7 @@ async function route(req, res, remote) {
   headers(res)
   const origin = remote ? webOrigin : localOrigin
   if (req.headers.host !== origin.host) {
-    throw new Problem(403, 'Unexpected host')
+    throw new Problem(403, 'Unexpected host. Expected Host: ' + origin.host)
   }
   if (remote) {
     const expected = 'Basic ' + Buffer.from(webUser + ':' + webPassword, 'utf8').toString('base64')

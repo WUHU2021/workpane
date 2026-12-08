@@ -4,7 +4,7 @@
   "description": "Self-hosted visual workspace for people and agents",
   "scripts": {
     "test": "node scripts/patch-openui.mjs && node --test --test-concurrency=4 test/*.test.js",
-    "start": "node scripts/patch-openui.mjs && bash scripts/with-config scripts/local-install.mjs server",
+    "start": "node scripts/patch-openui.mjs && bash scripts/with-config --disable-warning=ExperimentalWarning scripts/local-install.mjs server",
     "build": "node scripts/patch-openui.mjs && vite build && node scripts/third-party-notices.mjs",
     "dev:gallery": "node scripts/patch-openui.mjs && vite --config web/gallery/vite.config.js --host 127.0.0.1",
     "build:gallery": "node scripts/patch-openui.mjs && vite build --config web/gallery/vite.config.js && node scripts/third-party-notices.mjs dist/gallery/licenses",

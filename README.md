@@ -27,6 +27,8 @@ curl -fsS http://127.0.0.1:18930/api/version
 
 Open [Workpane](http://127.0.0.1:18930). On a fresh instance, choose **Try the quote comparison** on Home and change the budget to see the recommendation update. Sample edits reset on reload. The Workpane data volume persists across restarts. If startup fails, check `docker compose logs --tail=80 app preview`.
 
+If Compose requires buildx 0.17 or later, upgrade the plugin or [build the image separately](docs/HOSTING.md#compose-buildx).
+
 ### macOS with Node.js
 
 On Apple Silicon with Node.js 24 and npm, double-click `Start-Workpane.command` in Finder or run `./Start-Workpane.command` from the extracted directory in Terminal. It checks Node and the local port, installs the locked dependencies, builds Workpane, then opens the browser after the app answers. Press Control-C in Terminal to stop it. The browser and local MCP tools can use this instance. Screenshots require a separately configured isolated renderer.
@@ -90,11 +92,13 @@ Configure your MCP client to launch the stdio server on the Workpane host. For C
   "mcpServers": {
     "workpane": {
       "command": "docker",
-      "args": ["compose", "--project-directory", "/absolute/path/workpane-public", "exec", "-T", "app", "node", "scripts/local-install.mjs", "mcp"]
+      "args": ["compose", "--project-directory", "/absolute/path/workpane-public", "exec", "-T", "app", "node", "--disable-warning=ExperimentalWarning", "scripts/local-install.mjs", "mcp"]
     }
   }
 }
 ```
+
+If your deployment uses a custom Compose project name or configuration, match it in the MCP command or [target the running app container](docs/HOSTING.md#compose-mcp).
 
 For native Node, see the [native MCP configuration](docs/HOSTING.md#native-node). Once connected, have the agent call `get_guide({})` and `list_workspaces({})` to verify access to the running app.
 
