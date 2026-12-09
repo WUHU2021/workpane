@@ -27,13 +27,13 @@ const fakeDevice = (client = createECDH('prime256v1')) => {
     },
   }
 }
-function fixture(t, at = Date.UTC(2026, 11, 2, 12)) {
+function fixture(t, at = Date.UTC(2026, 11, 2, 12), workspaces = [workspaceId]) {
   const dir = mkdtempSync(join(tmpdir(), 'workpane-task-test-'))
   let clock = at
   const open = () =>
     openTaskStore(dir, {
       workspace: (id) => {
-        assert.equal(id, workspaceId)
+        assert.ok(workspaces.includes(id))
         return { id, status: 'active' }
       },
       validateReference: () => {},
@@ -153,6 +153,43 @@ test('task scope, expected versions, audit, atomic completion/comment, reminder 
   assert.equal(ctx.store.materialize(true), 0)
 })
 
+test('task lists order deadlines before pagination and group equal or missing deadlines by workspace', (t) => {
+  const first = '00000000-0000-4000-8000-000000000001'
+  const second = '00000000-0000-4000-8000-000000000002'
+  const { store } = fixture(t, undefined, [first, second])
+  const create = (title, workspaceId, due, priority = 'normal') =>
+    store.writeTask(owner, { title, workspaceId, due, priority, requestId: randomUUID() }, 'create')
+  const date = (day) => ({ type: 'date', date: day, zone: 'America/Los_Angeles' })
+  const timed = (value) => ({ type: 'time', when: { local: value, zone: 'UTC' } })
+  create('Later high priority', first, date('2027-01-08'), 'high')
+  create('No date, second', second, null, 'high')
+  create('Equal date, second', second, date('2026-12-10'))
+  create('No date, first', first, null)
+  create('Equal date, first', first, date('2026-12-10'))
+  create('Earlier local day', second, timed('2026-12-10T03:00'))
+  create('Second time on same day', first, timed('2026-12-10T22:00'))
+  create('First time on same day', second, timed('2026-12-10T16:00'))
+  const query = { view: 'all', zone: 'America/Los_Angeles' }
+  const order = [
+    'Earlier local day',
+    'First time on same day',
+    'Second time on same day',
+    'Equal date, first',
+    'Equal date, second',
+    'Later high priority',
+    'No date, first',
+    'No date, second',
+  ]
+  assert.deepEqual(
+    store.listTasks(owner, query).items.map((task) => task.title),
+    order,
+  )
+  assert.deepEqual(
+    store.listTasks(owner, { ...query, offset: 3 }).items.map((task) => task.title),
+    order.slice(3),
+  )
+})
+
 test('user wall time stays fixed and calendar filters follow the viewer zone', (t) => {
   const { store } = fixture(t, Date.parse('2026-12-11T01:00:00Z'))
   const task = store.writeTask(
@@ -238,7 +275,7 @@ test('time-zone gaps and folds, quiet hours, versioned rescheduling, late expira
   ctx.advance(1000_000)
   store.materialize(true)
   assert.equal(
-    store.listCenter(owner, {}).plans.find((plan) => plan.id === expired.id).runState,
+    store.listCenter(owner, {}).plans.find((candidate) => candidate.id === expired.id).runState,
     'expired',
   )
 })

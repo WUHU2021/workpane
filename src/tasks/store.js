@@ -475,6 +475,7 @@ export function openTaskStore(
       return { id, version, state: 'active', nextOccurrence: next }
     })
   }
+  db.function('task_local_date', { deterministic: true }, dateToday)
   db.function('task_due_bucket', (due, dueAt, at, zone) => {
     const value = due && parse(due)
     if (!value) {
@@ -529,6 +530,8 @@ export function openTaskStore(
         args.push(query.time)
       }
     }
+    // Keep date-only deadlines on their stated day and place timed deadlines
+    // on the viewer-local day before comparing their exact instants.
     const rows = db
       .prepare(
         `SELECT task.*,
@@ -536,9 +539,10 @@ export function openTaskStore(
       (SELECT count(*) FROM reminder r JOIN occurrence o ON o.reminderId=r.id
         WHERE r.taskId=task.id AND r.state='active' AND r.generation=o.generation AND o.state='scheduled') AS reminderCount
       FROM task WHERE ${where.join(' AND ')}
-      ORDER BY (state='waiting_user') DESC,(priority='high') DESC,updatedAt DESC,id LIMIT ? OFFSET ?`,
+      ORDER BY CASE WHEN dueAt IS NOT NULL THEN task_local_date(dueAt, ?) ELSE json_extract(due,'$.date') END ASC NULLS LAST,
+        dueAt ASC NULLS LAST,workspaceId ASC NULLS LAST,updatedAt DESC,id LIMIT ? OFFSET ?`,
       )
-      .all(...args, pageSize + 1, query.offset)
+      .all(...args, query.zone, pageSize + 1, query.offset)
     return {
       items: rows.slice(0, pageSize).map(details),
       hasMore: rows.length > pageSize,
