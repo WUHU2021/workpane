@@ -11,6 +11,7 @@ import { SPACING_COMPONENTS, SPACING_PRESETS } from '../src/experience/layout-sp
 import { materializeArtifact } from '../src/experience/calculation-materialize.js'
 import { useCalculations } from './experience-calculations.js'
 import { ExperienceHost, experienceComponents } from './experience-components.jsx'
+import { ExperienceTextArea } from './experience-text-area.jsx'
 import './experience.css'
 import { useExperienceContext } from './experience-context.js'
 const emptyTasks = Object.freeze({})
@@ -35,6 +36,10 @@ const CALCULATION_OUTPUTS = new Set([
 function decorate(Component, name) {
   if (name === 'Grid') {
     Component = experienceComponents.Grid
+  }
+  if (name === 'TextArea') {
+    const fallback = Component
+    Component = (props) => <ExperienceTextArea {...props} fallback={fallback} />
   }
   return function AnchoredComponent(props) {
     const host = useContext(ExperienceHost)

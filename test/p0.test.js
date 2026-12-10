@@ -854,6 +854,135 @@ test('image notes persist across browsers and stay attached to the exact revisio
   }
 })
 
+const EXPERIENCE_NOTES_ARTIFACT = {
+  program:
+    'root = Col([heading, notes])\nheading = Title("Site visit notes")\n$note = ""\nnotes = TextArea($note, "Observations", "Add an observation", 3)',
+  stateSchema: {
+    version: 1,
+    fields: [
+      {
+        id: 'note',
+        type: 'string',
+        scope: 'workspace',
+        nullable: false,
+        initial: '',
+        meaning: 'Observations',
+      },
+    ],
+  },
+  calculations: [],
+  actions: [],
+  assets: [],
+  sources: [],
+}
+
+test('Experience TextArea dictates into a draft and saves only on request', async () => {
+  const space = await call('create_workspace', { title: 'Site Visit Notes' })
+  const content = await call('publish_content', {
+    workspaceId: space.id,
+    title: 'Visit notes',
+    kind: 'markdown',
+    entry: 'index.md',
+    files: [file('index.md', '# Visit notes')],
+  })
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
+    await mockExperienceMicrophone(page)
+    const fixture = await mockExperienceNotes(page, content.id)
+    await page.goto(origin + '/w/' + space.id + '?content=' + content.id)
+    await checkExperienceDictation(page, fixture)
+  } finally {
+    await browser.close()
+  }
+})
+
+async function mockExperienceMicrophone(page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) },
+    })
+    window.MediaRecorder = class {
+      mimeType = 'audio/webm'
+      start() {
+        this.state = 'recording'
+      }
+      stop() {
+        this.state = 'inactive'
+        queueMicrotask(() => {
+          this.ondataavailable({ data: new Blob(['fixture'], { type: 'audio/webm' }) })
+          this.onstop()
+        })
+      }
+    }
+  })
+}
+
+async function mockExperienceNotes(page, id) {
+  const fixture = { available: true, saved: 'Check [draft] upstairs.', writes: 0 }
+  await page.route('**/api/content/' + id + '?*', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({
+      response,
+      json: {
+        ...(await response.json()),
+        kind: 'experience',
+        experience: EXPERIENCE_NOTES_ARTIFACT,
+      },
+    })
+  })
+  await page.route('**/api/experience/state-{read,patch}', (route) => {
+    if (route.request().url().endsWith('state-patch')) {
+      fixture.saved = route.request().postDataJSON().changes[0].value
+      fixture.writes++
+    }
+    return route.fulfill({ json: { version: fixture.writes + 1, values: { note: fixture.saved } } })
+  })
+  await page.route('**/api/dictation', (route) =>
+    route.fulfill({
+      json:
+        route.request().method() === 'GET'
+          ? { available: fixture.available, maxSeconds: 60 }
+          : { text: 'window latch' },
+    }),
+  )
+  return fixture
+}
+
+async function checkExperienceDictation(page, fixture) {
+  const note = page.getByRole('textbox', { name: 'Observations' })
+  const mic = page.getByRole('button', { name: '开始语音输入' })
+  await note.waitFor()
+  await mic.waitFor()
+  if (process.env.WORKPANE_TEXTAREA_EVIDENCE) {
+    await page.screenshot({ path: process.env.WORKPANE_TEXTAREA_EVIDENCE + '-ready.png' })
+  }
+  await note.evaluate((el) => el.setSelectionRange(6, 13))
+  await mic.click()
+  await page.getByRole('button', { name: '停止录音并转写' }).click()
+  await page.waitForFunction(
+    () =>
+      document.querySelector('textarea[aria-label="Observations"]')?.value ===
+      'Check window latch upstairs.',
+  )
+  assert.equal(fixture.writes, 0)
+  if (process.env.WORKPANE_TEXTAREA_EVIDENCE) {
+    await page.screenshot({ path: process.env.WORKPANE_TEXTAREA_EVIDENCE + '-transcribed.png' })
+  }
+  await page.locator('[data-experience-id="save-state"]').click()
+  await page.waitForFunction(
+    () => document.querySelector('[data-experience-id="save-state"]').disabled,
+  )
+  assert.equal(fixture.saved, 'Check window latch upstairs.')
+  assert.equal(fixture.writes, 1)
+  fixture.available = false
+  await page.reload()
+  await note.waitFor()
+  assert.equal(await mic.count(), 0)
+  await note.fill('Manual input still works')
+  assert.equal(await note.inputValue(), 'Manual input still works')
+}
+
 test('dictation inserts at the selected text, can repeat, and discards a cancelled recording', async () => {
   await stop()
   env.WORKPANE_DICTATION_COMMAND_JSON = JSON.stringify([
