@@ -45,6 +45,7 @@ export function DictationProvider({ children }) {
 
 export function DictationField({
   multiline,
+  inputComponent,
   label,
   inputRef,
   value,
@@ -62,7 +63,7 @@ export function DictationField({
   const id = useId()
   const [phase, setPhase] = useState('idle')
   const [notice, setNotice] = useState('')
-  const Input = multiline ? 'textarea' : 'input'
+  const Input = inputComponent ?? (multiline ? 'textarea' : 'input')
   const busy = phase !== 'idle'
 
   const bind = useCallback(

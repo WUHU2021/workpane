@@ -598,3 +598,15 @@
   color: var(--muted);
   font-size: 0.875rem;
 }
+
+.experience-dictation label {
+  font-weight: 500;
+  color: var(--text);
+}
+.experience-dictation textarea {
+  font-size: 16px;
+  min-width: 0;
+}
+.experience-dictation .dictation-controls .icon-button {
+  width: 44px;
+}
