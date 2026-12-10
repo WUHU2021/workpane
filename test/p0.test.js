@@ -388,6 +388,36 @@ test('opening the Workspace directory reveals and highlights the active nested p
   }
 })
 
+test('leaving focus mode reveals the active page once the directory is visible', async () => {
+  const { workspaceId, contentId } = await publishRevealFixture()
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 620 } })
+    await page.addInitScript((id) => {
+      localStorage.setItem('workpane.shell', JSON.stringify({ focused: true }))
+      localStorage.setItem(
+        'workpane.explorer.' + id,
+        JSON.stringify({
+          view: 'folders',
+          expanded: [],
+          sortBy: 'name',
+          sortDirection: 'asc',
+        }),
+      )
+    }, workspaceId)
+    await page.goto(origin + '/w/' + workspaceId + '?content=' + contentId)
+    await page.getByRole('heading', { name: 'Site visit notes', exact: true }).waitFor()
+    await page.locator('.focus-exit').click()
+    const directory = page.getByRole('list', { name: '文件夹', exact: true })
+    const current = directory.getByRole('button', { name: 'Site visit notes', exact: true })
+    await current.waitFor()
+    assert.equal(await current.getAttribute('aria-current'), 'page')
+    assert.ok(await isRevealedInDirectory(current))
+  } finally {
+    await browser.close()
+  }
+})
+
 async function publishRevealFixture() {
   const space = await call('create_workspace', { title: 'Directory demo' })
   const folder = (name, parentId = null) =>
@@ -428,14 +458,7 @@ async function checkPageReveal(page) {
   assert.equal(await parent.getAttribute('aria-expanded'), 'true')
   assert.equal(await child.getAttribute('aria-expanded'), 'true')
   assert.equal(await current.getAttribute('aria-current'), 'page')
-  assert.ok(
-    await current.evaluate((row) => {
-      const tree = row.closest('ul')
-      const item = row.getBoundingClientRect()
-      const bounds = tree.getBoundingClientRect()
-      return tree.scrollTop > 0 && item.top >= bounds.top && item.bottom <= bounds.bottom + 1
-    }),
-  )
+  assert.ok(await isRevealedInDirectory(current))
   await child.click()
   assert.equal(await child.getAttribute('aria-expanded'), 'false')
   await page.locator('aside.library').getByRole('button', { name: '关闭内容栏' }).click()
@@ -447,6 +470,15 @@ async function checkPageReveal(page) {
     await page.setViewportSize({ width: 390, height: 1080 })
     await page.screenshot({ path: process.env.WORKPANE_REVEAL_EVIDENCE })
   }
+}
+
+function isRevealedInDirectory(current) {
+  return current.evaluate((row) => {
+    const tree = row.closest('ul')
+    const item = row.getBoundingClientRect()
+    const bounds = tree.getBoundingClientRect()
+    return tree.scrollTop > 0 && item.top >= bounds.top && item.bottom <= bounds.bottom + 1
+  })
 }
 
 test('Workspace directory pins Home and aligns and sorts each folder level', async () => {
