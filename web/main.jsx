@@ -1504,6 +1504,7 @@ function App({
               workspace={libraryWorkspace}
               content={libraryWorkspace.content}
               activeId={libraryWorkspaceId === workspaceId ? layout.panes[active]?.id : undefined}
+              visible={!suspended && !shell.focused && sidebar && (!floatingLibrary || drawer)}
               recent={recent}
               readLocal={readLocal}
               writeLocal={writeLocal}

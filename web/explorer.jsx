@@ -1,5 +1,5 @@
 import { t } from './i18n.js'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   Archive,
   BookOpen,
@@ -179,10 +179,69 @@ function ManageDialog({ action, item, home, folders, save, close }) {
   )
 }
 
+function revealTarget(page, pinned, index) {
+  const view = page.status === 'active' ? 'folders' : page.status
+  const parents = view === 'folders' && !pinned ? (index.get(page.folderId)?.parents ?? []) : []
+  return { view, parents, key: JSON.stringify([page.id, view, parents]) }
+}
+
+function scrollCurrentRow(list, row) {
+  // Scroll the directory without moving the page or keyboard focus.
+  const rowBounds = row.getBoundingClientRect()
+  const listBounds = list.getBoundingClientRect()
+  if (rowBounds.top < listBounds.top) {
+    list.scrollTop += rowBounds.top - listBounds.top
+  } else if (rowBounds.bottom > listBounds.bottom) {
+    list.scrollTop += rowBounds.bottom - listBounds.bottom
+  }
+}
+
+function usePageReveal({
+  visible,
+  page,
+  view,
+  search,
+  pinned,
+  index,
+  expanded,
+  setSearch,
+  setPreferences,
+}) {
+  const list = useRef(null)
+  const revealed = useRef(null)
+  useLayoutEffect(() => {
+    if (!visible || !page) {
+      revealed.current = null
+      return
+    }
+    const { view: targetView, parents, key: target } = revealTarget(page, pinned, index)
+    if (revealed.current === target) {
+      return
+    }
+    if (view !== targetView || search || parents.some((id) => !expanded.has(id))) {
+      setSearch('')
+      setPreferences((prefs) => ({
+        ...prefs,
+        view: targetView,
+        expanded: [...new Set([...prefs.expanded, ...parents])],
+      }))
+      return
+    }
+    const row = list.current?.querySelector('.explorer-row-button[aria-current="page"]')
+    if (!row) {
+      return
+    }
+    revealed.current = target
+    scrollCurrentRow(list.current, row)
+  })
+  return list
+}
+
 export function Explorer({
   workspace,
   content,
   activeId,
+  visible,
   recent,
   open,
   forget,
@@ -225,6 +284,17 @@ export function Explorer({
   )
   const directory = !needle && view === 'folders'
   const expandedIds = new Set(expanded)
+  const list = usePageReveal({
+    visible,
+    page: byId.get(activeId),
+    view,
+    search,
+    pinned: activeId === home?.id,
+    index,
+    expanded: expandedIds,
+    setSearch,
+    setPreferences,
+  })
   const groups = new Map()
   let rows
   if (directory) {
@@ -477,6 +547,7 @@ export function Explorer({
         <h3 className="explorer-view-title">{labels[view]}</h3>
       )}
       <ul
+        ref={list}
         className={directory ? 'explorer-list explorer-directory' : 'explorer-list'}
         aria-label={needle ? t('explorer.title-search-results') : labels[view]}
       >
