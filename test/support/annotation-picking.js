@@ -94,11 +94,14 @@ async function preparePages(fixture, page, assetId) {
   )
   artifact.program = artifact.program.replace(artifact.assets[0], assetId)
   artifact.assets = [assetId]
-  await page.route('**/api/content/' + experience.id + '?*', async (route) => {
-    const response = await route.fetch()
-    const body = await response.json()
-    await route.fulfill({ response, json: { ...body, kind: 'experience', experience: artifact } })
-  })
+  await page.route(
+    (url) => url.pathname === '/api/content/' + experience.id,
+    async (route) => {
+      const response = await route.fetch()
+      const body = await response.json()
+      await route.fulfill({ json: { ...body, kind: 'experience', experience: artifact } })
+    },
+  )
 
   return { markdown, experience }
 }
@@ -172,6 +175,7 @@ export async function checkAnnotationPicking(fixture) {
   const page = await fixture.browser.newPage({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
+    serviceWorkers: 'block',
   })
   const evidence = process.env.WORKPANE_REVIEW_SCREENSHOTS
   const before = process.env.WORKPANE_REVIEW_CAPTURE_BASELINE === '1'
@@ -185,7 +189,15 @@ export async function checkAnnotationPicking(fixture) {
   const review = page.getByRole('dialog', { name: '正文批注' })
   const outline = (locator) => locator.evaluate((node) => getComputedStyle(node).outlineStyle)
   await open(markdown)
-  await image.evaluate((node) => node.decode())
+  await image.scrollIntoViewIfNeeded()
+  await page.waitForFunction(
+    () => {
+      const node = document.querySelector('article.document img')
+      return node?.complete && node.naturalWidth > 0
+    },
+    null,
+    { timeout: 6000 },
+  )
   const imageURL = await image.getAttribute('src')
   await page.route('**/api/experience/context', (route) =>
     route.fulfill({
