@@ -28,14 +28,42 @@ export function AssetPdf({ url }) {
   )
 }
 
-function InlineAsset({ asset, showPreview }) {
+function MarkdownReviewImage({ asset, review }) {
+  const { filename, url } = asset
+  const anchorId = 'markdown-image-' + asset.id
+  const notes =
+    review?.rows.filter(
+      ({ anchor, status }) =>
+        status === 'open' && anchor.kind === 'object' && anchor.anchorId === anchorId,
+    ) ?? []
+  const picking = review?.pick
+  const interactive = picking || notes.length > 0
+  return (
+    <span
+      className="markdown-review-image"
+      role={interactive ? 'button' : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      aria-label={
+        interactive
+          ? t(picking ? 'assets.annotate-image' : 'assets.open-image-annotations') + ' ' + filename
+          : undefined
+      }
+      data-has-notes={notes.length > 0 || undefined}
+      data-markdown-review-notes={notes.map((note) => note.id).join(' ')}
+    >
+      <img loading="lazy" src={url} alt={filename} data-markdown-image-anchor={anchorId} />
+    </span>
+  )
+}
+
+function InlineAsset({ asset, showPreview, review }) {
   if (!asset?.url) {
     return <span role="status">{t('assets.file-not-available')}</span>
   }
   const { kind, filename, link, url } = asset
   return (
     <>
-      {showPreview && kind === 'image' && <img loading="lazy" src={url} alt={filename} />}
+      {showPreview && kind === 'image' && <MarkdownReviewImage asset={asset} review={review} />}
       {showPreview && kind === 'pdf' && (
         <span className="embedded-pdf">
           <AssetPdf url={url} />
@@ -47,7 +75,7 @@ function InlineAsset({ asset, showPreview }) {
     </>
   )
 }
-export function MarkdownDocument({ markup, embeds, navigate }) {
+export function MarkdownDocument({ markup, embeds, navigate, review }) {
   const body = useRef(null)
   const [targets, setTargets] = useState([])
   const rendered = useMemo(() => ({ __html: markup }), [markup])
@@ -106,7 +134,11 @@ export function MarkdownDocument({ markup, embeds, navigate }) {
       />
       {targets.map(({ element, showPreview }, index) =>
         createPortal(
-          <InlineAsset asset={records.get(element.dataset.wpAsset)} showPreview={showPreview} />,
+          <InlineAsset
+            asset={records.get(element.dataset.wpAsset)}
+            showPreview={showPreview}
+            review={review}
+          />,
           element,
           index,
         ),

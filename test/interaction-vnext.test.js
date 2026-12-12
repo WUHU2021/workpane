@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { chromium, webkit } from '@playwright/test'
 import { openStore } from '../src/store.js'
+import { checkAnnotationPicking } from './support/annotation-picking.js'
 
 async function lab(t) {
   const dir = await mkdtemp(join(tmpdir(), 'workpane-interaction-'))
@@ -199,3 +200,7 @@ test(
     )
   },
 )
+
+test('Annotation picking preserves Markdown images and names nested Experience images', async (t) => {
+  await checkAnnotationPicking(await lab(t))
+})
