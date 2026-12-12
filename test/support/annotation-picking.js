@@ -65,13 +65,14 @@ async function uploadPicture(fixture, picture) {
   return (await upload.json()).assetId
 }
 
-async function publish(fixture, title, markdown) {
+async function publish(fixture, title, markdown, previous) {
   const response = await fixture.post('/api/content', {
     workspaceId: fixture.workspace,
     title,
     kind: 'markdown',
     entry: 'index.md',
     files: [{ path: 'index.md', data: markdown }],
+    ...(previous && { contentId: previous.id, expectedRevision: previous.revisionId }),
   })
   assert.ok(response.ok, await response.clone().text())
   return response.json()
@@ -199,4 +200,37 @@ export async function checkAnnotationPicking(fixture) {
   const targets = await checkToggle({ page, image, pick, screen, outline })
   await checkComments({ page, pick, review, ...targets })
   await checkExperience({ page, open, experience, pick, review, screen, outline })
+}
+
+export async function checkRepeatImageAnchors(fixture) {
+  const page = await fixture.browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+  })
+  const assetId = await uploadPicture(fixture, await makePicture(page))
+  const embed = '![Planting sketch](workpane-asset:' + assetId + ')'
+  const markup = '# Planting plan\n\n' + embed + '\n\n## Alternate view\n\n' + embed
+  const doc = await publish(fixture, 'Two views of the garden', markup)
+  await page.goto(new URL(doc.link, fixture.origin).href)
+  await page.getByRole('button', { name: '选取对象批注' }).click()
+  await page
+    .getByRole('button', { name: /批注图片/ })
+    .nth(1)
+    .click()
+  const review = page.getByRole('dialog', { name: '正文批注' })
+  await review.getByLabel('批注备注').fill('Keep the second view.')
+  await review.getByRole('button', { name: '添加批注' }).click()
+  await review.getByText('Keep the second view.').waitFor()
+  await review.getByRole('button', { name: '定位正文' }).click()
+  await review.waitFor({ state: 'hidden' })
+  const images = page.locator('.markdown-review-image')
+  assert.equal(await images.first().getAttribute('data-has-notes'), null)
+  assert.equal(await images.nth(1).getAttribute('data-has-notes'), 'true')
+  const active = await images.nth(1).elementHandle()
+  await page.waitForFunction((node) => document.activeElement === node, active)
+  const updated = await publish(fixture, 'Two views of the garden', markup + '\n\nRevised.', doc)
+  await page.goto(new URL(updated.link, fixture.origin).href)
+  await page.getByRole('button', { name: '正文批注' }).click()
+  await review.getByText('Keep the second view.').waitFor()
+  assert.equal(await review.getByRole('button', { name: '定位正文' }).isEnabled(), false)
 }

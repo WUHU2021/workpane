@@ -1,3 +1,7 @@
+export function markdownImageMatchesRevision(row, revisionId) {
+  return row.reference.revisionId === revisionId || !row.anchor.anchorId.includes('.')
+}
+
 function limitQuoteEnd(text, start, end) {
   const boundary = start + 1200
   if (end <= boundary) {

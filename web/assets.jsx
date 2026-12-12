@@ -14,6 +14,7 @@ import { EMBEDDED_ASSET_LIMIT, embeddedAssetIds } from '../src/asset-embeds.js'
 import { readWorkspaceLink } from '../src/workspace-link.js'
 import { appLocation } from './browser-runtime.js'
 import { createPortal } from 'react-dom'
+import { MarkdownReviewImage } from './markdown-review-image.jsx'
 import './asset.css'
 import './file-browser.css'
 
@@ -28,42 +29,16 @@ export function AssetPdf({ url }) {
   )
 }
 
-function MarkdownReviewImage({ asset, review }) {
-  const { filename, url } = asset
-  const anchorId = 'markdown-image-' + asset.id
-  const notes =
-    review?.rows.filter(
-      ({ anchor, status }) =>
-        status === 'open' && anchor.kind === 'object' && anchor.anchorId === anchorId,
-    ) ?? []
-  const picking = review?.pick
-  const interactive = picking || notes.length > 0
-  return (
-    <span
-      className="markdown-review-image"
-      role={interactive ? 'button' : undefined}
-      tabIndex={interactive ? 0 : undefined}
-      aria-label={
-        interactive
-          ? t(picking ? 'assets.annotate-image' : 'assets.open-image-annotations') + ' ' + filename
-          : undefined
-      }
-      data-has-notes={notes.length > 0 || undefined}
-      data-markdown-review-notes={notes.map((note) => note.id).join(' ')}
-    >
-      <img loading="lazy" src={url} alt={filename} data-markdown-image-anchor={anchorId} />
-    </span>
-  )
-}
-
-function InlineAsset({ asset, showPreview, review }) {
+function InlineAsset({ asset, anchorId, showPreview, review }) {
   if (!asset?.url) {
     return <span role="status">{t('assets.file-not-available')}</span>
   }
   const { kind, filename, link, url } = asset
   return (
     <>
-      {showPreview && kind === 'image' && <MarkdownReviewImage asset={asset} review={review} />}
+      {showPreview && kind === 'image' && (
+        <MarkdownReviewImage asset={asset} anchorId={anchorId} review={review} />
+      )}
       {showPreview && kind === 'pdf' && (
         <span className="embedded-pdf">
           <AssetPdf url={url} />
@@ -88,8 +63,10 @@ export function MarkdownDocument({ markup, embeds, navigate, review }) {
     // Reserve a preview for each distinct asset before mounting any repeats.
     // Each PDF preview mounts its own renderer and worker.
     const firstById = new Map()
+    const counts = new Map()
     for (const element of elements) {
       const id = element.dataset.wpAsset
+      counts.set(id, (counts.get(id) ?? 0) + 1)
       if (!firstById.has(id)) {
         firstById.set(id, element)
       }
@@ -101,7 +78,21 @@ export function MarkdownDocument({ markup, embeds, navigate, review }) {
       }
       previews.add(element)
     }
-    setTargets(elements.map((element) => ({ element, showPreview: previews.has(element) })))
+    const occurrences = new Map()
+    setTargets(
+      elements.map((element) => {
+        const id = element.dataset.wpAsset
+        const occurrence = (occurrences.get(id) ?? 0) + 1
+        occurrences.set(id, occurrence)
+        // A repeated image is identified by its position within this revision.
+        const suffix = counts.get(id) > 1 ? '.' + occurrence : ''
+        return {
+          element,
+          anchorId: 'markdown-image-' + id + suffix,
+          showPreview: previews.has(element),
+        }
+      }),
+    )
   }, [markup])
   function openLink(event) {
     if (
@@ -132,10 +123,11 @@ export function MarkdownDocument({ markup, embeds, navigate, review }) {
         onClick={openLink}
         dangerouslySetInnerHTML={rendered}
       />
-      {targets.map(({ element, showPreview }, index) =>
+      {targets.map(({ element, anchorId, showPreview }, index) =>
         createPortal(
           <InlineAsset
             asset={records.get(element.dataset.wpAsset)}
+            anchorId={anchorId}
             showPreview={showPreview}
             review={review}
           />,

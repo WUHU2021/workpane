@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useId, useRef, useState } from
 import { Check, CornerUpLeft, MessageSquarePlus, MoreHorizontal, RotateCcw } from 'lucide-react'
 import { DictationField } from './dictation.jsx'
 import { IconAction, MobilePanel, Sections } from './mobile-ui.jsx'
-import { reviewAnchors } from '../src/review-anchors.js'
+import { markdownImageMatchesRevision, reviewAnchors } from '../src/review-anchors.js'
 
 const empty = []
 const MARKDOWN_REVIEW_BLOCKS =
@@ -164,6 +164,9 @@ export function useInlineReview({ data, paneBody, api, available }) {
     }
     const id = CSS.escape(row.anchor.anchorId)
     if (isMarkdown) {
+      if (!markdownImageMatchesRevision(row, revisionId)) {
+        return null
+      }
       return paneBody.current?.querySelector('[data-markdown-image-anchor="' + id + '"]')
     }
     const target = paneBody.current?.querySelector('[data-experience-anchor="' + id + '"]')
